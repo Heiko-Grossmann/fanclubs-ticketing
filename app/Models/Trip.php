@@ -8,6 +8,7 @@ use App\Enums\BookingPhase;
 use App\Enums\BusMode;
 use App\Enums\TripStatus;
 use App\Enums\Venue;
+use App\Support\TripSchedule;
 use App\Tenancy\BelongsToFanclub;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -29,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'status', 'allocation_mode', 'waitlist_enabled',
     'bus_mode', 'bus_seats', 'bus_price_cents',
     'advance_booking_from', 'advance_limit', 'booking_from', 'members_only_until',
-    'opened_for_non_members_at', 'booking_until',
+    'opened_for_non_members_at', 'booking_until', 'schedule',
 ])]
 class Trip extends Model
 {
@@ -64,6 +65,7 @@ class Trip extends Model
             'members_only_until' => 'immutable_datetime',
             'opened_for_non_members_at' => 'immutable_datetime',
             'booking_until' => 'immutable_datetime',
+            'schedule' => 'array',
             'bus_seats' => 'integer',
             'bus_price_cents' => 'integer',
             'advance_limit' => 'integer',
@@ -146,6 +148,31 @@ class Trip extends Model
             : $this->booking_from;
 
         return $at->lt($opens) ? $opens : null;
+    }
+
+    /**
+     * Form state per booking date: mode (date/relative/none), absolute value and relative rule.
+     *
+     * @return array<string, array{mode: string, at: string, days: int|string, time: string}>
+     */
+    public function scheduleFormState(): array
+    {
+        $state = [];
+
+        foreach (array_keys(TripSchedule::FIELDS) as $field) {
+            $rule = $this->schedule[$field] ?? null;
+            $value = $this->{$field};
+
+            $state[$field] = [
+                'mode' => is_array($rule) ? TripSchedule::MODE_RELATIVE
+                    : ($value === null && TripSchedule::isOptional($field) ? TripSchedule::MODE_NONE : TripSchedule::MODE_DATE),
+                'at' => $value?->format('Y-m-d\TH:i') ?? '',
+                'days' => is_array($rule) ? (int) $rule['days'] : '',
+                'time' => is_array($rule) ? (string) $rule['time'] : '',
+            ];
+        }
+
+        return $state;
     }
 
     public function kickoffLabel(): ?string

@@ -55,7 +55,11 @@ class TripController extends Controller
             'price' => $c['price'],
         ], $fanclub->defaultTripCategories());
 
-        return view('admin.trips.form', ['trip' => $trip, 'categories' => $categories]);
+        return view('admin.trips.form', [
+            'trip' => $trip,
+            'categories' => $categories,
+            'schedule' => $fanclub->defaultTripScheduleFormState(),
+        ]);
     }
 
     public function store(TripRequest $request, SaveTrip $saveTrip): RedirectResponse
@@ -75,7 +79,11 @@ class TripController extends Controller
             'price' => Money::toInput($c->price_cents),
         ])->all();
 
-        return view('admin.trips.form', ['trip' => $trip, 'categories' => $categories]);
+        return view('admin.trips.form', [
+            'trip' => $trip,
+            'categories' => $categories,
+            'schedule' => $trip->scheduleFormState(),
+        ]);
     }
 
     public function update(TripRequest $request, Fanclub $fanclub, Trip $trip, SaveTrip $saveTrip): RedirectResponse

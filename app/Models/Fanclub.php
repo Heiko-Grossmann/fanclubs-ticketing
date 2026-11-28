@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\FanclubStatus;
+use App\Support\TripSchedule;
 use Database\Factories\FanclubFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -91,6 +92,40 @@ class Fanclub extends Model
             'quantity' => isset($c['quantity']) ? (int) $c['quantity'] : null,
             'price' => isset($c['price']) ? (string) $c['price'] : null,
         ], $categories));
+    }
+
+    /**
+     * Default booking date rules for new trips ("X days before the match at HH:MM").
+     *
+     * @return array<string, array{days: int, time: string}>
+     */
+    public function defaultTripSchedule(): array
+    {
+        $rules = $this->settings['default_trip_schedule'] ?? [];
+
+        return collect(TripSchedule::FIELDS)
+            ->keys()
+            ->filter(fn (string $field) => is_array($rules[$field] ?? null) && isset($rules[$field]['days'], $rules[$field]['time']))
+            ->mapWithKeys(fn (string $field) => [$field => ['days' => (int) $rules[$field]['days'], 'time' => (string) $rules[$field]['time']]])
+            ->all();
+    }
+
+    /**
+     * Form state for the booking dates of a new trip, prefilled from the defaults.
+     *
+     * @return array<string, array{mode: string, at: string, days: int|string, time: string}>
+     */
+    public function defaultTripScheduleFormState(): array
+    {
+        $rules = $this->defaultTripSchedule();
+
+        return collect(TripSchedule::FIELDS)->mapWithKeys(fn (array $def, string $field) => [$field => [
+            'mode' => isset($rules[$field]) ? TripSchedule::MODE_RELATIVE
+                : (TripSchedule::isOptional($field) ? TripSchedule::MODE_NONE : TripSchedule::MODE_DATE),
+            'at' => '',
+            'days' => $rules[$field]['days'] ?? '',
+            'time' => $rules[$field]['time'] ?? '',
+        ]])->all();
     }
 
     public function isActive(): bool

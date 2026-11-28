@@ -7,9 +7,14 @@
     use App\Support\Money;
     /** @var \App\Models\Trip $trip */
     $isNew = ! $trip->exists;
-    $dt = fn ($value) => $value?->format('Y-m-d\TH:i');
     $phase = $isNew ? null : $trip->phase();
     $rows = array_values(old('categories', $categories));
+    $scheduleState = collect($schedule)->map(fn (array $s, string $field) => [
+        'mode' => old("{$field}_mode", $s['mode']),
+        'at' => (string) old($field, $s['at']),
+        'days' => old("{$field}_days", $s['days']),
+        'time' => (string) old("{$field}_time", $s['time']),
+    ])->all();
 @endphp
 <x-layouts.app :title="$isNew ? 'Neue Fahrt' : 'Fahrt bearbeiten'">
     <div class="flex flex-wrap items-end justify-between gap-3">
@@ -61,6 +66,15 @@
               eur(v) { return Number(v || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }) },
               get tickets() { return this.rows.reduce((a, r) => a + (parseInt(r.quantity) || 0), 0) },
               get busOnly() { return (parseInt(this.busSeats) || 0) - this.tickets },
+              matchDate: @js(old('match_date', $trip->match_date?->toDateString() ?? '')),
+              sched: @js($scheduleState),
+              preview(field) {
+                  const s = this.sched[field];
+                  if (!this.matchDate || s.days === '' || s.days === null || !/^\d{2}:\d{2}$/.test(s.time || '')) return 'Spieldatum, Tage und Uhrzeit angeben';
+                  const d = new Date(this.matchDate + 'T' + s.time);
+                  d.setDate(d.getDate() - Number(s.days));
+                  return '= ' + d.toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+              },
           }">
         @csrf
         @unless ($isNew) @method('PUT') @endunless
@@ -91,7 +105,7 @@
             </label>
             <label class="label">
                 Spieldatum
-                <input type="date" name="match_date" class="input" required value="{{ old('match_date', $trip->match_date?->toDateString()) }}">
+                <input type="date" name="match_date" class="input" required x-model="matchDate" value="{{ old('match_date', $trip->match_date?->toDateString()) }}">
                 <x-field-error name="match_date" />
             </label>
             <label class="label">
@@ -106,39 +120,28 @@
             </label>
         </section>
 
-        <section class="card grid gap-4 sm:grid-cols-4">
-            <h2 class="text-2xl sm:col-span-4">Buchungstermine</h2>
-            <label class="label">
-                Vorabbuchung ab (Vorstand/VIP, optional)
-                <input type="datetime-local" name="advance_booking_from" class="input" value="{{ old('advance_booking_from', $dt($trip->advance_booking_from)) }}">
-                <x-field-error name="advance_booking_from" />
-            </label>
-            <label class="label">
-                Vorab-Limit je Person (Tickets)
-                <input type="number" name="advance_limit" class="input" min="1" max="10" required value="{{ old('advance_limit', $trip->advance_limit ?? 1) }}">
-                <x-field-error name="advance_limit" />
-            </label>
-            <label class="label">
-                Buchungsstart (alle Mitglieder)
-                <input type="datetime-local" name="booking_from" class="input" required value="{{ old('booking_from', $dt($trip->booking_from)) }}">
-                <x-field-error name="booking_from" />
-            </label>
-            <label class="label">
-                Mitgliederphase bis (leer = manuell)
-                <input type="datetime-local" name="members_only_until" class="input" value="{{ old('members_only_until', $dt($trip->members_only_until)) }}">
-                <x-field-error name="members_only_until" />
-            </label>
-            <label class="label">
-                Buchungsschluss
-                <input type="datetime-local" name="booking_until" class="input" required value="{{ old('booking_until', $dt($trip->booking_until)) }}">
-                <x-field-error name="booking_until" />
-            </label>
-            <p class="text-sm text-zinc-600 sm:col-span-3 sm:self-end">
-                Ablauf: Vorabbuchung → Buchungsstart für alle Mitglieder → Freigabe der Restplätze für Nichtmitglieder → Buchungsschluss (spätestens zum Anstoß).
+        <section class="card grid gap-4">
+            <div>
+                <h2 class="text-2xl">Buchungstermine</h2>
+                <p class="mt-1 text-sm text-zinc-600">
+                    Ablauf: Vorabbuchung → Buchungsstart für alle Mitglieder → Freigabe der Restplätze für Nichtmitglieder → Buchungsschluss (spätestens zum Anstoß).
+                    Termine „vor dem Spiel“ verschieben sich beim Speichern mit, wenn sich das Spieldatum ändert.
+                </p>
                 @if ($trip->opened_for_non_members_at)
-                    <br><b>Manuell für Nichtmitglieder freigegeben am {{ $trip->opened_for_non_members_at->isoFormat('dd DD.MM. HH:mm') }} Uhr.</b>
+                    <p class="mt-1 text-sm"><b>Manuell für Nichtmitglieder freigegeben am {{ $trip->opened_for_non_members_at->isoFormat('dd DD.MM. HH:mm') }} Uhr.</b></p>
                 @endif
-            </p>
+            </div>
+
+            @foreach (\App\Support\TripSchedule::FIELDS as $field => $def)
+                @include('admin.partials.schedule-field', ['field' => $field, 'def' => $def, 'withDate' => true])
+                @if ($field === 'advance_booking_from')
+                    <label class="label max-w-xs" x-show="sched.advance_booking_from.mode !== 'none'">
+                        Vorab-Limit je Person (Tickets)
+                        <input type="number" name="advance_limit" class="input" min="1" max="10" required value="{{ old('advance_limit', $trip->advance_limit ?? 1) }}">
+                        <x-field-error name="advance_limit" />
+                    </label>
+                @endif
+            @endforeach
         </section>
 
         <section class="card grid gap-4 sm:grid-cols-4">

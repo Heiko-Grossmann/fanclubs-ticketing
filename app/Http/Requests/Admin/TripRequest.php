@@ -6,6 +6,7 @@ use App\Enums\AllocationMode;
 use App\Enums\TripStatus;
 use App\Enums\Venue;
 use App\Support\Money;
+use App\Support\TripSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -23,7 +24,23 @@ class TripRequest extends FormRequest
     {
         $categories = $this->input('categories');
 
+        // Resolve each booking date into the absolute field, so the date rules below apply to all modes.
+        $schedule = [];
+        foreach (array_keys(TripSchedule::FIELDS) as $field) {
+            $mode = $this->input("{$field}_mode")
+                ?? ($this->filled($field) || ! TripSchedule::isOptional($field) ? TripSchedule::MODE_DATE : TripSchedule::MODE_NONE);
+            $schedule["{$field}_mode"] = $mode;
+
+            if ($mode === TripSchedule::MODE_NONE) {
+                $schedule[$field] = null;
+            } elseif ($mode === TripSchedule::MODE_RELATIVE) {
+                $schedule[$field] = TripSchedule::resolve($this->input('match_date'), $this->input("{$field}_days"), $this->input("{$field}_time"))
+                    ?->format(self::DATETIME_FORMAT);
+            }
+        }
+
         $this->merge([
+            ...$schedule,
             'waitlist_enabled' => $this->boolean('waitlist_enabled'),
             'categories' => is_array($categories)
                 ? array_values(array_map(fn ($c) => is_array($c) ? [...$c, 'name' => trim((string) ($c['name'] ?? ''))] : $c, $categories))
@@ -38,7 +55,15 @@ class TripRequest extends FormRequest
     {
         $datetime = 'date_format:'.self::DATETIME_FORMAT;
 
+        $scheduleRules = [];
+        foreach (array_keys(TripSchedule::FIELDS) as $field) {
+            $scheduleRules["{$field}_mode"] = ['required', Rule::in(TripSchedule::modes($field))];
+            $scheduleRules["{$field}_days"] = ['nullable', "required_if:{$field}_mode,relative", 'integer', 'min:0', 'max:'.TripSchedule::MAX_DAYS];
+            $scheduleRules["{$field}_time"] = ['nullable', "required_if:{$field}_mode,relative", 'date_format:H:i'];
+        }
+
         return [
+            ...$scheduleRules,
             'opponent' => ['required', 'string', 'max:100'],
             'venue' => ['required', Rule::enum(Venue::class)],
             'match_date' => ['required', 'date_format:Y-m-d'],
@@ -71,7 +96,15 @@ class TripRequest extends FormRequest
      */
     public function attributes(): array
     {
+        $schedule = [];
+        foreach (TripSchedule::FIELDS as $field => $def) {
+            $schedule["{$field}_mode"] = $def['label'];
+            $schedule["{$field}_days"] = 'Tage vor dem Spiel';
+            $schedule["{$field}_time"] = 'Uhrzeit';
+        }
+
         return [
+            ...$schedule,
             'opponent' => 'Gegner',
             'venue' => 'Spielort',
             'match_date' => 'Spieldatum',
@@ -170,7 +203,26 @@ class TripRequest extends FormRequest
             'booking_from' => $datetime($data['booking_from']),
             'members_only_until' => $datetime($data['members_only_until'] ?? null),
             'booking_until' => $datetime($data['booking_until']),
+            'schedule' => $this->scheduleRules(),
         ];
+    }
+
+    /**
+     * Relative rules to store; dates set as absolute values have no rule.
+     *
+     * @return array<string, array{days: int, time: string}>|null
+     */
+    private function scheduleRules(): ?array
+    {
+        $rules = [];
+
+        foreach (array_keys(TripSchedule::FIELDS) as $field) {
+            if ($this->validated("{$field}_mode") === TripSchedule::MODE_RELATIVE) {
+                $rules[$field] = ['days' => (int) $this->validated("{$field}_days"), 'time' => $this->validated("{$field}_time")];
+            }
+        }
+
+        return $rules === [] ? null : $rules;
     }
 
     /**

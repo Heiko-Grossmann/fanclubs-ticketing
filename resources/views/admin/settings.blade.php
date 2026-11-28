@@ -1,5 +1,11 @@
 @php
     $rows = array_values(old('categories', $categories));
+    $scheduleState = collect($schedule)->map(fn (array $s, string $field) => [
+        'mode' => old("{$field}_mode", $s['mode']),
+        'at' => '',
+        'days' => old("{$field}_days", $s['days']),
+        'time' => (string) old("{$field}_time", $s['time']),
+    ])->all();
 @endphp
 <x-layouts.app title="Einstellungen">
     <div class="flex flex-wrap items-end justify-between gap-3">
@@ -7,25 +13,49 @@
         <a href="{{ route('fanclub.admin.dashboard') }}" class="text-sm underline">Zurück zur Admin-Übersicht</a>
     </div>
 
-    <form method="POST" action="{{ route('fanclub.admin.settings.update') }}" novalidate class="card mt-6"
+    @if ($errors->any())
+        <p class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">
+            Bitte prüfe die markierten Angaben.
+        </p>
+    @endif
+
+    <form method="POST" action="{{ route('fanclub.admin.settings.update') }}" novalidate class="mt-6 grid gap-6"
           x-data="{
               rows: @js($rows).map((r, k) => ({ id: null, name: r.name ?? '', quantity: r.quantity ?? '', price: r.price ?? '', key: k })),
               nextKey: 1000,
               errors: @js($errors->getMessages()),
+              sched: @js($scheduleState),
               add() { this.rows.push({ id: null, name: '', quantity: '', price: '', key: this.nextKey++ }) },
               remove(i) { this.rows.splice(i, 1) },
               move(i, d) { const j = i + d; if (j < 0 || j >= this.rows.length) return; const [r] = this.rows.splice(i, 1); this.rows.splice(j, 0, r) },
               eur(v) { return Number(v || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }) },
           }">
         @csrf @method('PUT')
-        <h2 class="text-2xl">Ticketkategorien für neue Fahrten</h2>
-        <p class="mt-1 mb-4 text-sm text-zinc-600">
-            Diese Kategorien sind beim Anlegen einer Fahrt vorausgefüllt und lassen sich dort je Fahrt anpassen.
-            Anzahl und Preis sind optional. Bereits angelegte Fahrten ändern sich nicht.
-        </p>
-        <x-field-error name="categories" />
-        @include('admin.partials.category-rows', ['withBus' => false, 'required' => false])
-        <div class="mt-6">
+
+        <section class="card">
+            <h2 class="text-2xl">Ticketkategorien für neue Fahrten</h2>
+            <p class="mt-1 mb-4 text-sm text-zinc-600">
+                Diese Kategorien sind beim Anlegen einer Fahrt vorausgefüllt und lassen sich dort je Fahrt anpassen.
+                Anzahl und Preis sind optional. Bereits angelegte Fahrten ändern sich nicht.
+            </p>
+            <x-field-error name="categories" />
+            @include('admin.partials.category-rows', ['withBus' => false, 'required' => false])
+        </section>
+
+        <section class="card grid gap-4">
+            <div>
+                <h2 class="text-2xl">Buchungstermine für neue Fahrten</h2>
+                <p class="mt-1 text-sm text-zinc-600">
+                    Termine relativ zum Spieltag, z. B. „14 Tage vor dem Spiel um 19:00 Uhr“. Neue Fahrten übernehmen sie;
+                    je Fahrt kannst du sie ändern oder ein festes Datum setzen. Bereits angelegte Fahrten ändern sich nicht.
+                </p>
+            </div>
+            @foreach (\App\Support\TripSchedule::FIELDS as $field => $def)
+                @include('admin.partials.schedule-field', ['field' => $field, 'def' => $def, 'withDate' => false])
+            @endforeach
+        </section>
+
+        <div>
             <button type="submit" class="btn btn-primary">Speichern</button>
         </div>
     </form>
