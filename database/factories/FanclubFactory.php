@@ -21,7 +21,8 @@ class FanclubFactory extends Factory
 
         return [
             'name' => $name,
-            'slug' => Str::slug($name).'-'.fake()->unique()->numberBetween(10, 99999),
+            // Column holds 40 chars; long city names would overflow (flaky tests).
+            'slug' => rtrim(Str::substr(Str::slug($name), 0, 30), '-').'-'.fake()->unique()->numberBetween(10, 99999),
             'status' => FanclubStatus::Active,
             'approved_at' => now(),
         ];
