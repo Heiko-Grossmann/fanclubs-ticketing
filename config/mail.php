@@ -115,4 +115,14 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    | Recipient allowlist (staging): comma-separated domains, e.g. "cuadrum.de,gmx.de".
+    | Mails with any other recipient are not sent (App\Listeners\RestrictMailRecipients).
+    | Empty = no restriction (local with MAIL_MAILER=log, production).
+    */
+    'allowed_recipient_domains' => array_values(array_filter(array_map(
+        fn (string $domain) => strtolower(trim($domain)),
+        explode(',', (string) env('MAIL_ALLOWED_DOMAINS', '')),
+    ))),
+
 ];

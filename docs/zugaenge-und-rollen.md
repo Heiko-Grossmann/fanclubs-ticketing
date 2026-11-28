@@ -1,0 +1,68 @@
+# Zugänge und Rollen
+
+Wie man sich in welcher Umgebung mit welcher Rolle anmeldet. Keine Passwörter oder Schlüssel in diese Datei schreiben.
+
+## Umgebungen
+
+| | Lokal | Staging | Produktion |
+| --- | --- | --- | --- |
+| Basis-URL | http://localhost:8000 | https://staging.fanclubs-ticketing.de | https://fanclubs-ticketing.de (noch nicht live) |
+| Vorgeschalteter Schutz | – | HTTP-Passwort (Plesk), Benutzer `staging` | – |
+| Mails (inkl. Login-Codes) | Log: `storage/logs/laravel.log` | vorerst Log (siehe unten „Mailversand“) | echter Versand (vor Livegang einzurichten) |
+| Daten | Testdaten aus `migrate:fresh --seed` | Testdaten, von Hand angelegt | echte Daten |
+| Name in der Authenticator-App | „Fanclubs-Ticketing (local)“ | „Fanclubs-Ticketing (staging)“ | „Fanclubs-Ticketing“ |
+
+Anmeldung immer mit E-Mail-Adresse und 6-stelligem Code per Mail (10 Minuten gültig). Ein Passwort gibt es nicht.
+Admins brauchen zusätzlich einen Code aus der Authenticator-App, einmal pro Sitzung, sobald sie den Admin-Bereich öffnen.
+Die Anmeldung gilt für die ganze Seite: Zum Rollenwechsel abmelden oder je Rolle ein privates Browserfenster nutzen.
+
+## Rollen
+
+`<basis>` = Basis-URL der Umgebung, `<slug>` = Adresse des Fanclubs (z. B. `test-fanclub`).
+
+| Rolle | Anmelden | Danach | 2FA |
+| --- | --- | --- | --- |
+| Plattform-Admin | `<basis>/plattform/anmelden` | `<basis>/plattform` (Fanclubs, Anfragen, Freischalten) | ja |
+| Fanclub-Admin | `<basis>/<slug>/anmelden` | Startseite des Fanclubs, Button „Admin-Bereich“ → `<basis>/<slug>/admin` | ja, beim ersten Öffnen des Admin-Bereichs |
+| Mitglied (Adresse auf der Mitgliederliste) | `<basis>/<slug>/anmelden` | sofort freigeschaltet als „Mitglied“, sieht die Fahrten | nein |
+| Neue Person (Adresse nicht auf der Liste) | `<basis>/<slug>/anmelden` | Name angeben, wartet auf Freigabe durch den Fanclub-Admin (als Mitglied oder Nichtmitglied) | nein |
+| Nichtmitglied | `<basis>/<slug>/anmelden` | sieht die Fahrten, bucht erst ab der Freigabe der Restplätze | nein |
+| Interessent (neuer Fanclub) | ohne Anmeldung: `<basis>/fanclub-anfragen` | Anfrage geht an die Plattform-Admins; nach Freischaltung wird die Kontaktperson erster Fanclub-Admin | – |
+
+Weitere öffentliche Seiten: `<basis>/impressum`, `<basis>/datenschutz`, `<basis>/<slug>/datenschutz`.
+
+## Konten je Umgebung
+
+### Lokal (Testdaten, nach `sail artisan migrate:fresh --seed`)
+
+| Konto | Rolle |
+| --- | --- |
+| `plattform@example.test` | Plattform-Admin |
+| `admin@example.test` | Fanclub-Admin `/nordtribuene` |
+| `vorstand@example.test`, `vip@example.test` | Mitglied mit Vorabbuchung |
+| `mitglied@example.test` | Mitglied |
+| `gast@example.test` | Nichtmitglied |
+| `neu@example.test` | nur auf der Mitgliederliste, erster Login schaltet frei |
+
+Lokale Konten nicht mit dem Handy für 2FA scannen; der Schlüssel ändert sich bei jedem `migrate:fresh`.
+
+### Staging
+
+| Konto | Rolle | Hinweis |
+| --- | --- | --- |
+| `grossmann@cuadrum.de` | Plattform-Admin | |
+| `grossmann+fanclub@cuadrum.de` | Fanclub-Admin `/test-fanclub` (Test-Fanclub Nordkurve) | nur zum Testen, 2FA-Eintrag später löschen |
+
+Weitere Testkonten mit Plus-Adressen anlegen (`grossmann+mitglied@…`, `grossmann+gast@…`).
+Staging verschickt Mails nur an `@cuadrum.de` und `@gmx.de` (`MAIL_ALLOWED_DOMAINS`); Mails an andere Adressen werden nicht verschickt (Hinweis im Log). Testkonten deshalb nur mit diesen Domains anlegen.
+
+### Produktion
+
+Noch nicht eingerichtet. Erster Plattform-Admin per Konsole: `php artisan app:platform-admin <email>`.
+
+## Hilfe bei Problemen
+
+- **2FA-App verloren:** Fanclub-Admins setzt der Plattform-Admin in der Fanclub-Detailseite zurück. Plattform-Admins nur per Konsole: `php artisan app:reset-two-factor <email>`.
+- **Code „ungültig“ (2FA):** richtigen Eintrag in der Authenticator-App wählen; jeder Code gilt nur einmal, ggf. auf den nächsten warten.
+- **Login-Code auf Staging (solange Mails ins Log gehen):** liegt in `shared/storage/logs/laravel-<Datum>.log` im Staging-Verzeichnis.
+- Konsole auf dem Server: als `fct` per SSH, PHP mit `/opt/plesk/php/8.4/bin/php`, im Verzeichnis `…/staging.fanclubs-ticketing.de/current`.
