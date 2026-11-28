@@ -4,8 +4,12 @@ use App\Http\Middleware\RequireTwoFactor;
 use App\Mail\LoginCodeMail;
 use App\Models\Fanclub;
 use App\Models\Membership;
+use App\Models\OrderItem;
+use App\Models\Trip;
+use App\Models\TripCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -89,6 +93,49 @@ function tripPayload(array $overrides = []): array
             ['id' => '', 'name' => 'Sitzplatz ermäßigt', 'quantity' => '10', 'price' => '14'],
         ],
     ], $overrides);
+}
+
+/**
+ * Booking form input for a trip: tickets as [category name, first, last, is_member], bus as [first, last].
+ *
+ * @param  list<array{0: string, 1?: string, 2?: string, 3?: bool}>  $tickets
+ * @param  list<array{0: string, 1: string}>  $bus
+ * @return array<string, mixed>
+ */
+function bookingPayload(Trip $trip, array $tickets = [['Stehplatz']], array $bus = [], array $overrides = []): array
+{
+    $categories = TripCategory::acrossFanclubs()->where('trip_id', $trip->id)->pluck('id', 'name');
+    static $n = 0;
+
+    return array_replace([
+        'tickets' => array_map(function (array $t) use ($categories, &$n) {
+            $n++;
+
+            return [
+                'category_id' => (string) ($categories[$t[0]] ?? $t[0]),
+                'first_name' => $t[1] ?? "Vorname{$n}",
+                'last_name' => $t[2] ?? 'Muster',
+                'email' => "ticket{$n}@example.test",
+                'is_member' => ($t[3] ?? true) ? '1' : '0',
+            ];
+        }, $tickets),
+        'bus' => array_map(fn (array $b) => ['first_name' => $b[0], 'last_name' => $b[1], 'is_member' => '1'], $bus),
+        'contact_phone' => '0170 1234567',
+        'consent' => '1',
+    ], $overrides);
+}
+
+function bookingUrl(Trip $trip): string
+{
+    return '/'.Fanclub::find($trip->fanclub_id)->slug."/fahrten/{$trip->id}/buchen";
+}
+
+/**
+ * @return Collection<int, OrderItem>
+ */
+function itemsOf(Trip $trip): Collection
+{
+    return OrderItem::acrossFanclubs()->where('trip_id', $trip->id)->orderBy('id')->get();
 }
 
 /**

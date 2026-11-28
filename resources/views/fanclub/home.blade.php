@@ -65,6 +65,9 @@
                         <div class="font-display text-3xl font-bold">{{ $trip->opponent }}</div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+                        @if (in_array($trip->id, $orderedTripIds))
+                            <span class="chip bg-brand text-white">Deine Bestellung</span>
+                        @endif
                         <span @class(['chip', 'bg-accent text-white' => $phase->acceptsBookings()])>{{ $phase->label() }}</span>
                         @if ($minPrice !== null)
                             <span class="text-sm text-zinc-600">ab {{ \App\Support\Money::format($minPrice) }} inkl. Bus</span>

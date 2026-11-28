@@ -75,6 +75,11 @@ class Trip extends Model
         return $this->hasMany(TripCategory::class)->orderBy('position')->orderBy('id');
     }
 
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     /**
      * Published trips are shown to members up to and including the match day.
      */

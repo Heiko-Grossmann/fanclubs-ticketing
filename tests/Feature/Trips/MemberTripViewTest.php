@@ -55,7 +55,8 @@ it('shows prices including bus, bus-only seats and the countdown', function () {
         ->assertSee($trip->opponent)
         ->assertSeeInOrder(['Stehplatz', '43,00 €', 'Sitzplatz', '67,00 €', 'Sitzplatz ermäßigt', '39,00 €'])
         ->assertSee('Busplatz ohne Ticket')
-        ->assertSee('6 Plätze')
+        ->assertSee('6 von 6 frei')
+        ->assertSee('30 von 30 frei')
         ->assertSee('Buchung öffnet in')
         ->assertSee($trip->booking_from->isoFormat('dddd, DD.MM.YYYY, HH:mm'));
 });
@@ -70,13 +71,25 @@ it('shows board members and VIPs their advance booking start', function () {
         ->assertSee($trip->advance_booking_from->isoFormat('dddd, DD.MM.YYYY, HH:mm'));
 });
 
-it('shows the open booking state during the member phase', function () {
+it('shows the booking form during the member phase', function () {
     $trip = Trip::factory()->for($this->fanclub)->inMemberPhase()->withCategories()->create();
 
     $this->actingAs($this->member)->get("/{$this->fanclub->slug}/fahrten/{$trip->id}")
-        ->assertSee('Buchung geöffnet')
+        ->assertSee('Tickets buchen')
         ->assertSee('Mitgliederphase: Es können nur Tickets für Mitglieder gebucht werden.')
+        ->assertSee('Verbindlich buchen')
         ->assertDontSee('Buchung öffnet in');
+});
+
+it('shows no booking form to regular members in the advance phase', function () {
+    $trip = Trip::factory()->for($this->fanclub)->withCategories()->create([
+        'advance_booking_from' => now()->subHour(),
+        'booking_from' => now()->addDay(),
+    ]);
+
+    $this->actingAs($this->member)->get("/{$this->fanclub->slug}/fahrten/{$trip->id}")
+        ->assertDontSee('Verbindlich buchen')
+        ->assertSee('Buchung öffnet in');
 });
 
 it('hides drafts and past trips from members but lets admins preview them', function () {

@@ -190,6 +190,7 @@
             <button type="submit" class="btn btn-primary">Speichern</button>
             <a href="{{ route('fanclub.admin.trips.index') }}" class="btn">Abbrechen</a>
             @unless ($isNew)
+                <a href="{{ route('fanclub.admin.trips.orders', ['trip' => $trip]) }}" class="btn">Bestellungen</a>
                 <a href="{{ route('fanclub.trips.show', ['trip' => $trip]) }}" class="btn">Ansicht für Mitglieder</a>
             @endunless
         </div>

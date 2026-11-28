@@ -2,14 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\PlaceOrder;
+use App\Enums\AdvanceAccess;
+use App\Enums\AllocationMode;
+use App\Enums\BookingPhase;
+use App\Enums\OrderItemType;
 use App\Models\Fanclub;
 use App\Models\Membership;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Trip;
+use App\Models\TripCategory;
+use App\Support\TripOccupancy;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Member view of a trip: prices, booking phases and countdown.
+ * Member view of a trip: prices, booking phases, countdown, own order and booking form.
  * Drafts and past trips are hidden from members; admins may preview them.
  */
 class TripController extends Controller
@@ -18,18 +27,86 @@ class TripController extends Controller
     {
         /** @var Membership $membership */
         $membership = $request->attributes->get('membership');
+        $user = $request->user();
         $isPreview = ! $trip->isVisibleToMembers();
 
         abort_if($isPreview && ! $membership->isActiveAdmin(), 404);
 
         $trip->load('categories');
+        $phase = $trip->phase();
+        $occupancy = TripOccupancy::for($trip);
+        $order = Order::query()->where('trip_id', $trip->id)->where('user_id', $user->id)->with('items.category')->first();
 
         return view('trips.show', [
             'trip' => $trip,
             'membership' => $membership,
-            'phase' => $trip->phase(),
+            'phase' => $phase,
             'opensAt' => $trip->bookingOpensFor($membership->advance_access),
             'isPreview' => $isPreview,
+            'occupancy' => $occupancy,
+            'order' => $order,
+            'booking' => $isPreview ? null : $this->bookingOptions($trip, $phase, $membership, $user->first_name, $user->last_name, $user->email, $order, $occupancy),
         ]);
+    }
+
+    /**
+     * What this member may book right now (null if nothing). The server checks it all again on submit.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function bookingOptions(Trip $trip, BookingPhase $phase, Membership $membership, string $firstName, string $lastName, string $email, ?Order $order, TripOccupancy $occupancy): ?array
+    {
+        if (! $phase->acceptsBookings()) {
+            return null;
+        }
+
+        $isAdvance = $phase === BookingPhase::Advance;
+        if ($isAdvance && $membership->advance_access === AdvanceAccess::None) {
+            return null;
+        }
+
+        $activeTickets = $order?->activeTicketCount() ?? 0;
+        $activeBus = $order?->activeBusOnlyCount() ?? 0;
+        $maxTickets = max(0, ($isAdvance ? $trip->advance_limit : PlaceOrder::MAX_TICKETS) - $activeTickets);
+        $maxBus = $isAdvance ? 0 : max(0, min(PlaceOrder::MAX_BUS_ONLY - $activeBus, $occupancy->freeBusOnly()));
+
+        $isRequest = $trip->allocation_mode === AllocationMode::Request && ! $isAdvance;
+        $canWaitlist = $trip->waitlist_enabled && ! $isAdvance;
+
+        $categories = $trip->categories->map(fn (TripCategory $c) => [
+            'id' => $c->id,
+            'name' => $c->name,
+            'price' => $c->price_cents / 100,
+            'free' => $isRequest ? null : $occupancy->free($c),
+            'available' => $isRequest || $canWaitlist || $occupancy->free($c) > 0,
+        ])->values()->all();
+
+        $isOwn = fn (OrderItem $i) => $i->type === OrderItemType::Ticket && $i->status->isActive()
+            && mb_strtolower(trim($i->first_name)) === mb_strtolower(trim($firstName))
+            && mb_strtolower(trim($i->last_name)) === mb_strtolower(trim($lastName));
+        $hasOwnTicket = $order?->items->contains($isOwn) ?? false;
+
+        $hasAvailableCategory = collect($categories)->contains(fn ($c) => $c['available']);
+        if (($maxTickets === 0 || ! $hasAvailableCategory) && $maxBus === 0) {
+            return null;
+        }
+
+        return [
+            'isAdvance' => $isAdvance,
+            'isRequest' => $isRequest,
+            'canWaitlist' => $canWaitlist,
+            'allowNonMembers' => $phase === BookingPhase::Open,
+            'maxTickets' => $hasAvailableCategory ? $maxTickets : 0,
+            'maxBus' => $maxBus,
+            'activeTickets' => $activeTickets,
+            'busPrice' => $trip->bus_price_cents / 100,
+            'categories' => $categories,
+            // In advance phase the first ticket must be the member's own; prefill it on the first booking.
+            'own' => ['first_name' => $firstName, 'last_name' => $lastName, 'email' => $email],
+            'prefillOwn' => ! $hasOwnTicket && $order === null,
+            'lockOwn' => $isAdvance && ! $hasOwnTicket,
+            'contactEmail' => $order?->contact_email ?? '',
+            'contactPhone' => $order?->contact_phone ?? '',
+        ];
     }
 }

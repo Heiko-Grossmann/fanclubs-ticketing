@@ -3,10 +3,13 @@
 use App\Enums\AdvanceAccess;
 use App\Models\Fanclub;
 use App\Models\Membership;
+use App\Models\Order;
+use App\Models\OrderItem as OrderItemModel;
 use App\Models\Trip;
 use App\Models\TripCategory;
 use App\Tenancy\CurrentFanclub;
 use App\Tenancy\MissingFanclubContext;
+use Illuminate\Support\Facades\Mail;
 
 beforeEach(function () {
     $this->a = Fanclub::factory()->create();
@@ -155,6 +158,37 @@ it('does not touch categories of other trips when their id is submitted', functi
     expect(TripCategory::acrossFanclubs()->find($foreignCategory->id)->name)->toBe($foreignCategory->name)
         ->and(TripCategory::acrossFanclubs()->where('trip_id', $own->id)->pluck('name')->all())->toBe(['Übernommen'])
         ->and(TripCategory::acrossFanclubs()->where('trip_id', $own->id)->value('fanclub_id'))->toBe($this->a->id);
+});
+
+it('keeps orders, items and order numbers separate per fanclub', function () {
+    Mail::fake();
+    $tripA = Trip::factory()->for($this->a)->inMemberPhase()->withCategories()->create();
+    $tripB = Trip::factory()->for($this->b)->inMemberPhase()->withCategories()->create();
+    $memberA = member($this->a);
+    $memberB = member($this->b);
+
+    $this->actingAs($memberA)->post(bookingUrl($tripA), bookingPayload($tripA))->assertSessionHasNoErrors();
+    $this->actingAs($memberB)->post(bookingUrl($tripB), bookingPayload($tripB))->assertSessionHasNoErrors();
+
+    $itemB = itemsOf($tripB)->sole();
+    $this->context->set(null); // the test app keeps the context of the last request
+
+    expect(Order::acrossFanclubs()->pluck('number')->unique()->all())->toBe([now()->year.'-0001'])
+        ->and($itemB->fanclub_id)->toBe($this->b->id)
+        ->and(fn () => OrderItemModel::count())->toThrow(MissingFanclubContext::class)
+        ->and($this->context->runAs($this->a, fn () => OrderItemModel::count()))->toBe(1);
+
+    // member of A cannot book trips of B through A's address, nor touch B's items
+    $this->actingAs($memberA)->post("/{$this->a->slug}/fahrten/{$tripB->id}/buchen", bookingPayload($tripB))->assertNotFound();
+    $this->actingAs($memberA)->post("/{$this->a->slug}/fahrten/{$tripA->id}/positionen/{$itemB->id}/abgeben")->assertNotFound();
+
+    // admin of A cannot see or change B's orders
+    $adminA = fanclubAdmin($this->a);
+    actingWithTwoFactor($adminA)->get("/{$this->a->slug}/admin/fahrten/{$tripB->id}/bestellungen")->assertNotFound();
+    actingWithTwoFactor($adminA)->patch("/{$this->a->slug}/admin/fahrten/{$tripA->id}/positionen/{$itemB->id}", ['action' => 'reject'])->assertNotFound();
+    actingWithTwoFactor($adminA)->get("/{$this->a->slug}/admin/fahrten/{$tripA->id}/bestellungen")->assertDontSee($memberB->email);
+
+    expect(OrderItemModel::acrossFanclubs()->find($itemB->id)->status->value)->toBe('booked');
 });
 
 it('does not serve requested or suspended fanclubs', function () {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\RequestMembership;
+use App\Models\Order;
 use App\Models\Trip;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,10 +23,15 @@ class FanclubHomeController extends Controller
             ? Trip::query()->visibleToMembers()->with('categories')->orderBy('match_date')->orderBy('kickoff_time')->get()
             : collect();
 
+        $orderedTripIds = $trips->isEmpty()
+            ? []
+            : Order::query()->where('user_id', $user->id)->whereIn('trip_id', $trips->pluck('id'))->pluck('trip_id')->all();
+
         return view('fanclub.home', [
             'user' => $user,
             'membership' => $membership,
             'trips' => $trips,
+            'orderedTripIds' => $orderedTripIds,
         ]);
     }
 

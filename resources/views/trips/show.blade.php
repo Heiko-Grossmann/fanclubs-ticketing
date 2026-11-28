@@ -37,13 +37,17 @@
             <h2 class="text-lg">Preise inkl. Busfahrt</h2>
             @foreach ($trip->categories as $category)
                 <div class="flex justify-between gap-3 border-b border-zinc-200 py-1.5 text-sm">
-                    <span>{{ $category->name }}<small class="block text-zinc-600">{{ $category->quantity }} Tickets im Kontingent</small></span>
+                    <span>{{ $category->name }}<small class="block text-zinc-600">
+                        {{ $trip->allocation_mode === \App\Enums\AllocationMode::Quota && $phase !== BookingPhase::Draft
+                            ? $occupancy->free($category).' von '.$category->quantity.' frei'
+                            : $category->quantity.' Tickets im Kontingent' }}
+                    </small></span>
                     <b class="whitespace-nowrap tabular-nums">{{ Money::format($category->totalPriceCents($trip)) }}</b>
                 </div>
             @endforeach
             @if ($trip->busOnlySeats() > 0)
                 <div class="flex justify-between gap-3 py-1.5 text-sm">
-                    <span>Busplatz ohne Ticket<small class="block text-zinc-600">{{ $trip->busOnlySeats() }} Plätze</small></span>
+                    <span>Busplatz ohne Ticket<small class="block text-zinc-600">{{ $occupancy->freeBusOnly() }} von {{ $trip->busOnlySeats() }} frei</small></span>
                     <b class="whitespace-nowrap tabular-nums">{{ Money::format($trip->bus_price_cents) }}</b>
                 </div>
             @endif
@@ -54,39 +58,46 @@
         <x-trip-phase-track :trip="$trip" :phase="$phase" />
     @endif
 
-    <section class="card mt-6">
-        @if ($phase === BookingPhase::Closed)
-            <h2 class="text-2xl">Buchung geschlossen</h2>
-            <p class="mt-1 text-zinc-600">Seit {{ $trip->booking_until->isoFormat('dd DD.MM. HH:mm') }} Uhr sind keine Buchungen mehr möglich.</p>
-        @elseif ($opensAt !== null)
-            <div class="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
-                <div>
-                    <div class="text-sm text-zinc-600">{{ $opensForAdvance ? 'Vorabbuchung öffnet in' : 'Buchung öffnet in' }}</div>
-                    <x-countdown :to="$opensAt" class="font-display text-4xl font-bold whitespace-nowrap text-accent" />
+    @if ($order)
+        @include('trips.partials.order')
+    @endif
+
+    @if ($booking)
+        @include('trips.partials.booking-form')
+    @else
+        @php
+            // Entitled members who used their advance limit wait for the regular booking start.
+            $nextAt = $opensAt ?? ($phase === BookingPhase::Advance ? $trip->booking_from : null);
+        @endphp
+        <section class="card mt-6">
+            @if ($phase === BookingPhase::Closed)
+                <h2 class="text-2xl">Buchung geschlossen</h2>
+                <p class="mt-1 text-zinc-600">Seit {{ $trip->booking_until->isoFormat('dd DD.MM. HH:mm') }} Uhr sind keine Buchungen mehr möglich.</p>
+            @elseif ($nextAt !== null)
+                <div class="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+                    <div>
+                        <div class="text-sm text-zinc-600">{{ $opensForAdvance ? 'Vorabbuchung öffnet in' : ($opensAt === null ? 'Weitere Tickets ab Buchungsstart in' : 'Buchung öffnet in') }}</div>
+                        <x-countdown :to="$nextAt" class="font-display text-4xl font-bold whitespace-nowrap text-accent" />
+                    </div>
+                    <div>
+                        <b>{{ $nextAt->isoFormat('dddd, DD.MM.YYYY, HH:mm') }} Uhr</b>
+                        <p class="mt-1 text-sm text-zinc-600">
+                            @if ($opensForAdvance)
+                                Als {{ $access->label() }} kannst du ab diesem Zeitpunkt vorab buchen (max. {{ $limit }} {{ $limit === 1 ? 'Ticket' : 'Tickets' }} für Mitglieder).
+                            @else
+                                Alle Mitglieder erhalten gleichzeitig Zugriff. Tipp: Melde dich schon vorher an; deine Anmeldung bleibt 30 Tage gültig, so verlierst du keine Zeit mit dem Login-Code.
+                            @endif
+                        </p>
+                    </div>
                 </div>
-                <div>
-                    <b>{{ $opensAt->isoFormat('dddd, DD.MM.YYYY, HH:mm') }} Uhr</b>
-                    <p class="mt-1 text-sm text-zinc-600">
-                        @if ($opensForAdvance)
-                            Als {{ $access->label() }} kannst du ab diesem Zeitpunkt vorab buchen (max. {{ $limit }} {{ $limit === 1 ? 'Ticket' : 'Tickets' }} für Mitglieder).
-                        @else
-                            Alle Mitglieder erhalten gleichzeitig Zugriff. Tipp: Melde dich schon vorher an; deine Anmeldung bleibt 30 Tage gültig, so verlierst du keine Zeit mit dem Login-Code.
-                        @endif
-                    </p>
-                </div>
-            </div>
-        @elseif ($phase->acceptsBookings())
-            <h2 class="text-2xl">Buchung geöffnet</h2>
-            <p class="mt-1 text-zinc-600">
-                {{ match ($phase) {
-                    BookingPhase::Advance => 'Vorabbuchung für Vorstand und VIPs läuft.',
-                    BookingPhase::Members => 'Mitgliederphase: Es können nur Tickets für Mitglieder gebucht werden.',
-                    default => 'Restplätze: Jetzt sind auch Tickets für Nichtmitglieder möglich.',
-                } }}
-                Jedes Ticket enthält einen Busplatz. Max. 10 Tickets je Mitglied und Fahrt.
-            </p>
-            {{-- Booking form follows in step 4. --}}
-            <p class="mt-3 text-sm text-zinc-600">Die Online-Buchung wird gerade fertiggestellt.</p>
-        @endif
-    </section>
+            @elseif ($phase->acceptsBookings())
+                <h2 class="text-2xl">Keine weitere Buchung möglich</h2>
+                <p class="mt-1 text-zinc-600">
+                    {{ $order && $order->activeTicketCount() >= \App\Actions\PlaceOrder::MAX_TICKETS
+                        ? 'Du hast die Höchstzahl von 10 Tickets für diese Fahrt erreicht. Mehr nur auf Anfrage beim Vorstand.'
+                        : 'Diese Fahrt ist ausgebucht.' }}
+                </p>
+            @endif
+        </section>
+    @endif
 </x-layouts.app>

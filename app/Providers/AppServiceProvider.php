@@ -36,5 +36,8 @@ class AppServiceProvider extends ServiceProvider
         Date::setLocale(config('app.locale'));
 
         RateLimiter::for('fanclub-request', fn (Request $request) => Limit::perHour(5)->by($request->ip()));
+
+        // Booking submissions per member (protects the booking lock at booking start).
+        RateLimiter::for('booking', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
     }
 }

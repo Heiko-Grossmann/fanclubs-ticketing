@@ -32,6 +32,7 @@
                             </div>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <a href="{{ route('fanclub.admin.trips.orders', ['trip' => $trip]) }}" class="btn btn-dark btn-sm">Bestellungen</a>
                             <a href="{{ route('fanclub.admin.trips.edit', ['trip' => $trip]) }}" class="btn btn-sm">Bearbeiten</a>
                             <a href="{{ route('fanclub.trips.show', ['trip' => $trip]) }}" class="btn btn-sm">Ansicht für Mitglieder</a>
                         </div>

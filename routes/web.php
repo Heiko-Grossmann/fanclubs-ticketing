@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MemberController;
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\TripController as AdminTripController;
 use App\Http\Controllers\Auth\LoginController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\FanclubHomeController;
 use App\Http\Controllers\FanclubRequestController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Platform\FanclubController;
 use App\Http\Controllers\TripController;
 use Illuminate\Support\Facades\Route;
@@ -68,10 +70,14 @@ Route::prefix('{fanclub}')
         Route::get('/registrieren', [RegistrationController::class, 'create'])->name('register');
         Route::post('/registrieren', [RegistrationController::class, 'store'])->name('register.store');
 
-        Route::get('/fahrten/{trip}', [TripController::class, 'show'])
-            ->whereNumber('trip')
-            ->middleware(['auth', 'fanclub.member'])
-            ->name('trips.show');
+        Route::middleware(['auth', 'fanclub.member'])->whereNumber(['trip', 'item'])->group(function () {
+            Route::get('/fahrten/{trip}', [TripController::class, 'show'])->name('trips.show');
+            Route::post('/fahrten/{trip}/buchen', [OrderController::class, 'store'])
+                ->middleware('throttle:booking')
+                ->name('trips.book');
+            Route::patch('/fahrten/{trip}/positionen/{item}/email', [OrderController::class, 'updateEmail'])->name('trips.items.email');
+            Route::post('/fahrten/{trip}/positionen/{item}/abgeben', [OrderController::class, 'giveBack'])->name('trips.items.give-back');
+        });
 
         Route::prefix('admin')
             ->middleware(['auth', 'fanclub.admin', 'two-factor'])
@@ -89,6 +95,8 @@ Route::prefix('{fanclub}')
                     Route::put('/fahrten/{trip}', [AdminTripController::class, 'update'])->name('trips.update');
                     Route::delete('/fahrten/{trip}', [AdminTripController::class, 'destroy'])->name('trips.destroy');
                     Route::post('/fahrten/{trip}/nichtmitglieder', [AdminTripController::class, 'openForNonMembers'])->name('trips.open-non-members');
+                    Route::get('/fahrten/{trip}/bestellungen', [AdminOrderController::class, 'index'])->name('trips.orders');
+                    Route::patch('/fahrten/{trip}/positionen/{item}', [AdminOrderController::class, 'updateItem'])->whereNumber('item')->name('trips.items.update');
                 });
 
                 Route::get('/einstellungen', [SettingsController::class, 'edit'])->name('settings.edit');

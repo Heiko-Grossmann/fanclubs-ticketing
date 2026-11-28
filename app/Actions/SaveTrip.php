@@ -2,10 +2,15 @@
 
 namespace App\Actions;
 
+use App\Enums\TripStatus;
+use App\Models\OrderItem;
 use App\Models\Trip;
 use App\Models\TripCategory;
 use App\Support\Audit;
-use Illuminate\Support\Facades\DB;
+use App\Support\BookingLock;
+use App\Support\TripOccupancy;
+use App\Tenancy\CurrentFanclub;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Creates or updates a trip with its ticket categories and writes the audit log.
@@ -19,8 +24,15 @@ final class SaveTrip
      */
     public function handle(?Trip $trip, array $attributes, array $categories): Trip
     {
-        return DB::transaction(function () use ($trip, $attributes, $categories): Trip {
+        $fanclubId = $trip?->fanclub_id ?? app(CurrentFanclub::class)->require()->id;
+
+        return BookingLock::run($fanclubId, function () use ($trip, $attributes, $categories): Trip {
             $isNew = $trip === null;
+
+            if (! $isNew) {
+                $this->guardBookedSeats($trip, $attributes, $categories);
+            }
+
             $trip ??= new Trip;
             $trip->fill($attributes);
 
@@ -54,10 +66,68 @@ final class SaveTrip
     }
 
     /**
-     * Update rows by id, create new ones, delete removed ones; position follows input order.
+     * Once a trip has bookings: no going back to draft, no change of allocation mode,
+     * no removing categories with items, no quota below the held seats, enough bus-only seats.
      *
-     * Note for step 4 (bookings): categories with bookings must not be deleted and their
-     * quantity must not drop below the booked count. Check that here before deleting.
+     * @param  array<string, mixed>  $attributes
+     * @param  list<array{id: int|null, name: string, quantity: int, price_cents: int}>  $rows
+     */
+    private function guardBookedSeats(Trip $trip, array $attributes, array $rows): void
+    {
+        $itemCounts = OrderItem::query()->where('trip_id', $trip->id)
+            ->whereNotNull('trip_category_id')
+            ->selectRaw('trip_category_id, count(*) as total')
+            ->groupBy('trip_category_id')
+            ->pluck('total', 'trip_category_id');
+        $hasItems = OrderItem::query()->where('trip_id', $trip->id)->exists();
+
+        if (! $hasItems) {
+            return;
+        }
+
+        $errors = [];
+        $trip->loadMissing('categories');
+        $occupancy = TripOccupancy::for($trip);
+
+        if (($attributes['status'] ?? null) === TripStatus::Draft->value && $trip->status !== TripStatus::Draft) {
+            $errors['status'] = 'Die Fahrt hat bereits Buchungen und kann nicht mehr zum Entwurf werden.';
+        }
+
+        if (($attributes['allocation_mode'] ?? $trip->allocation_mode->value) !== $trip->allocation_mode->value) {
+            $errors['allocation_mode'] = 'Der Vergabemodus lässt sich nach den ersten Buchungen nicht mehr ändern.';
+        }
+
+        $rowsById = collect($rows)->filter(fn ($r) => $r['id'] !== null)->keyBy('id');
+        $categoryErrors = [];
+
+        foreach ($trip->categories as $category) {
+            $row = $rowsById->get($category->id);
+
+            if ($row === null && ($itemCounts[$category->id] ?? 0) > 0) {
+                $categoryErrors[] = "„{$category->name}“ hat bereits Buchungen und kann nicht entfernt werden.";
+            } elseif ($row !== null && $row['quantity'] < $occupancy->held($category)) {
+                $categoryErrors[] = "„{$category->name}“: Es sind bereits {$occupancy->held($category)} Plätze vergeben, die Anzahl darf nicht darunter liegen.";
+            }
+        }
+
+        if ($categoryErrors !== []) {
+            $errors['categories'] = implode(' ', $categoryErrors);
+        }
+
+        $busSeats = (int) ($attributes['bus_seats'] ?? $trip->bus_seats);
+        $quota = array_sum(array_column($rows, 'quantity'));
+        if ($busSeats - $quota < $occupancy->heldBusOnly()) {
+            $errors['bus_seats'] = "Es sind bereits {$occupancy->heldBusOnly()} Busplätze ohne Ticket gebucht; dafür reichen die Busplätze nicht.";
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * Update rows by id, create new ones, delete removed ones; position follows input order.
+     * guardBookedSeats() has made sure that removed categories have no items.
      *
      * @param  list<array{id: int|null, name: string, quantity: int, price_cents: int}>  $rows
      */
