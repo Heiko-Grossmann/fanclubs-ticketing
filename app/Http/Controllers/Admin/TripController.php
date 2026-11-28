@@ -45,6 +45,7 @@ class TripController extends Controller
         $trip = new Trip([
             'bus_seats' => $latest?->bus_seats,
             'bus_price_cents' => $latest?->bus_price_cents,
+            'non_member_surcharge_cents' => $fanclub->nonMemberSurchargeCents(),
             'meeting_point' => $latest?->meeting_point,
         ]);
 

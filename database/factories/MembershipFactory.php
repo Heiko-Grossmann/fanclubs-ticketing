@@ -29,13 +29,20 @@ class MembershipFactory extends Factory
             'role' => MembershipRole::Member,
             'status' => MembershipStatus::Active,
             'advance_access' => AdvanceAccess::None,
+            'is_club_member' => true,
             'approved_at' => now(),
         ];
     }
 
+    /** Approved account of a non-member (books only after the release for non-members). */
+    public function nonMember(): static
+    {
+        return $this->state(fn () => ['is_club_member' => false]);
+    }
+
     public function pending(): static
     {
-        return $this->state(fn () => ['status' => MembershipStatus::Pending, 'approved_at' => null]);
+        return $this->state(fn () => ['status' => MembershipStatus::Pending, 'approved_at' => null, 'is_club_member' => false]);
     }
 
     public function rejected(): static

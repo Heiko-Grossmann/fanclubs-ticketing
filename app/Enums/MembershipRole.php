@@ -10,7 +10,7 @@ enum MembershipRole: string
     public function label(): string
     {
         return match ($this) {
-            self::Member => 'Mitglied',
+            self::Member => 'Nutzer', // "Mitglied" is the fanclub membership flag (is_club_member)
             self::Admin => 'Admin',
         };
     }

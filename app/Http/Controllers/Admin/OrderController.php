@@ -18,6 +18,7 @@ use App\Support\Audit;
 use App\Support\BookingLock;
 use App\Support\Csv;
 use App\Support\MemberMatcher;
+use App\Support\Money;
 use App\Support\TripOccupancy;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class OrderController extends Controller
 {
-    public const ITEM_ACTIONS = ['allocate', 'waitlist', 'reject', 'confirm_return', 'decline_return'];
+    public const ITEM_ACTIONS = ['allocate', 'waitlist', 'reject', 'confirm_return', 'decline_return', 'set_member', 'set_non_member'];
 
     public function index(Request $request, Fanclub $fanclub, Trip $trip): View
     {
@@ -128,6 +129,11 @@ class OrderController extends Controller
         $message = BookingLock::run($trip->fanclub_id, function () use ($trip, $item, $action): string {
             $trip = Trip::query()->with('categories')->findOrFail($trip->id);
             $item = OrderItem::query()->with('category')->findOrFail($item->id);
+
+            if (in_array($action, ['set_member', 'set_non_member'], true)) {
+                return $this->changeMemberFlag($trip, $item, $action === 'set_member');
+            }
+
             $from = $item->status;
 
             $to = match ($action) {
@@ -148,6 +154,36 @@ class OrderController extends Controller
         });
 
         return back()->with('status', $message);
+    }
+
+    /**
+     * Correct "member yes/no" of a ticket holder or bus passenger after the member check.
+     * The price follows (surcharge of the trip); only before a payment request covers the item.
+     */
+    private function changeMemberFlag(Trip $trip, OrderItem $item, bool $isMember): string
+    {
+        if ($item->payment_request_id !== null) {
+            throw ValidationException::withMessages(['item' => 'Für diese Position wurde schon eine Zahlungsaufforderung verschickt. Eine Preisänderung regelst du bitte direkt mit dem Besteller.']);
+        }
+        if (! $item->status->isActive() || $item->is_member === $isMember) {
+            throw ValidationException::withMessages(['item' => 'Diese Position kann nicht geändert werden.']);
+        }
+
+        $before = ['is_member' => $item->is_member, 'price_cents' => $item->price_cents];
+        $surcharge = $trip->surchargeFor($isMember);
+
+        $item->update([
+            'is_member' => $isMember,
+            'price_cents' => $item->price_cents - $item->surcharge_cents + $surcharge,
+            'surcharge_cents' => $surcharge,
+        ]);
+
+        Audit::log('order_item.member_changed', $item, [
+            'is_member' => ['from' => $before['is_member'], 'to' => $isMember],
+            'price_cents' => ['from' => $before['price_cents'], 'to' => $item->price_cents],
+        ]);
+
+        return "{$item->fullName()}: jetzt ".($isMember ? 'Mitglied' : 'Nichtmitglied').', '.Money::format($item->price_cents).'.';
     }
 
     /**
@@ -201,7 +237,7 @@ class OrderController extends Controller
         $matches = [];
         foreach ($orders as $order) {
             foreach ($order->items as $item) {
-                if ($item->type === OrderItemType::Ticket && $item->is_member && $item->status->isActive()) {
+                if ($item->is_member && $item->status->isActive()) {
                     $matches[$item->id] = $matcher->match($item->first_name, $item->last_name);
                 }
             }

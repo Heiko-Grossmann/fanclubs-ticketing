@@ -16,16 +16,30 @@
     {{-- Open registrations --}}
     <section id="offen" class="card mt-6">
         <h2 class="text-2xl">Offene Registrierungen</h2>
+        <p class="mt-1 text-sm text-zinc-600">
+            Adressen auf der <a href="{{ route('fanclub.admin.member-list.index') }}" class="underline">Mitgliederliste</a> werden automatisch freigeschaltet.
+            Nichtmitglieder buchen erst ab der Freigabe der Restplätze.
+        </p>
         @forelse ($pending as $membership)
+            @php $match = $pendingMatches[$membership->id] ?? null; @endphp
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 py-3 last:border-0">
                 <div>
                     <b>{{ $membership->user->full_name }}</b>
+                    @if ($match)
+                        <span class="chip {{ $match['result']->chipClass() }}" title="Abgleich mit der Mitgliederliste">
+                            {{ $match['result']->label() }}{{ $match['suggestion'] ? ': '.$match['suggestion'] : '' }}
+                        </span>
+                    @endif
                     <div class="text-sm text-zinc-600">{{ $membership->user->email }} · registriert {{ $membership->created_at->format('d.m.Y H:i') }}</div>
                 </div>
-                <div class="flex gap-2">
-                    <form method="POST" action="{{ route('fanclub.admin.members.update', ['membership' => $membership]) }}">
+                <div class="flex flex-wrap items-center gap-2">
+                    <form method="POST" action="{{ route('fanclub.admin.members.update', ['membership' => $membership]) }}" class="flex flex-wrap items-center gap-2">
                         @csrf @method('PATCH')
                         <input type="hidden" name="status" value="{{ MembershipStatus::Active->value }}">
+                        <select name="is_club_member" class="input min-h-9 w-auto py-1 text-sm" aria-label="Mitglied des Fanclubs">
+                            <option value="1" @selected($match && $match['result'] === \App\Enums\MemberMatch::Exact)>als Mitglied</option>
+                            <option value="0" @selected(! $match || $match['result'] !== \App\Enums\MemberMatch::Exact)>als Nichtmitglied</option>
+                        </select>
                         <button type="submit" class="btn btn-dark btn-sm">Freigeben</button>
                     </form>
                     <form method="POST" action="{{ route('fanclub.admin.members.update', ['membership' => $membership]) }}">
@@ -42,7 +56,7 @@
 
     {{-- Members --}}
     <section class="card mt-6">
-        <h2 class="text-2xl">Mitglieder mit Zugang</h2>
+        <h2 class="text-2xl">Konten mit Zugang</h2>
 
         <form method="GET" class="mt-3 flex flex-wrap items-end gap-3">
             <label class="label min-w-48 flex-1">
@@ -68,6 +82,7 @@
                     <div>
                         <b>{{ $membership->user->full_name }}</b>
                         @if ($isSelf) <span class="chip">Du</span> @endif
+                        @unless ($membership->is_club_member) <span class="chip">Nichtmitglied</span> @endunless
                         @if ($membership->status !== MembershipStatus::Active)
                             <span class="chip bg-red-50 text-red-800">{{ $membership->status->label() }}</span>
                         @endif
@@ -82,6 +97,13 @@
                                 @foreach (MembershipRole::cases() as $role)
                                     <option value="{{ $role->value }}" @selected($membership->role === $role)>{{ $role->label() }}</option>
                                 @endforeach
+                            </select>
+                        </label>
+                        <label class="label text-xs">
+                            Mitglied
+                            <select name="is_club_member" class="input min-h-9 py-1 text-sm">
+                                <option value="1" @selected($membership->is_club_member)>Ja</option>
+                                <option value="0" @selected(! $membership->is_club_member)>Nein</option>
                             </select>
                         </label>
                         <label class="label text-xs">

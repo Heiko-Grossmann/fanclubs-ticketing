@@ -169,6 +169,12 @@
                 <input type="number" name="bus_price" class="input" min="0" step="0.01" inputmode="decimal" required x-model="busPrice">
                 <x-field-error name="bus_price" />
             </label>
+            <label class="label">
+                <span title="Je Ticket und Busplatz einer Person, die nicht Mitglied ist. 0 = kein Aufpreis.">Aufpreis Nichtmitglied €</span>
+                <input type="number" name="non_member_surcharge" class="input" min="0" step="0.01" inputmode="decimal" required
+                       value="{{ old('non_member_surcharge', Money::toInput($trip->non_member_surcharge_cents ?? 0)) }}">
+                <x-field-error name="non_member_surcharge" />
+            </label>
             <label class="label sm:col-span-2">
                 Busmodus
                 <select class="input" disabled>

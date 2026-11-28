@@ -23,7 +23,9 @@
             <div class="grid gap-2 py-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_auto_auto] md:items-start" x-data="{ editing: false }">
                 <div>
                     <b>{{ $item->fullName() }}</b>
-                    @unless ($item->is_member) <span class="text-sm text-zinc-600">(Nichtmitglied)</span> @endunless
+                    @unless ($item->is_member)
+                        <span class="text-sm text-zinc-600">(Nichtmitglied{{ $item->surcharge_cents > 0 ? ', inkl. '.\App\Support\Money::format($item->surcharge_cents).' Aufpreis' : '' }})</span>
+                    @endunless
                     <div class="text-sm text-zinc-600">{{ $item->description() }}</div>
                 </div>
 

@@ -8,12 +8,25 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One name of the fanclub's official member list (first and last name only).
+ * One person of the fanclub's official member list: first and last name, optionally e-mail.
+ *
+ * Names are used for the member check of ticket holders. A listed e-mail address
+ * is activated as fanclub member on its first login (no approval needed).
  */
-#[Fillable(['fanclub_id', 'first_name', 'last_name'])]
+#[Fillable(['fanclub_id', 'first_name', 'last_name', 'email', 'welcomed_at'])]
 class MemberListEntry extends Model
 {
     use BelongsToFanclub;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'welcomed_at' => 'datetime',
+        ];
+    }
 
     protected static function booted(): void
     {
@@ -21,6 +34,7 @@ class MemberListEntry extends Model
             $entry->first_name = MemberMatcher::clean($entry->first_name);
             $entry->last_name = MemberMatcher::clean($entry->last_name);
             $entry->name_key = MemberMatcher::key($entry->first_name, $entry->last_name);
+            $entry->email = filled($entry->email) ? User::normalizeEmail($entry->email) : null;
         });
     }
 

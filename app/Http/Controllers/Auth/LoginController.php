@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\RequestMembership;
 use App\Http\Controllers\Controller;
 use App\Mail\LoginCodeMail;
+use App\Models\MemberListEntry;
 use App\Models\User;
 use App\Services\LoginCodeService;
 use App\Tenancy\CurrentFanclub;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -27,6 +30,7 @@ class LoginController extends Controller
     public function __construct(
         private readonly CurrentFanclub $current,
         private readonly LoginCodeService $codes,
+        private readonly RequestMembership $requestMembership,
     ) {}
 
     public function showEmailForm(Request $request): View|RedirectResponse
@@ -121,6 +125,27 @@ class LoginController extends Controller
             return redirect()->intended(route('platform.index'));
         }
 
+        // Address on the fanclub's member list: account and membership without approval.
+        $listedEntry = MemberListEntry::query()->where('email', $pending['email'])->first();
+
+        if ($user === null && $listedEntry !== null) {
+            $user = DB::transaction(function () use ($pending, $listedEntry): User {
+                $user = User::create([
+                    'first_name' => $listedEntry->first_name,
+                    'last_name' => $listedEntry->last_name,
+                    'email' => $pending['email'],
+                    'email_verified_at' => now(),
+                ]);
+                $this->requestMembership->handle($user);
+
+                return $user;
+            });
+            $this->login($user, $remember);
+
+            return redirect()->route('fanclub.home')
+                ->with('status', "Willkommen bei {$fanclub->name}! Du bist als Mitglied freigeschaltet.");
+        }
+
         if ($user === null) {
             $request->session()->put(RegistrationController::SESSION_KEY, [
                 'email' => $pending['email'],
@@ -133,6 +158,11 @@ class LoginController extends Controller
         }
 
         $this->login($user, $remember);
+
+        if ($listedEntry !== null) {
+            // e.g. pending registration or account of another fanclub, listed meanwhile
+            $this->requestMembership->handle($user);
+        }
 
         return redirect()->intended(route('fanclub.home'));
     }

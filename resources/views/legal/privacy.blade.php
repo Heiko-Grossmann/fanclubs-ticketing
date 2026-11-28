@@ -45,7 +45,8 @@
         <h2>2. Welche Daten wir verarbeiten und wozu</h2>
         <ul>
             <li><b>Konto und Anmeldung:</b> Vorname, Nachname, E-Mail-Adresse. Die Anmeldung erfolgt mit einem Einmalcode per E-Mail; gespeichert wird nur ein Prüfwert des Codes. Für Admins zusätzlich ein Schlüssel für die Zwei-Faktor-Anmeldung (verschlüsselt).</li>
-            <li><b>Mitgliedschaft im Fanclub:</b> Status der Mitgliedschaft, Rolle, ggf. Vorabberechtigung (Vorstand/VIP). Zur Prüfung, ob Tickets an Mitglieder gehen, kann der Fanclub eine Mitgliederliste mit Vor- und Nachname hinterlegen.</li>
+            <li><b>Zugang zum Fanclub:</b> Status des Zugangs, Rolle, ob du Mitglied des Fanclubs bist, ggf. Vorabberechtigung (Vorstand/VIP).</li>
+            <li><b>Mitgliederliste:</b> Der Fanclub kann seine Mitgliederliste mit Vor- und Nachname und, falls vorhanden, E-Mail-Adresse hinterlegen. Mit den Namen wird geprüft, ob Tickets an Mitglieder gehen; wer sich mit einer hinterlegten Adresse anmeldet, ist ohne gesonderte Freigabe als Mitglied freigeschaltet. Der Fanclub kann hinterlegte Adressen einmalig per E-Mail über die Plattform informieren.</li>
             <li><b>Bestellungen:</b> je Ticket Vorname, Nachname, E-Mail-Adresse für das digitale Ticket, Kategorie und ob die Person Mitglied ist; je Busplatz Vorname und Nachname; optional eine Kontaktadresse oder Telefonnummer für Rückfragen. Ermäßigungsgründe, Geburtsdaten, Anschriften oder Gesundheitsdaten fragen wir nicht ab.</li>
             <li><b>Zahlung:</b> Du überweist direkt auf das Konto des Fanclubs. Die Plattform speichert nur Betrag, Verwendungszweck (Bestellnummer), Frist und ob die Zahlung eingegangen ist, keine Bank- oder Kartendaten von dir.</li>
             <li><b>Änderungsprotokoll:</b> Aktionen der Admins und Änderungen an Bestellungen (z. B. geänderte Ticket-E-Mail) werden mit Zeitpunkt protokolliert, um Abläufe nachvollziehen zu können.</li>
@@ -82,7 +83,7 @@
             <li>Abgelehnte Registrierungen werden nach 30 Tagen gelöscht, Einmalcodes für die Anmeldung nach 90 Tagen.</li>
             <li>Personenbezogene Details im Änderungsprotokoll werden nach 90 Tagen entfernt, die Einträge selbst nach einem Jahr gelöscht.</li>
             <li>Technische Protokolldateien werden nach 14 Tagen gelöscht.</li>
-            <li>Dein Konto und deine Mitgliedschaft bestehen, bis du oder der Fanclub sie beendet.</li>
+            <li>Dein Konto und dein Zugang bestehen, bis du oder der Fanclub sie beendet. Einträge der Mitgliederliste pflegt und löscht der Fanclub.</li>
         </ul>
 
         <h2>7. Deine Rechte</h2>

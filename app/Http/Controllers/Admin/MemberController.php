@@ -10,6 +10,8 @@ use App\Mail\MembershipApprovedMail;
 use App\Models\Fanclub;
 use App\Models\Membership;
 use App\Support\Audit;
+use App\Support\MemberMatcher;
+use BackedEnum;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,8 +56,15 @@ class MemberController extends Controller
             ->paginate(50)
             ->withQueryString();
 
+        // Suggest the member flag for registrations whose name is on the member list.
+        $matcher = MemberMatcher::forCurrentFanclub();
+        $pendingMatches = $pending->mapWithKeys(fn (Membership $m) => [
+            $m->id => $matcher->isEmpty() ? null : $matcher->match($m->user->first_name, $m->user->last_name),
+        ]);
+
         return view('admin.members', [
             'pending' => $pending,
+            'pendingMatches' => $pendingMatches,
             'members' => $members,
             'status' => $status,
             'search' => $search,
@@ -68,6 +77,7 @@ class MemberController extends Controller
             'status' => ['sometimes', Rule::enum(MembershipStatus::class)->except([MembershipStatus::Pending])],
             'role' => ['sometimes', Rule::enum(MembershipRole::class)],
             'advance_access' => ['sometimes', Rule::enum(AdvanceAccess::class)],
+            'is_club_member' => ['sometimes', 'boolean'],
         ]);
 
         $actor = $request->user();
@@ -75,6 +85,7 @@ class MemberController extends Controller
             'status' => $membership->status,
             'role' => $membership->role,
             'advance_access' => $membership->advance_access,
+            'is_club_member' => $membership->is_club_member,
         ];
         $newStatus = isset($data['status']) ? MembershipStatus::from($data['status']) : $membership->status;
         $newRole = isset($data['role']) ? MembershipRole::from($data['role']) : $membership->role;
@@ -107,6 +118,9 @@ class MemberController extends Controller
             if (isset($data['advance_access'])) {
                 $membership->advance_access = AdvanceAccess::from($data['advance_access']);
             }
+            if (isset($data['is_club_member'])) {
+                $membership->is_club_member = (bool) $data['is_club_member'];
+            }
 
             if ($newStatus === MembershipStatus::Active && $before['status'] === MembershipStatus::Pending) {
                 $membership->approved_at = now();
@@ -121,7 +135,10 @@ class MemberController extends Controller
 
         $changes = collect($before)
             ->filter(fn ($old, $field) => $old !== $membership->{$field})
-            ->map(fn ($old, $field) => ['from' => $old->value, 'to' => $membership->{$field}->value])
+            ->map(fn ($old, $field) => [
+                'from' => $old instanceof BackedEnum ? $old->value : $old,
+                'to' => $membership->{$field} instanceof BackedEnum ? $membership->{$field}->value : $membership->{$field},
+            ])
             ->all();
 
         if ($changes !== []) {

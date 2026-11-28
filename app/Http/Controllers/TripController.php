@@ -41,7 +41,7 @@ class TripController extends Controller
             'trip' => $trip,
             'membership' => $membership,
             'phase' => $phase,
-            'opensAt' => $trip->bookingOpensFor($membership->advance_access),
+            'opensAt' => $trip->bookingOpensFor($membership->advance_access, isClubMember: $membership->is_club_member),
             'isPreview' => $isPreview,
             'occupancy' => $occupancy,
             'order' => $order,
@@ -57,6 +57,10 @@ class TripController extends Controller
     private function bookingOptions(Trip $trip, BookingPhase $phase, Membership $membership, string $firstName, string $lastName, string $email, ?Order $order, TripOccupancy $occupancy): ?array
     {
         if (! $phase->acceptsBookings()) {
+            return null;
+        }
+
+        if (! $membership->is_club_member && $phase !== BookingPhase::Open) {
             return null;
         }
 
@@ -100,9 +104,10 @@ class TripController extends Controller
             'maxBus' => $maxBus,
             'activeTickets' => $activeTickets,
             'busPrice' => $trip->bus_price_cents / 100,
+            'surcharge' => $trip->non_member_surcharge_cents / 100,
             'categories' => $categories,
             // In advance phase the first ticket must be the member's own; prefill it on the first booking.
-            'own' => ['first_name' => $firstName, 'last_name' => $lastName, 'email' => $email],
+            'own' => ['first_name' => $firstName, 'last_name' => $lastName, 'email' => $email, 'is_member' => $membership->is_club_member ? '1' : '0'],
             'prefillOwn' => ! $hasOwnTicket && $order === null,
             'lockOwn' => $isAdvance && ! $hasOwnTicket,
             'contactEmail' => $order?->contact_email ?? '',

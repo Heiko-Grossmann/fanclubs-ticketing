@@ -41,9 +41,11 @@
              cat(id) { return this.cfg.categories.find(c => c.id === Number(id)) || { name: '', price: 0 } },
              addTicket() { if (this.tickets.length < this.cfg.maxTickets) this.tickets.push(this.ticketRow({})) },
              addBus() { if (this.bus.length < this.cfg.maxBus) this.bus.push(this.busRow({})) },
-             ticketPrice(r) { return this.cat(r.category_id).price + this.cfg.busPrice },
+             extra(r) { return String(r.is_member) === '0' ? this.cfg.surcharge : 0 },
+             ticketPrice(r) { return this.cat(r.category_id).price + this.cfg.busPrice + this.extra(r) },
+             busPrice(r) { return this.cfg.busPrice + this.extra(r) },
              get ticketSum() { return this.tickets.reduce((a, r) => a + this.ticketPrice(r), 0) },
-             get busSum() { return this.bus.length * this.cfg.busPrice },
+             get busSum() { return this.bus.reduce((a, r) => a + this.busPrice(r), 0) },
              eur(v) { return Number(v || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }) },
              catLabel(c) {
                  const price = this.eur(c.price + this.cfg.busPrice) + ' inkl. Bus';
@@ -68,6 +70,9 @@
                 Weitere Tickets, z. B. für Familie, buchst du regulär ab Buchungsstart.
             @elseif ($booking['allowNonMembers'])
                 Restplätze: Jetzt sind auch Tickets für Nichtmitglieder möglich. Jedes Ticket enthält einen Busplatz.
+                @if ($trip->non_member_surcharge_cents > 0)
+                    Für Nichtmitglieder kostet die Busfahrt {{ \App\Support\Money::format($trip->non_member_surcharge_cents) }} mehr.
+                @endif
             @else
                 Mitgliederphase: Es können nur Tickets für Mitglieder gebucht werden. Jedes Ticket enthält einen Busplatz.
             @endif
@@ -125,7 +130,9 @@
                     </div>
                     <p class="mt-2 text-sm text-zinc-600">
                         <span x-text="cat(row.category_id).name"></span> <span x-text="eur(cat(row.category_id).price)"></span>
-                        + Bus <span x-text="eur(cfg.busPrice)"></span> = <b x-text="eur(ticketPrice(row))"></b>
+                        + Bus <span x-text="eur(cfg.busPrice)"></span>
+                        <span x-show="extra(row) > 0">+ Aufpreis Nichtmitglied <span x-text="eur(extra(row))"></span></span>
+                        = <b x-text="eur(ticketPrice(row))"></b>
                     </p>
                 </div>
             </template>
@@ -150,7 +157,10 @@
                             </select>
                         </label>
                     </div>
-                    <p class="mt-2 text-sm text-zinc-600">Busplatz <b x-text="eur(cfg.busPrice)"></b></p>
+                    <p class="mt-2 text-sm text-zinc-600">
+                        Busplatz <span x-show="extra(row) > 0"><span x-text="eur(cfg.busPrice)"></span> + Aufpreis Nichtmitglied <span x-text="eur(extra(row))"></span> =</span>
+                        <b x-text="eur(busPrice(row))"></b>
+                    </p>
                 </div>
             </template>
 

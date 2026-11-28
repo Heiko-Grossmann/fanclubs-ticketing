@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A user's access to one fanclub: role, approval status and early booking entitlement.
  */
-#[Fillable(['fanclub_id', 'user_id', 'role', 'status', 'advance_access', 'approved_at', 'approved_by', 'rejected_at'])]
+#[Fillable(['fanclub_id', 'user_id', 'role', 'status', 'advance_access', 'is_club_member', 'approved_at', 'approved_by', 'rejected_at'])]
 class Membership extends Model
 {
     use BelongsToFanclub;
@@ -34,6 +34,7 @@ class Membership extends Model
         'role' => 'member',
         'status' => 'pending',
         'advance_access' => 'none',
+        'is_club_member' => false,
     ];
 
     /**
@@ -45,6 +46,7 @@ class Membership extends Model
             'role' => MembershipRole::class,
             'status' => MembershipStatus::class,
             'advance_access' => AdvanceAccess::class,
+            'is_club_member' => 'boolean',
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',
         ];
@@ -68,6 +70,12 @@ class Membership extends Model
     public function isActiveAdmin(): bool
     {
         return $this->isActive() && $this->role === MembershipRole::Admin;
+    }
+
+    /** Label for the fanclub membership flag ("Mitglied" / "Nichtmitglied"). */
+    public function clubMemberLabel(): string
+    {
+        return $this->is_club_member ? 'Mitglied' : 'Nichtmitglied';
     }
 
     /**

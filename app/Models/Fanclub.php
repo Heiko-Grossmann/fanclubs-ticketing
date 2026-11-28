@@ -42,6 +42,9 @@ class Fanclub extends Model
 
     public const DEFAULT_ANONYMIZE_AFTER_MONTHS = 3;
 
+    /** Usual extra charge on the bus trip for non-members, default for new trips. */
+    public const DEFAULT_NON_MEMBER_SURCHARGE_CENTS = 500;
+
     protected $attributes = [
         'status' => 'requested',
     ];
@@ -182,6 +185,14 @@ class Fanclub extends Model
         $months = $this->settings['anonymize_after_months'] ?? null;
 
         return is_numeric($months) ? max(1, min(24, (int) $months)) : self::DEFAULT_ANONYMIZE_AFTER_MONTHS;
+    }
+
+    /** Default surcharge for non-members on new trips (changeable per trip). */
+    public function nonMemberSurchargeCents(): int
+    {
+        $cents = $this->settings['non_member_surcharge_cents'] ?? null;
+
+        return is_numeric($cents) ? max(0, (int) $cents) : self::DEFAULT_NON_MEMBER_SURCHARGE_CENTS;
     }
 
     /** Payment deadline default: this many days before the match day. */

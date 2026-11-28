@@ -11,15 +11,23 @@ use App\Tenancy\CurrentFanclub;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Creates a pending membership in the current fanclub and informs its admins.
+ * Access to the current fanclub for a user: addresses on the member list are activated
+ * right away as fanclub members; all others get a pending membership and the admins are informed.
  */
 class RequestMembership
 {
-    public function __construct(private readonly CurrentFanclub $current) {}
+    public function __construct(
+        private readonly CurrentFanclub $current,
+        private readonly ActivateListedMembers $listed,
+    ) {}
 
     public function handle(User $user): Membership
     {
         $fanclub = $this->current->require();
+
+        if (($membership = $this->listed->forUser($user)) !== null) {
+            return $membership;
+        }
 
         $existing = $user->memberships()->first();
         if ($existing !== null) {

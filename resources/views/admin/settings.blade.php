@@ -84,6 +84,12 @@
                 <span class="text-xs">Vorschlag beim Versenden der Zahlungsaufforderung; anpassbar, höchstens bis zum Spieltag.</span>
                 <x-field-error name="payment_days_before_match" />
             </label>
+            <label class="label sm:col-span-2">
+                Aufpreis für Nichtmitglieder € (Vorgabe für neue Fahrten)
+                <input type="number" name="non_member_surcharge" class="input" min="0" step="0.01" inputmode="decimal" required value="{{ old('non_member_surcharge', $surcharge) }}">
+                <span class="text-xs">Je Ticket und Busplatz einer Person, die nicht Mitglied ist. Je Fahrt änderbar; 0 = kein Aufpreis.</span>
+                <x-field-error name="non_member_surcharge" />
+            </label>
         </section>
 
         <section class="card grid gap-4 sm:grid-cols-2">

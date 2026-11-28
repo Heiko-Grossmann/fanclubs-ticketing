@@ -42,6 +42,7 @@ class SettingsController extends Controller
             ],
             'paymentDays' => $fanclub->paymentDaysBeforeMatch(),
             'anonymizeMonths' => $fanclub->anonymizeAfterMonths(),
+            'surcharge' => Money::toInput($fanclub->nonMemberSurchargeCents()),
             'legal' => $fanclub->legalContact() ?? ['name' => '', 'address' => '', 'email' => '', 'privacy_contact' => ''],
         ]);
     }
@@ -55,6 +56,7 @@ class SettingsController extends Controller
             )),
             'payment_days_before_match' => $request->input('payment_days_before_match', $fanclub->paymentDaysBeforeMatch()),
             'anonymize_after_months' => $request->input('anonymize_after_months', $fanclub->anonymizeAfterMonths()),
+            'non_member_surcharge' => $request->input('non_member_surcharge', Money::toInput($fanclub->nonMemberSurchargeCents())),
             // Missing mode = no default for this date
             ...collect(TripSchedule::FIELDS)->keys()
                 ->mapWithKeys(fn ($field) => ["{$field}_mode" => $request->input("{$field}_mode", TripSchedule::MODE_NONE)])
@@ -86,6 +88,7 @@ class SettingsController extends Controller
                 fn ($attr, $value, $fail) => Iban::isValidBic($value) ? null : $fail('Der BIC ist ungültig.')],
             'payment_days_before_match' => ['required', 'integer', 'min:0', 'max:60'],
             'anonymize_after_months' => ['required', 'integer', 'min:1', 'max:24'],
+            'non_member_surcharge' => ['required', 'numeric', 'min:0', 'max:999.99', 'decimal:0,2'],
             'legal_name' => ['nullable', 'string', 'max:150'],
             'legal_address' => ['nullable', 'required_with:legal_name', 'string', 'max:300'],
             'legal_email' => ['nullable', 'required_with:legal_name', 'email', 'max:255'],
@@ -98,6 +101,7 @@ class SettingsController extends Controller
             'bank_bic' => 'BIC',
             'payment_days_before_match' => 'Zahlungsfrist',
             'anonymize_after_months' => 'Anonymisierung nach Monaten',
+            'non_member_surcharge' => 'Aufpreis für Nichtmitglieder',
             'legal_name' => 'Name des Verantwortlichen',
             'legal_address' => 'Anschrift',
             'legal_email' => 'E-Mail-Adresse',
@@ -146,6 +150,7 @@ class SettingsController extends Controller
             'bank' => $fanclub->settings['bank'] ?? null,
             'payment_days_before_match' => $fanclub->paymentDaysBeforeMatch(),
             'anonymize_after_months' => $fanclub->anonymizeAfterMonths(),
+            'non_member_surcharge_cents' => $fanclub->nonMemberSurchargeCents(),
             'legal' => $fanclub->settings['legal'] ?? null,
         ];
         $after = [
@@ -154,6 +159,7 @@ class SettingsController extends Controller
             'bank' => $bank,
             'payment_days_before_match' => (int) $data['payment_days_before_match'],
             'anonymize_after_months' => (int) $data['anonymize_after_months'],
+            'non_member_surcharge_cents' => Money::toCents($data['non_member_surcharge']),
             'legal' => $legal,
         ];
 

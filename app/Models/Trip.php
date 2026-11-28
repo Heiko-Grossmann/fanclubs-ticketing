@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'fanclub_id', 'opponent', 'venue', 'match_date', 'kickoff_time', 'meeting_point',
     'status', 'allocation_mode', 'waitlist_enabled',
-    'bus_mode', 'bus_seats', 'bus_price_cents',
+    'bus_mode', 'bus_seats', 'bus_price_cents', 'non_member_surcharge_cents',
     'advance_booking_from', 'advance_limit', 'booking_from', 'members_only_until',
     'opened_for_non_members_at', 'booking_until', 'schedule', 'anonymized_at',
 ])]
@@ -69,6 +69,7 @@ class Trip extends Model
             'schedule' => 'array',
             'bus_seats' => 'integer',
             'bus_price_cents' => 'integer',
+            'non_member_surcharge_cents' => 'integer',
             'advance_limit' => 'integer',
         ];
     }
@@ -132,6 +133,12 @@ class Trip extends Model
         return $dates === [] ? null : min($dates);
     }
 
+    /** Extra charge for a non-member ticket holder or bus passenger (0 = none). */
+    public function surchargeFor(bool $isMember): int
+    {
+        return $isMember ? 0 : $this->non_member_surcharge_cents;
+    }
+
     public function hasAdvanceBooking(): bool
     {
         return $this->advance_booking_from !== null;
@@ -139,16 +146,19 @@ class Trip extends Model
 
     /**
      * When the given member may book for the first time (advance access counts only
-     * if the trip has an advance phase). Null if that moment has passed.
+     * if the trip has an advance phase). Null if that moment has passed or, for
+     * non-members, is not known yet (release by the admin).
      */
-    public function bookingOpensFor(AdvanceAccess $access, ?CarbonInterface $at = null): ?CarbonImmutable
+    public function bookingOpensFor(AdvanceAccess $access, ?CarbonInterface $at = null, bool $isClubMember = true): ?CarbonImmutable
     {
         $at ??= now();
-        $opens = $access !== AdvanceAccess::None && $this->hasAdvanceBooking()
-            ? $this->advance_booking_from
-            : $this->booking_from;
+        $opens = match (true) {
+            ! $isClubMember => $this->nonMembersFrom(),
+            $access !== AdvanceAccess::None && $this->hasAdvanceBooking() => $this->advance_booking_from,
+            default => $this->booking_from,
+        };
 
-        return $at->lt($opens) ? $opens : null;
+        return $opens !== null && $at->lt($opens) ? $opens : null;
     }
 
     /**

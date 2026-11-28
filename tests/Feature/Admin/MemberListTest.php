@@ -96,10 +96,27 @@ it('matches names exactly, similar or not at all', function (string $first, stri
 ]);
 
 it('parses CSV variants', function () {
-    expect(MemberListImport::parse("Vorname\tNachname\nAnna\tBerg\n")['rows'])->toBe([['first_name' => 'Anna', 'last_name' => 'Berg']])
+    $anna = ['first_name' => 'Anna', 'last_name' => 'Berg', 'email' => null];
+
+    expect(MemberListImport::parse("Vorname\tNachname\nAnna\tBerg\n")['rows'])->toBe([$anna])
         ->and(MemberListImport::parse("\xEF\xBB\xBFAnna;Berg\r\nBen;\"Kurz, Lang\"")['rows'])->toBe([
-            ['first_name' => 'Anna', 'last_name' => 'Berg'],
-            ['first_name' => 'Ben', 'last_name' => 'Kurz, Lang'],
+            $anna,
+            ['first_name' => 'Ben', 'last_name' => 'Kurz, Lang', 'email' => null],
         ])
-        ->and(MemberListImport::parse('Nachname;Vorname'."\n".'Berg;Anna')['rows'])->toBe([['first_name' => 'Anna', 'last_name' => 'Berg']]);
+        ->and(MemberListImport::parse('Nachname;Vorname'."\n".'Berg;Anna')['rows'])->toBe([$anna]);
+});
+
+it('parses e-mail addresses and drops invalid ones', function () {
+    $parsed = MemberListImport::parse("Vorname;Nachname;Ort;E-Mail\nAnna;Berg;Köln; Anna.Berg@Example.TEST \nBen;Kurz;Bonn;keine-adresse\n");
+
+    expect($parsed['rows'])->toBe([
+        ['first_name' => 'Anna', 'last_name' => 'Berg', 'email' => 'anna.berg@example.test'],
+        ['first_name' => 'Ben', 'last_name' => 'Kurz', 'email' => null],
+    ])->and($parsed['invalid_emails'])->toBe(1)
+        ->and(MemberListImport::parse("Anna;Berg;anna@example.test\nBen Kurz ben@example.test")['rows'])->toBe([
+            ['first_name' => 'Anna', 'last_name' => 'Berg', 'email' => 'anna@example.test'],
+        ])
+        // header without e-mail column: other columns are not taken as address
+        ->and(MemberListImport::parse("Vorname;Nachname;Ort\nAnna;Berg;x@y.de")['invalid_emails'])->toBe(0)
+        ->and(MemberListImport::parse("Vorname;Nachname;Ort\nAnna;Berg;x@y.de")['rows'][0]['email'])->toBeNull();
 });

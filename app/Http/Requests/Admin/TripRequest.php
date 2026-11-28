@@ -75,6 +75,7 @@ class TripRequest extends FormRequest
 
             'bus_seats' => ['required', 'integer', 'min:1', 'max:'.config('trips.max_bus_seats')],
             'bus_price' => ['required', 'numeric', 'min:0', 'max:9999.99', 'decimal:0,2'],
+            'non_member_surcharge' => ['required', 'numeric', 'min:0', 'max:999.99', 'decimal:0,2'],
 
             'advance_booking_from' => ['nullable', $datetime, 'before:booking_from'],
             'advance_limit' => ['required', 'integer', 'min:1', 'max:10'],
@@ -113,6 +114,7 @@ class TripRequest extends FormRequest
             'allocation_mode' => 'Vergabemodus',
             'bus_seats' => 'Busplätze gesamt',
             'bus_price' => 'Buspreis',
+            'non_member_surcharge' => 'Aufpreis für Nichtmitglieder',
             'advance_booking_from' => 'Vorabbuchung ab',
             'advance_limit' => 'Vorab-Limit',
             'booking_from' => 'Buchungsstart',
@@ -198,6 +200,7 @@ class TripRequest extends FormRequest
             'waitlist_enabled' => $data['waitlist_enabled'],
             'bus_seats' => (int) $data['bus_seats'],
             'bus_price_cents' => Money::toCents($data['bus_price']),
+            'non_member_surcharge_cents' => Money::toCents($data['non_member_surcharge']),
             'advance_booking_from' => $datetime($data['advance_booking_from'] ?? null),
             'advance_limit' => (int) $data['advance_limit'],
             'booking_from' => $datetime($data['booking_from']),

@@ -246,6 +246,12 @@
                                 $actions[] = $actionButton('confirm_return', 'Abgabe bestätigen', 'btn btn-dark btn-sm');
                                 $actions[] = $actionButton('decline_return', 'Abgabe ablehnen');
                             }
+                            // Correct the member check; changes the price (surcharge) until a payment request covers the item.
+                            if ($item->status->isActive() && $item->payment_request_id === null) {
+                                $actions[] = $item->is_member
+                                    ? $actionButton('set_non_member', 'Ist Nichtmitglied', 'cursor-pointer text-xs underline')
+                                    : $actionButton('set_member', 'Ist Mitglied', 'cursor-pointer text-xs underline');
+                            }
                             $match = $matches[$item->id] ?? null;
                         @endphp
                         <div class="grid gap-2 py-2 text-sm md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1.4fr)_auto_auto] md:items-center">
@@ -263,7 +269,7 @@
                                 @if ($item->email_changed_at) <span class="text-xs font-semibold text-amber-800">geändert {{ $item->email_changed_at->isoFormat('DD.MM. HH:mm') }}</span> @endif
                             </div>
                             <div class="flex items-center gap-2">
-                                <span class="tabular-nums">{{ Money::format($item->price_cents) }}</span>
+                                <span class="tabular-nums" @if ($item->surcharge_cents > 0) title="inkl. {{ Money::format($item->surcharge_cents) }} Aufpreis Nichtmitglied" @endif>{{ Money::format($item->price_cents) }}</span>
                                 <span class="chip {{ $item->status->chipClass() }}">{{ $item->status->label() }}</span>
                             </div>
                             <div class="flex flex-wrap gap-1 md:justify-end">

@@ -41,7 +41,10 @@
                 <div>
                     <h1 class="text-4xl">Hallo {{ auth()->user()->first_name }}</h1>
                     <p class="mt-1 text-sm text-zinc-600">
-                        {{ $membership->role->label() }}
+                        {{ $membership->isActiveAdmin() ? 'Admin · ' : '' }}{{ $membership->clubMemberLabel() }}
+                        @unless ($membership->is_club_member)
+                            – du kannst buchen, sobald die Restplätze für Nichtmitglieder freigegeben sind.
+                        @endunless
                         @if ($membership->advance_access !== \App\Enums\AdvanceAccess::None)
                             · Vorabbuchung als {{ $membership->advance_access->label() }}
                         @endif

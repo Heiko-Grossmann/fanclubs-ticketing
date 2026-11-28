@@ -82,6 +82,7 @@ function tripPayload(array $overrides = []): array
         'waitlist_enabled' => '1',
         'bus_seats' => '66',
         'bus_price' => '25.00',
+        'non_member_surcharge' => '5.00',
         'advance_booking_from' => $at(5, 18),
         'advance_limit' => '1',
         'booking_from' => $at(7, 19),

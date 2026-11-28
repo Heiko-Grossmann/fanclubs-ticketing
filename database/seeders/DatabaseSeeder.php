@@ -5,9 +5,11 @@ namespace Database\Seeders;
 use App\Enums\AdvanceAccess;
 use App\Enums\AllocationMode;
 use App\Models\Fanclub;
+use App\Models\MemberListEntry;
 use App\Models\Membership;
 use App\Models\Trip;
 use App\Models\User;
+use App\Tenancy\CurrentFanclub;
 use Illuminate\Database\Seeder;
 
 /**
@@ -41,15 +43,30 @@ class DatabaseSeeder extends Seeder
         $vip = User::factory()->create(['first_name' => 'Kai', 'last_name' => 'Neumann', 'email' => 'vip@example.test']);
         Membership::factory()->for($fanclub)->for($vip)->create(['advance_access' => AdvanceAccess::Vip]);
 
+        $guest = User::factory()->create(['first_name' => 'Tom', 'last_name' => 'Gast', 'email' => 'gast@example.test']);
+        Membership::factory()->for($fanclub)->for($guest)->nonMember()->create();
+
         foreach ([['Marco', 'Schulz'], ['Nina', 'Albrecht']] as [$first, $last]) {
             $user = User::factory()->create(['first_name' => $first, 'last_name' => $last]);
             Membership::factory()->for($fanclub)->for($user)->pending()->create();
         }
 
+        // Member list: neu@example.test is listed but has no account yet (first login activates it).
+        app(CurrentFanclub::class)->runAs($fanclub, function (): void {
+            foreach ([
+                ['Frank', 'Meier', 'admin@example.test'], ['Jonas', 'Weber', 'mitglied@example.test'],
+                ['Sabine', 'Krüger', 'vorstand@example.test'], ['Kai', 'Neumann', 'vip@example.test'],
+                ['Lena', 'Hofmann', 'neu@example.test'], ['Marco', 'Schulz', null],
+            ] as [$first, $last, $email]) {
+                MemberListEntry::create(['first_name' => $first, 'last_name' => $last, 'email' => $email]);
+            }
+        });
+
         // Trips in different phases, relative to the time of seeding
         $today = today();
         Trip::factory()->for($fanclub)->withCategories()->create([
             'opponent' => 'FC Hafenstadt',
+            'non_member_surcharge_cents' => Fanclub::DEFAULT_NON_MEMBER_SURCHARGE_CENTS,
             'match_date' => $today->copy()->addDays(10),
             'advance_booking_from' => $today->copy()->subDays(4)->setTime(18, 0),
             'booking_from' => $today->copy()->subDays(2)->setTime(19, 0),
@@ -58,6 +75,7 @@ class DatabaseSeeder extends Seeder
         ]);
         Trip::factory()->for($fanclub)->withCategories([['Stehplatz', 40, 1700], ['Sitzplatz', 10, 3900], ['Sitzplatz ermäßigt', 8, 1200]])->create([
             'opponent' => 'SV Bergland',
+            'non_member_surcharge_cents' => Fanclub::DEFAULT_NON_MEMBER_SURCHARGE_CENTS,
             'match_date' => $today->copy()->addDays(17),
             'kickoff_time' => '18:30',
             'allocation_mode' => AllocationMode::Request,

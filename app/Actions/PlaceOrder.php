@@ -24,7 +24,7 @@ use Illuminate\Validation\ValidationException;
  *
  * All rules are checked on the server under the fanclub booking lock:
  * phase and start times, advance entitlement and limit, own ticket in advance phase,
- * non-members only after release, max. 10 tickets / 10 bus-only seats per member and trip,
+ * accounts of non-members and tickets for non-members only after release, max. 10 tickets / 10 bus-only seats per member and trip,
  * free seats per category (waitlist if enabled), free bus-only seats.
  */
 final class PlaceOrder
@@ -106,7 +106,8 @@ final class PlaceOrder
                     'last_name' => $ticket['last_name'],
                     'email' => $ticket['email'],
                     'is_member' => $ticket['is_member'],
-                    'price_cents' => $category->totalPriceCents($trip),
+                    'price_cents' => $category->totalPriceCents($trip) + $trip->surchargeFor($ticket['is_member']),
+                    'surcharge_cents' => $trip->surchargeFor($ticket['is_member']),
                     'status' => $ticketStatuses[$i],
                 ]));
             }
@@ -118,7 +119,8 @@ final class PlaceOrder
                     'first_name' => $seat['first_name'],
                     'last_name' => $seat['last_name'],
                     'is_member' => $seat['is_member'],
-                    'price_cents' => $trip->bus_price_cents,
+                    'price_cents' => $trip->bus_price_cents + $trip->surchargeFor($seat['is_member']),
+                    'surcharge_cents' => $trip->surchargeFor($seat['is_member']),
                     'status' => OrderItemStatus::Booked,
                 ]));
             }
@@ -133,6 +135,12 @@ final class PlaceOrder
      */
     private function checkPhaseRules(Trip $trip, BookingPhase $phase, Membership $membership, User $user, ?Order $order, array $tickets, array $busOnly, int $activeTickets): void
     {
+        if (! $membership->is_club_member && $phase !== BookingPhase::Open) {
+            $from = $trip->nonMembersFrom();
+            $this->fail('Als Nichtmitglied kannst du erst nach der Freigabe der Restplätze buchen'
+                .($from !== null ? ' (ab '.$from->isoFormat('dd DD.MM. HH:mm').' Uhr)' : '').'.');
+        }
+
         $hasNonMembers = collect($tickets)->merge($busOnly)->contains(fn (array $row) => ! $row['is_member']);
 
         if ($hasNonMembers && $phase !== BookingPhase::Open) {

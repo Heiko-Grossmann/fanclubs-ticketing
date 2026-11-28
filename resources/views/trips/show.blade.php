@@ -6,7 +6,8 @@
     /** @var \App\Models\Membership $membership */
     /** @var BookingPhase $phase */
     $access = $membership->advance_access;
-    $opensForAdvance = $opensAt !== null && $access !== AdvanceAccess::None && $trip->hasAdvanceBooking()
+    $isGuest = ! $membership->is_club_member;
+    $opensForAdvance = ! $isGuest && $opensAt !== null && $access !== AdvanceAccess::None && $trip->hasAdvanceBooking()
         && $opensAt->equalTo($trip->advance_booking_from);
     $limit = $trip->advance_limit;
 @endphp
@@ -51,6 +52,9 @@
                     <b class="whitespace-nowrap tabular-nums">{{ Money::format($trip->bus_price_cents) }}</b>
                 </div>
             @endif
+            @if ($trip->non_member_surcharge_cents > 0)
+                <p class="pt-1 text-xs text-zinc-600">Nichtmitglieder zahlen für die Busfahrt {{ Money::format($trip->non_member_surcharge_cents) }} mehr.</p>
+            @endif
         </div>
     </article>
 
@@ -67,12 +71,17 @@
     @else
         @php
             // Entitled members who used their advance limit wait for the regular booking start.
-            $nextAt = $opensAt ?? ($phase === BookingPhase::Advance ? $trip->booking_from : null);
+            $nextAt = $opensAt ?? ($phase === BookingPhase::Advance && ! $isGuest ? $trip->booking_from : null);
         @endphp
         <section class="card mt-6">
             @if ($phase === BookingPhase::Closed)
                 <h2 class="text-2xl">Buchung geschlossen</h2>
                 <p class="mt-1 text-zinc-600">Seit {{ $trip->booking_until->isoFormat('dd DD.MM. HH:mm') }} Uhr sind keine Buchungen mehr möglich.</p>
+            @elseif ($isGuest && $nextAt === null && $phase !== BookingPhase::Open)
+                <h2 class="text-2xl">Buchung für Nichtmitglieder</h2>
+                <p class="mt-1 text-zinc-600">
+                    Zuerst buchen die Mitglieder des Fanclubs. Sobald der Vorstand die Restplätze freigibt, kannst du hier buchen.
+                </p>
             @elseif ($nextAt !== null)
                 <div class="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
                     <div>
@@ -84,6 +93,8 @@
                         <p class="mt-1 text-sm text-zinc-600">
                             @if ($opensForAdvance)
                                 Als {{ $access->label() }} kannst du ab diesem Zeitpunkt vorab buchen (max. {{ $limit }} {{ $limit === 1 ? 'Ticket' : 'Tickets' }} für Mitglieder).
+                            @elseif ($isGuest)
+                                Zuerst buchen die Mitglieder des Fanclubs. Ab diesem Zeitpunkt sind die Restplätze auch für Nichtmitglieder buchbar.
                             @else
                                 Alle Mitglieder erhalten gleichzeitig Zugriff. Tipp: Melde dich schon vorher an; deine Anmeldung bleibt 30 Tage gültig, so verlierst du keine Zeit mit dem Login-Code.
                             @endif

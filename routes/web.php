@@ -115,6 +115,7 @@ Route::prefix('{fanclub}')
                 Route::get('/mitgliederliste', [MemberListController::class, 'index'])->name('member-list.index');
                 Route::post('/mitgliederliste', [MemberListController::class, 'store'])->name('member-list.store');
                 Route::post('/mitgliederliste/import', [MemberListController::class, 'import'])->name('member-list.import');
+                Route::post('/mitgliederliste/begruessung', [MemberListController::class, 'welcome'])->name('member-list.welcome');
                 Route::delete('/mitgliederliste/{entry}', [MemberListController::class, 'destroy'])->whereNumber('entry')->name('member-list.destroy');
 
                 Route::get('/einstellungen', [SettingsController::class, 'edit'])->name('settings.edit');
