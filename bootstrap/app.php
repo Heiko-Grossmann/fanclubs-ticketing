@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ClearFanclubContext;
 use App\Http\Middleware\EnsureFanclubAdmin;
+use App\Http\Middleware\EnsureFanclubMember;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\ResolveFanclub;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'fanclub' => ResolveFanclub::class,
             'fanclub.admin' => EnsureFanclubAdmin::class,
+            'fanclub.member' => EnsureFanclubMember::class,
             'platform.admin' => EnsurePlatformAdmin::class,
             'two-factor' => RequireTwoFactor::class,
         ]);

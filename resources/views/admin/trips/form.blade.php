@@ -1,0 +1,205 @@
+@php
+    use App\Enums\AllocationMode;
+    use App\Enums\BookingPhase;
+    use App\Enums\BusMode;
+    use App\Enums\TripStatus;
+    use App\Enums\Venue;
+    use App\Support\Money;
+    /** @var \App\Models\Trip $trip */
+    $isNew = ! $trip->exists;
+    $dt = fn ($value) => $value?->format('Y-m-d\TH:i');
+    $phase = $isNew ? null : $trip->phase();
+    $rows = array_values(old('categories', $categories));
+@endphp
+<x-layouts.app :title="$isNew ? 'Neue Fahrt' : 'Fahrt bearbeiten'">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <h1 class="text-4xl">{{ $isNew ? 'Neue Fahrt anlegen' : 'Fahrt bearbeiten' }}</h1>
+            @unless ($isNew)
+                <p class="mt-1 text-sm text-zinc-600">{{ $trip->opponent }} · <span class="chip">{{ $phase->label() }}</span></p>
+            @endunless
+        </div>
+        <a href="{{ route('fanclub.admin.trips.index') }}" class="text-sm underline">Zurück zu den Fahrten</a>
+    </div>
+
+    @error('trip')
+        <p class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">{{ $message }}</p>
+    @enderror
+
+    @if ($errors->any() && ! $errors->has('trip'))
+        <p class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">
+            Bitte prüfe die markierten Angaben.
+        </p>
+    @endif
+
+    @if ($phase === BookingPhase::Members)
+        <div class="card mt-6 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm">
+                Mitgliederphase läuft.
+                {{ $trip->members_only_until ? 'Automatische Freigabe für Nichtmitglieder am '.$trip->members_only_until->isoFormat('dd DD.MM. HH:mm').' Uhr.' : 'Keine automatische Freigabe für Nichtmitglieder eingestellt.' }}
+            </p>
+            <form method="POST" action="{{ route('fanclub.admin.trips.open-non-members', ['trip' => $trip]) }}"
+                  onsubmit="return confirm('Restplätze jetzt für Nichtmitglieder freigeben? Das lässt sich nicht rückgängig machen.')">
+                @csrf
+                <button type="submit" class="btn btn-dark">Jetzt für Nichtmitglieder freigeben</button>
+            </form>
+        </div>
+    @endif
+
+    <form method="POST" novalidate
+          action="{{ $isNew ? route('fanclub.admin.trips.store') : route('fanclub.admin.trips.update', ['trip' => $trip]) }}"
+          class="mt-6 grid gap-6"
+          x-data="{
+              rows: @js($rows).map((r, k) => ({ id: r.id ?? null, name: r.name ?? '', quantity: r.quantity ?? '', price: r.price ?? '', key: k })),
+              nextKey: 1000,
+              errors: @js($errors->getMessages()),
+              busPrice: @js(old('bus_price', Money::toInput($trip->bus_price_cents))),
+              busSeats: @js(old('bus_seats', $trip->bus_seats)),
+              add() { this.rows.push({ id: null, name: '', quantity: '', price: '', key: this.nextKey++ }) },
+              remove(i) { this.rows.splice(i, 1) },
+              move(i, d) { const j = i + d; if (j < 0 || j >= this.rows.length) return; const [r] = this.rows.splice(i, 1); this.rows.splice(j, 0, r) },
+              eur(v) { return Number(v || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }) },
+              get tickets() { return this.rows.reduce((a, r) => a + (parseInt(r.quantity) || 0), 0) },
+              get busOnly() { return (parseInt(this.busSeats) || 0) - this.tickets },
+          }">
+        @csrf
+        @unless ($isNew) @method('PUT') @endunless
+
+        <section class="card grid gap-4 sm:grid-cols-4">
+            <h2 class="text-2xl sm:col-span-4">Spiel</h2>
+            <label class="label sm:col-span-2">
+                Gegner
+                <input type="text" name="opponent" class="input" maxlength="100" required value="{{ old('opponent', $trip->opponent) }}">
+                <x-field-error name="opponent" />
+            </label>
+            <label class="label">
+                Spielort
+                <select name="venue" class="input">
+                    @foreach (Venue::cases() as $venue)
+                        <option value="{{ $venue->value }}" @selected(old('venue', $trip->venue?->value ?? Venue::Away->value) === $venue->value)>{{ $venue->label() }}</option>
+                    @endforeach
+                </select>
+                <x-field-error name="venue" />
+            </label>
+            <label class="label">
+                Status
+                <select name="status" class="input">
+                    <option value="{{ TripStatus::Draft->value }}" @selected(old('status', $trip->status?->value ?? 'draft') === 'draft')>Entwurf (für Mitglieder unsichtbar)</option>
+                    <option value="{{ TripStatus::Published->value }}" @selected(old('status', $trip->status?->value) === 'published')>Veröffentlicht</option>
+                </select>
+                <x-field-error name="status" />
+            </label>
+            <label class="label">
+                Spieldatum
+                <input type="date" name="match_date" class="input" required value="{{ old('match_date', $trip->match_date?->toDateString()) }}">
+                <x-field-error name="match_date" />
+            </label>
+            <label class="label">
+                Anstoß (leer = noch offen)
+                <input type="time" name="kickoff_time" class="input" value="{{ old('kickoff_time', $trip->kickoffLabel()) }}">
+                <x-field-error name="kickoff_time" />
+            </label>
+            <label class="label sm:col-span-2">
+                Treffpunkt und Abfahrt
+                <input type="text" name="meeting_point" class="input" maxlength="255" placeholder="z. B. Busbahnhof, Abfahrt 08:45 Uhr" value="{{ old('meeting_point', $trip->meeting_point) }}">
+                <x-field-error name="meeting_point" />
+            </label>
+        </section>
+
+        <section class="card grid gap-4 sm:grid-cols-4">
+            <h2 class="text-2xl sm:col-span-4">Buchungstermine</h2>
+            <label class="label">
+                Vorabbuchung ab (Vorstand/VIP, optional)
+                <input type="datetime-local" name="advance_booking_from" class="input" value="{{ old('advance_booking_from', $dt($trip->advance_booking_from)) }}">
+                <x-field-error name="advance_booking_from" />
+            </label>
+            <label class="label">
+                Vorab-Limit je Person (Tickets)
+                <input type="number" name="advance_limit" class="input" min="1" max="10" required value="{{ old('advance_limit', $trip->advance_limit ?? 1) }}">
+                <x-field-error name="advance_limit" />
+            </label>
+            <label class="label">
+                Buchungsstart (alle Mitglieder)
+                <input type="datetime-local" name="booking_from" class="input" required value="{{ old('booking_from', $dt($trip->booking_from)) }}">
+                <x-field-error name="booking_from" />
+            </label>
+            <label class="label">
+                Mitgliederphase bis (leer = manuell)
+                <input type="datetime-local" name="members_only_until" class="input" value="{{ old('members_only_until', $dt($trip->members_only_until)) }}">
+                <x-field-error name="members_only_until" />
+            </label>
+            <label class="label">
+                Buchungsschluss
+                <input type="datetime-local" name="booking_until" class="input" required value="{{ old('booking_until', $dt($trip->booking_until)) }}">
+                <x-field-error name="booking_until" />
+            </label>
+            <p class="text-sm text-zinc-600 sm:col-span-3 sm:self-end">
+                Ablauf: Vorabbuchung → Buchungsstart für alle Mitglieder → Freigabe der Restplätze für Nichtmitglieder → Buchungsschluss (spätestens zum Anstoß).
+                @if ($trip->opened_for_non_members_at)
+                    <br><b>Manuell für Nichtmitglieder freigegeben am {{ $trip->opened_for_non_members_at->isoFormat('dd DD.MM. HH:mm') }} Uhr.</b>
+                @endif
+            </p>
+        </section>
+
+        <section class="card grid gap-4 sm:grid-cols-4">
+            <h2 class="text-2xl sm:col-span-4">Vergabe und Bus</h2>
+            <label class="label sm:col-span-2">
+                Vergabemodus
+                <select name="allocation_mode" class="input">
+                    @foreach (AllocationMode::cases() as $mode)
+                        <option value="{{ $mode->value }}" @selected(old('allocation_mode', $trip->allocation_mode?->value ?? 'quota') === $mode->value)>{{ $mode->label() }}</option>
+                    @endforeach
+                </select>
+                <x-field-error name="allocation_mode" />
+            </label>
+            <label class="flex items-start gap-3 text-sm sm:col-span-2 sm:pt-6">
+                <input type="checkbox" name="waitlist_enabled" value="1" class="mt-0.5 size-5" @checked(old('waitlist_enabled', $trip->waitlist_enabled))>
+                <span>Warteliste, wenn das Kontingent ausgebucht ist<br><span class="text-zinc-600">Bei Wunschbuchung entscheidet ohnehin der Admin.</span></span>
+            </label>
+            <label class="label">
+                Busplätze gesamt
+                <input type="number" name="bus_seats" class="input" min="1" required x-model="busSeats">
+                <x-field-error name="bus_seats" />
+            </label>
+            <label class="label">
+                Buspreis je Person €
+                <input type="number" name="bus_price" class="input" min="0" step="0.01" inputmode="decimal" required x-model="busPrice">
+                <x-field-error name="bus_price" />
+            </label>
+            <label class="label sm:col-span-2">
+                Busmodus
+                <select class="input" disabled>
+                    <option>{{ BusMode::BusRequired->label() }} (später wählbar)</option>
+                </select>
+            </label>
+        </section>
+
+        <section class="card">
+            <h2 class="text-2xl">Ticketkategorien</h2>
+            <p class="mt-1 mb-4 text-sm text-zinc-600">Reihenfolge wie hier angezeigt. Jedes Ticket enthält einen Busplatz.</p>
+            <x-field-error name="categories" />
+            @include('admin.partials.category-rows', ['withBus' => true, 'required' => true])
+            <p class="mt-4 text-sm" :class="busOnly < 0 ? 'error' : 'text-zinc-600'">
+                <span x-text="tickets"></span> Tickets ·
+                <span x-show="busOnly >= 0"><span x-text="busOnly"></span> Busplätze ohne Ticket („Nur Bus“)</span>
+                <span x-show="busOnly < 0">Es fehlen <span x-text="-busOnly"></span> Busplätze.</span>
+            </p>
+        </section>
+
+        <div class="flex flex-wrap gap-3">
+            <button type="submit" class="btn btn-primary">Speichern</button>
+            <a href="{{ route('fanclub.admin.trips.index') }}" class="btn">Abbrechen</a>
+            @unless ($isNew)
+                <a href="{{ route('fanclub.trips.show', ['trip' => $trip]) }}" class="btn">Ansicht für Mitglieder</a>
+            @endunless
+        </div>
+    </form>
+
+    @if (! $isNew && $trip->status === TripStatus::Draft)
+        <form method="POST" action="{{ route('fanclub.admin.trips.destroy', ['trip' => $trip]) }}" class="mt-8"
+              onsubmit="return confirm('Diesen Entwurf endgültig löschen?')">
+            @csrf @method('DELETE')
+            <button type="submit" class="cursor-pointer text-sm text-red-700 underline">Entwurf löschen</button>
+        </form>
+    @endif
+</x-layouts.app>

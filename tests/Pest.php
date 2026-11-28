@@ -58,6 +58,40 @@ function actingWithTwoFactor(User $user): TestCase
 }
 
 /**
+ * Valid form input for creating/updating a trip (booking not yet open).
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function tripPayload(array $overrides = []): array
+{
+    $at = fn (int $days, int $hour, int $minute = 0) => today()->addDays($days)->setTime($hour, $minute)->format('Y-m-d\TH:i');
+
+    return array_replace([
+        'opponent' => 'FC Hafenstadt',
+        'venue' => 'away',
+        'match_date' => today()->addDays(21)->toDateString(),
+        'kickoff_time' => '15:30',
+        'meeting_point' => 'Busbahnhof, Abfahrt 08:45 Uhr',
+        'status' => 'published',
+        'allocation_mode' => 'quota',
+        'waitlist_enabled' => '1',
+        'bus_seats' => '66',
+        'bus_price' => '25.00',
+        'advance_booking_from' => $at(5, 18),
+        'advance_limit' => '1',
+        'booking_from' => $at(7, 19),
+        'members_only_until' => $at(11, 19),
+        'booking_until' => $at(17, 23, 59),
+        'categories' => [
+            ['id' => '', 'name' => 'Stehplatz', 'quantity' => '30', 'price' => '18'],
+            ['id' => '', 'name' => 'Sitzplatz', 'quantity' => '20', 'price' => '42.50'],
+            ['id' => '', 'name' => 'Sitzplatz ermäßigt', 'quantity' => '10', 'price' => '14'],
+        ],
+    ], $overrides);
+}
+
+/**
  * Request a login code via HTTP (Mail must be faked) and return the code from the mail.
  */
 function requestLoginCode(string $loginUrl, string $email): string

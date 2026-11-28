@@ -2,12 +2,15 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MemberController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\TripController as AdminTripController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\FanclubHomeController;
 use App\Http\Controllers\FanclubRequestController;
 use App\Http\Controllers\Platform\FanclubController;
+use App\Http\Controllers\TripController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -65,6 +68,11 @@ Route::prefix('{fanclub}')
         Route::get('/registrieren', [RegistrationController::class, 'create'])->name('register');
         Route::post('/registrieren', [RegistrationController::class, 'store'])->name('register.store');
 
+        Route::get('/fahrten/{trip}', [TripController::class, 'show'])
+            ->whereNumber('trip')
+            ->middleware(['auth', 'fanclub.member'])
+            ->name('trips.show');
+
         Route::prefix('admin')
             ->middleware(['auth', 'fanclub.admin', 'two-factor'])
             ->name('admin.')
@@ -72,5 +80,18 @@ Route::prefix('{fanclub}')
                 Route::get('/', DashboardController::class)->name('dashboard');
                 Route::get('/mitglieder', [MemberController::class, 'index'])->name('members.index');
                 Route::patch('/mitglieder/{membership}', [MemberController::class, 'update'])->name('members.update');
+
+                Route::get('/fahrten', [AdminTripController::class, 'index'])->name('trips.index');
+                Route::get('/fahrten/neu', [AdminTripController::class, 'create'])->name('trips.create');
+                Route::post('/fahrten', [AdminTripController::class, 'store'])->name('trips.store');
+                Route::whereNumber('trip')->group(function () {
+                    Route::get('/fahrten/{trip}/bearbeiten', [AdminTripController::class, 'edit'])->name('trips.edit');
+                    Route::put('/fahrten/{trip}', [AdminTripController::class, 'update'])->name('trips.update');
+                    Route::delete('/fahrten/{trip}', [AdminTripController::class, 'destroy'])->name('trips.destroy');
+                    Route::post('/fahrten/{trip}/nichtmitglieder', [AdminTripController::class, 'openForNonMembers'])->name('trips.open-non-members');
+                });
+
+                Route::get('/einstellungen', [SettingsController::class, 'edit'])->name('settings.edit');
+                Route::put('/einstellungen', [SettingsController::class, 'update'])->name('settings.update');
             });
     });

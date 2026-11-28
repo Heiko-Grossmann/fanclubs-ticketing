@@ -52,10 +52,30 @@
                 @endif
             </div>
 
-            <div class="card mt-6">
-                <h2 class="text-2xl">Kommende Fahrten</h2>
-                <p class="mt-2 text-sm text-zinc-600">Sobald der Fanclub Fahrten veröffentlicht, erscheinen sie hier.</p>
-            </div>
+            <h2 class="mt-8 text-2xl">Kommende Fahrten</h2>
+            @forelse ($trips as $trip)
+                @php
+                    $phase = $trip->phase();
+                    $minPrice = $trip->categories->min(fn ($c) => $c->totalPriceCents($trip));
+                @endphp
+                <a href="{{ route('fanclub.trips.show', ['trip' => $trip]) }}"
+                   class="card mt-3 grid gap-2 hover:border-zinc-400 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                    <div>
+                        <div class="text-sm text-zinc-600">{{ $trip->venue->tripLabel() }} · {{ $trip->match_date->isoFormat('dd, DD.MM.YYYY') }}{{ $trip->kickoffLabel() ? ', '.$trip->kickoffLabel().' Uhr' : '' }}</div>
+                        <div class="font-display text-3xl font-bold">{{ $trip->opponent }}</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+                        <span @class(['chip', 'bg-accent text-white' => $phase->acceptsBookings()])>{{ $phase->label() }}</span>
+                        @if ($minPrice !== null)
+                            <span class="text-sm text-zinc-600">ab {{ \App\Support\Money::format($minPrice) }} inkl. Bus</span>
+                        @endif
+                    </div>
+                </a>
+            @empty
+                <div class="card mt-3">
+                    <p class="text-sm text-zinc-600">Sobald der Fanclub Fahrten veröffentlicht, erscheinen sie hier.</p>
+                </div>
+            @endforelse
         @endif
     @endguest
 </x-layouts.app>

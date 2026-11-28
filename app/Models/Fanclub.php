@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 #[Fillable([
     'name', 'slug', 'status',
     'contact_first_name', 'contact_last_name', 'contact_email', 'request_message',
-    'branding', 'plan', 'contract_ends_at', 'approved_at',
+    'branding', 'settings', 'plan', 'contract_ends_at', 'approved_at',
 ])]
 class Fanclub extends Model
 {
@@ -46,6 +46,7 @@ class Fanclub extends Model
         return [
             'status' => FanclubStatus::class,
             'branding' => 'array',
+            'settings' => 'array',
             'contract_ends_at' => 'date',
             'approved_at' => 'datetime',
         ];
@@ -62,6 +63,34 @@ class Fanclub extends Model
     public function memberships(): HasMany
     {
         return $this->hasMany(Membership::class);
+    }
+
+    /**
+     * Tenant-scoped relation: only usable inside this fanclub's context.
+     */
+    public function trips(): HasMany
+    {
+        return $this->hasMany(Trip::class);
+    }
+
+    /**
+     * Default ticket categories for new trips: fanclub setting or config default.
+     *
+     * @return list<array{name: string, quantity: int|null, price: string|null}>
+     */
+    public function defaultTripCategories(): array
+    {
+        $categories = $this->settings['default_trip_categories'] ?? null;
+
+        if (! is_array($categories) || $categories === []) {
+            $categories = config('trips.default_categories');
+        }
+
+        return array_values(array_map(fn (array $c) => [
+            'name' => (string) ($c['name'] ?? ''),
+            'quantity' => isset($c['quantity']) ? (int) $c['quantity'] : null,
+            'price' => isset($c['price']) ? (string) $c['price'] : null,
+        ], $categories));
     }
 
     public function isActive(): bool

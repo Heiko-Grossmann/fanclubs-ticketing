@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\RequestMembership;
+use App\Models\Trip;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,10 +16,16 @@ class FanclubHomeController extends Controller
     public function show(Request $request): View
     {
         $user = $request->user();
+        $membership = $user?->memberships()->first();
+
+        $trips = $membership?->isActive()
+            ? Trip::query()->visibleToMembers()->with('categories')->orderBy('match_date')->orderBy('kickoff_time')->get()
+            : collect();
 
         return view('fanclub.home', [
             'user' => $user,
-            'membership' => $user?->memberships()->first(),
+            'membership' => $membership,
+            'trips' => $trips,
         ]);
     }
 

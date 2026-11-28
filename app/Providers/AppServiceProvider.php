@@ -8,6 +8,7 @@ use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -30,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
                 $guard->setRememberDuration(self::REMEMBER_MINUTES);
             }
         });
+
+        // German weekday/month names in Carbon's isoFormat()/translatedFormat().
+        Date::setLocale(config('app.locale'));
 
         RateLimiter::for('fanclub-request', fn (Request $request) => Limit::perHour(5)->by($request->ip()));
     }

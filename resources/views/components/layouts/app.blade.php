@@ -13,6 +13,7 @@
     <title>{{ $title ? $title.' · ' : '' }}{{ $siteName }}</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
     <style>
         :root {
             --brand-primary: {{ $fanclub?->primaryColor() ?? \App\Models\Fanclub::DEFAULT_PRIMARY_COLOR }};
@@ -57,5 +58,8 @@
             {{-- Impressum und Datenschutz folgen in Phase 1, Schritt 6 --}}
         </div>
     </footer>
+
+    {{-- Livewire ships Alpine.js (used for small interactive parts like the countdown). --}}
+    @livewireScripts
 </body>
 </html>

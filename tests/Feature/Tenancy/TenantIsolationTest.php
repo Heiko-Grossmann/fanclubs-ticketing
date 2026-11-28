@@ -3,6 +3,8 @@
 use App\Enums\AdvanceAccess;
 use App\Models\Fanclub;
 use App\Models\Membership;
+use App\Models\Trip;
+use App\Models\TripCategory;
 use App\Tenancy\CurrentFanclub;
 use App\Tenancy\MissingFanclubContext;
 
@@ -94,6 +96,65 @@ it('shows a member of fanclub B no access state in fanclub A', function () {
     $user = member($this->b);
 
     $this->actingAs($user)->get("/{$this->a->slug}")->assertOk()->assertSee('Zugang anfragen');
+});
+
+it('fails closed for trips and categories without fanclub context', function () {
+    Trip::factory()->for($this->a)->withCategories()->create();
+
+    expect(fn () => Trip::count())->toThrow(MissingFanclubContext::class)
+        ->and(fn () => TripCategory::count())->toThrow(MissingFanclubContext::class)
+        ->and($this->context->runAs($this->b, fn () => Trip::count()))->toBe(0)
+        ->and($this->context->runAs($this->b, fn () => TripCategory::count()))->toBe(0);
+});
+
+it('returns 404 when a trip of another fanclub is addressed via own admin area', function () {
+    $admin = fanclubAdmin($this->a);
+    $foreign = Trip::factory()->for($this->b)->inMemberPhase()->withCategories()->create(['opponent' => 'Fremd FC']);
+    $base = "/{$this->a->slug}/admin/fahrten/{$foreign->id}";
+
+    actingWithTwoFactor($admin)->get("{$base}/bearbeiten")->assertNotFound();
+    actingWithTwoFactor($admin)->put($base, tripPayload(['opponent' => 'Gekapert']))->assertNotFound();
+    actingWithTwoFactor($admin)->post("{$base}/nichtmitglieder")->assertNotFound();
+    actingWithTwoFactor($admin)->delete($base)->assertNotFound();
+
+    $foreign = Trip::acrossFanclubs()->find($foreign->id);
+    expect($foreign->opponent)->toBe('Fremd FC')
+        ->and($foreign->opened_for_non_members_at)->toBeNull();
+});
+
+it('lists only trips of the own fanclub', function () {
+    $admin = fanclubAdmin($this->a);
+    $member = member($this->a);
+    Trip::factory()->for($this->a)->create(['opponent' => 'Eigener FC']);
+    Trip::factory()->for($this->b)->create(['opponent' => 'Fremder FC']);
+
+    actingWithTwoFactor($admin)->get("/{$this->a->slug}/admin/fahrten")->assertSee('Eigener FC')->assertDontSee('Fremder FC');
+    $this->actingAs($member)->get("/{$this->a->slug}")->assertSee('Eigener FC')->assertDontSee('Fremder FC');
+});
+
+it('does not show trips of another fanclub to members', function () {
+    $member = member($this->a);
+    $foreign = Trip::factory()->for($this->b)->create();
+
+    $this->actingAs($member)->get("/{$this->a->slug}/fahrten/{$foreign->id}")->assertNotFound();
+    $this->actingAs($member)->get("/{$this->b->slug}/fahrten/{$foreign->id}")->assertRedirect("/{$this->b->slug}");
+});
+
+it('does not touch categories of other trips when their id is submitted', function () {
+    $admin = fanclubAdmin($this->a);
+    $own = Trip::factory()->for($this->a)->withCategories()->create();
+    $foreign = Trip::factory()->for($this->b)->withCategories()->create();
+    $foreignCategory = TripCategory::acrossFanclubs()->where('trip_id', $foreign->id)->first();
+
+    actingWithTwoFactor($admin)
+        ->put("/{$this->a->slug}/admin/fahrten/{$own->id}", tripPayload(['categories' => [
+            ['id' => (string) $foreignCategory->id, 'name' => 'Übernommen', 'quantity' => '5', 'price' => '1'],
+        ]]))
+        ->assertSessionHasNoErrors();
+
+    expect(TripCategory::acrossFanclubs()->find($foreignCategory->id)->name)->toBe($foreignCategory->name)
+        ->and(TripCategory::acrossFanclubs()->where('trip_id', $own->id)->pluck('name')->all())->toBe(['Übernommen'])
+        ->and(TripCategory::acrossFanclubs()->where('trip_id', $own->id)->value('fanclub_id'))->toBe($this->a->id);
 });
 
 it('does not serve requested or suspended fanclubs', function () {

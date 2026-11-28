@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Http\Requests\Admin;
+
+use App\Enums\AllocationMode;
+use App\Enums\TripStatus;
+use App\Enums\Venue;
+use App\Support\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+/**
+ * Create/update a trip including its ticket categories.
+ * Access is checked by the admin middleware of the route group.
+ */
+class TripRequest extends FormRequest
+{
+    public const DATETIME_FORMAT = 'Y-m-d\TH:i';
+
+    protected function prepareForValidation(): void
+    {
+        $categories = $this->input('categories');
+
+        $this->merge([
+            'waitlist_enabled' => $this->boolean('waitlist_enabled'),
+            'categories' => is_array($categories)
+                ? array_values(array_map(fn ($c) => is_array($c) ? [...$c, 'name' => trim((string) ($c['name'] ?? ''))] : $c, $categories))
+                : $categories,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        $datetime = 'date_format:'.self::DATETIME_FORMAT;
+
+        return [
+            'opponent' => ['required', 'string', 'max:100'],
+            'venue' => ['required', Rule::enum(Venue::class)],
+            'match_date' => ['required', 'date_format:Y-m-d'],
+            'kickoff_time' => ['nullable', 'date_format:H:i'],
+            'meeting_point' => ['nullable', 'string', 'max:255'],
+            'status' => ['required', Rule::enum(TripStatus::class)],
+            'allocation_mode' => ['required', Rule::enum(AllocationMode::class)],
+            'waitlist_enabled' => ['boolean'],
+
+            'bus_seats' => ['required', 'integer', 'min:1', 'max:'.config('trips.max_bus_seats')],
+            'bus_price' => ['required', 'numeric', 'min:0', 'max:9999.99', 'decimal:0,2'],
+
+            'advance_booking_from' => ['nullable', $datetime, 'before:booking_from'],
+            'advance_limit' => ['required', 'integer', 'min:1', 'max:10'],
+            'booking_from' => ['required', $datetime],
+            'members_only_until' => ['nullable', $datetime, 'after:booking_from', 'before:booking_until'],
+            'booking_until' => ['required', $datetime, 'after:booking_from'],
+
+            'categories' => ['required', 'array', 'min:1', 'max:'.config('trips.max_categories')],
+            'categories.*' => ['array'],
+            'categories.*.id' => ['nullable', 'integer'],
+            'categories.*.name' => ['required', 'string', 'max:60', 'distinct:ignore_case'],
+            'categories.*.quantity' => ['required', 'integer', 'min:0', 'max:'.config('trips.max_bus_seats')],
+            'categories.*.price' => ['required', 'numeric', 'min:0', 'max:9999.99', 'decimal:0,2'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'opponent' => 'Gegner',
+            'venue' => 'Spielort',
+            'match_date' => 'Spieldatum',
+            'kickoff_time' => 'Anstoß',
+            'meeting_point' => 'Treffpunkt und Abfahrt',
+            'allocation_mode' => 'Vergabemodus',
+            'bus_seats' => 'Busplätze gesamt',
+            'bus_price' => 'Buspreis',
+            'advance_booking_from' => 'Vorabbuchung ab',
+            'advance_limit' => 'Vorab-Limit',
+            'booking_from' => 'Buchungsstart',
+            'members_only_until' => 'Mitgliederphase bis',
+            'booking_until' => 'Buchungsschluss',
+            'categories' => 'Kategorien',
+            'categories.*.name' => 'Kategoriename',
+            'categories.*.quantity' => 'Anzahl',
+            'categories.*.price' => 'Ticketpreis',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'categories.*.name.distinct' => 'Jede Kategorie braucht einen eigenen Namen.',
+            'advance_booking_from.before' => 'Die Vorabbuchung muss vor dem Buchungsstart beginnen.',
+            'members_only_until.after' => 'Die Mitgliederphase muss nach dem Buchungsstart enden.',
+            'members_only_until.before' => 'Die Mitgliederphase muss vor dem Buchungsschluss enden.',
+            'booking_until.after' => 'Der Buchungsschluss muss nach dem Buchungsstart liegen.',
+        ];
+    }
+
+    /**
+     * Checks across fields: bus capacity and booking end before kickoff.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $errors = $validator->errors();
+
+                if (! $errors->has('bus_seats') && ! $errors->has('categories') && ! $errors->has('categories.*')) {
+                    $tickets = array_sum(array_map(fn ($c) => (int) $c['quantity'], $this->input('categories', [])));
+                    $seats = (int) $this->input('bus_seats');
+
+                    if ($tickets > $seats) {
+                        $errors->add('categories', "Die Kategorien enthalten {$tickets} Tickets, im Bus sind aber nur {$seats} Plätze. Jedes Ticket enthält einen Busplatz.");
+                    }
+
+                    if ($tickets === 0 && $this->input('status') === TripStatus::Published->value) {
+                        $errors->add('categories', 'Zum Veröffentlichen braucht die Fahrt mindestens ein Ticket.');
+                    }
+                }
+
+                if (! $errors->hasAny(['match_date', 'kickoff_time', 'booking_until'])) {
+                    $date = CarbonImmutable::createFromFormat('Y-m-d', $this->input('match_date'));
+                    $kickoff = $this->input('kickoff_time');
+                    $latest = $kickoff === null ? $date->endOfDay() : $date->setTimeFromTimeString($kickoff);
+                    $until = CarbonImmutable::createFromFormat(self::DATETIME_FORMAT, $this->input('booking_until'));
+
+                    if ($until->gt($latest)) {
+                        $errors->add('booking_until', 'Der Buchungsschluss muss vor dem Anstoß liegen.');
+                    }
+                }
+            },
+        ];
+    }
+
+    /**
+     * Trip columns from the validated input.
+     *
+     * @return array<string, mixed>
+     */
+    public function tripAttributes(): array
+    {
+        $data = $this->validated();
+        $datetime = fn (?string $value) => $value === null ? null : CarbonImmutable::createFromFormat(self::DATETIME_FORMAT, $value)->startOfMinute();
+
+        return [
+            'opponent' => $data['opponent'],
+            'venue' => $data['venue'],
+            'match_date' => $data['match_date'],
+            'kickoff_time' => $data['kickoff_time'] ?? null,
+            'meeting_point' => $data['meeting_point'] ?? null,
+            'status' => $data['status'],
+            'allocation_mode' => $data['allocation_mode'],
+            'waitlist_enabled' => $data['waitlist_enabled'],
+            'bus_seats' => (int) $data['bus_seats'],
+            'bus_price_cents' => Money::toCents($data['bus_price']),
+            'advance_booking_from' => $datetime($data['advance_booking_from'] ?? null),
+            'advance_limit' => (int) $data['advance_limit'],
+            'booking_from' => $datetime($data['booking_from']),
+            'members_only_until' => $datetime($data['members_only_until'] ?? null),
+            'booking_until' => $datetime($data['booking_until']),
+        ];
+    }
+
+    /**
+     * @return list<array{id: int|null, name: string, quantity: int, price_cents: int}>
+     */
+    public function categoryRows(): array
+    {
+        return array_map(fn (array $c) => [
+            'id' => isset($c['id']) ? (int) $c['id'] : null,
+            'name' => $c['name'],
+            'quantity' => (int) $c['quantity'],
+            'price_cents' => Money::toCents($c['price']),
+        ], $this->validated('categories'));
+    }
+}
