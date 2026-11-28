@@ -2,31 +2,89 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\MembershipRole;
+use App\Enums\MembershipStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+/**
+ * Passwordless account (login via email code). One account per email address.
+ */
+#[Fillable(['first_name', 'last_name', 'email', 'email_verified_at', 'is_platform_admin', 'last_login_at'])]
+#[Hidden(['remember_token', 'two_factor_secret', 'two_factor_last_timestep'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     /**
-     * Get the attributes that should be cast.
-     *
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'is_platform_admin' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_last_timestep' => 'integer',
+            'last_login_at' => 'datetime',
         ];
+    }
+
+    public static function normalizeEmail(string $email): string
+    {
+        return mb_strtolower(trim($email));
+    }
+
+    protected function email(): Attribute
+    {
+        return Attribute::make(set: fn (string $value) => self::normalizeEmail($value));
+    }
+
+    protected function fullName(): Attribute
+    {
+        return Attribute::make(get: fn () => trim($this->first_name.' '.$this->last_name));
+    }
+
+    /**
+     * Memberships in the current fanclub only (tenant-scoped).
+     */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class);
+    }
+
+    public function isFanclubAdminAnywhere(): bool
+    {
+        return Membership::acrossFanclubs()
+            ->where('user_id', $this->getKey())
+            ->where('role', MembershipRole::Admin)
+            ->where('status', MembershipStatus::Active)
+            ->exists();
+    }
+
+    public function requiresTwoFactor(): bool
+    {
+        return $this->is_platform_admin || $this->isFanclubAdminAnywhere();
+    }
+
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && $this->two_factor_secret !== null;
+    }
+
+    /**
+     * No passwords in this application.
+     */
+    public function getAuthPassword(): string
+    {
+        return '';
     }
 }

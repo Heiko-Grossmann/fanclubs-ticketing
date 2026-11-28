@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\FanclubStatus;
+use Database\Factories\FanclubFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\Rule;
+
+/**
+ * Tenant. Reached via path: /{slug}, /{slug}/admin.
+ */
+#[Fillable([
+    'name', 'slug', 'status',
+    'contact_first_name', 'contact_last_name', 'contact_email', 'request_message',
+    'branding', 'plan', 'contract_ends_at', 'approved_at',
+])]
+class Fanclub extends Model
+{
+    /** @use HasFactory<FanclubFactory> */
+    use HasFactory;
+
+    /** Path segments that can never be a fanclub slug. */
+    public const RESERVED_SLUGS = [
+        'plattform', 'admin', 'api', 'anmelden', 'abmelden', 'registrieren', 'fanclub-anfragen',
+        'zwei-faktor', 'impressum', 'datenschutz', 'agb', 'hilfe', 'kontakt', 'login', 'logout',
+        'up', 'build', 'storage', 'fonts', 'livewire', 'vendor', 'robots', 'favicon',
+    ];
+
+    public const DEFAULT_PRIMARY_COLOR = '#0d3b2e';
+
+    public const DEFAULT_ACCENT_COLOR = '#ff5a36';
+
+    protected $attributes = [
+        'status' => 'requested',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => FanclubStatus::class,
+            'branding' => 'array',
+            'contract_ends_at' => 'date',
+            'approved_at' => 'datetime',
+        ];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    /**
+     * Tenant-scoped relation: only usable inside this fanclub's context.
+     */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class);
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === FanclubStatus::Active;
+    }
+
+    public function primaryColor(): string
+    {
+        return $this->brandingColor('primary_color', self::DEFAULT_PRIMARY_COLOR);
+    }
+
+    public function accentColor(): string
+    {
+        return $this->brandingColor('accent_color', self::DEFAULT_ACCENT_COLOR);
+    }
+
+    /**
+     * Only plain hex colors are rendered into CSS (no injection via branding JSON).
+     */
+    private function brandingColor(string $key, string $default): string
+    {
+        $value = $this->branding[$key] ?? null;
+
+        return is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/', $value) === 1 ? $value : $default;
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    public static function slugRules(): array
+    {
+        return [
+            'required', 'string', 'min:3', 'max:40',
+            'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+            Rule::notIn(self::RESERVED_SLUGS),
+            Rule::unique('fanclubs', 'slug'),
+        ];
+    }
+}

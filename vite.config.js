@@ -8,9 +8,13 @@ export default defineConfig({
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
+            // Downloaded at build time and served from /build (no external font requests).
             fonts: [
-                bunny('Instrument Sans', {
+                bunny('Inter', {
                     weights: [400, 500, 600],
+                }),
+                bunny('Barlow Condensed', {
+                    weights: [600, 700],
                 }),
             ],
         }),

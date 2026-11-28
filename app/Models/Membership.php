@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\AdvanceAccess;
+use App\Enums\MembershipRole;
+use App\Enums\MembershipStatus;
+use App\Tenancy\BelongsToFanclub;
+use Database\Factories\MembershipFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * A user's access to one fanclub: role, approval status and early booking entitlement.
+ */
+#[Fillable(['fanclub_id', 'user_id', 'role', 'status', 'advance_access', 'approved_at', 'approved_by', 'rejected_at'])]
+class Membership extends Model
+{
+    use BelongsToFanclub;
+
+    /** @use HasFactory<MembershipFactory> */
+    use HasFactory;
+
+    use Prunable;
+
+    /** Rejected registrations are deleted after this many days. */
+    public const REJECTED_RETENTION_DAYS = 30;
+
+    protected $attributes = [
+        'role' => 'member',
+        'status' => 'pending',
+        'advance_access' => 'none',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'role' => MembershipRole::class,
+            'status' => MembershipStatus::class,
+            'advance_access' => AdvanceAccess::class,
+            'approved_at' => 'datetime',
+            'rejected_at' => 'datetime',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === MembershipStatus::Active;
+    }
+
+    public function isActiveAdmin(): bool
+    {
+        return $this->isActive() && $this->role === MembershipRole::Admin;
+    }
+
+    /**
+     * Rejected registrations older than the retention period (runs without fanclub context).
+     */
+    public function prunable(): Builder
+    {
+        return static::acrossFanclubs()
+            ->where('status', MembershipStatus::Rejected)
+            ->where('rejected_at', '<=', now()->subDays(self::REJECTED_RETENTION_DAYS));
+    }
+
+    /**
+     * Remove the account too if it has no other purpose (data minimization).
+     */
+    protected function pruning(): void
+    {
+        $user = $this->user;
+
+        if ($user === null || $user->is_platform_admin) {
+            return;
+        }
+
+        $hasOtherMemberships = static::acrossFanclubs()
+            ->where('user_id', $user->getKey())
+            ->whereKeyNot($this->getKey())
+            ->exists();
+
+        if (! $hasOtherMemberships) {
+            $user->delete();
+        }
+    }
+}

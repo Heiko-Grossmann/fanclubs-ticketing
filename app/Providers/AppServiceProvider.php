@@ -2,23 +2,35 @@
 
 namespace App\Providers;
 
+use App\Tenancy\CurrentFanclub;
+use Illuminate\Auth\AuthManager;
+use Illuminate\Auth\SessionGuard;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
+    /** "Gerät merken": remember-me cookie lifetime. */
+    public const REMEMBER_MINUTES = 60 * 24 * 30;
+
     public function register(): void
     {
-        //
+        $this->app->scoped(CurrentFanclub::class);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        Auth::resolved(function (AuthManager $auth): void {
+            $guard = $auth->guard('web');
+
+            if ($guard instanceof SessionGuard) {
+                $guard->setRememberDuration(self::REMEMBER_MINUTES);
+            }
+        });
+
+        RateLimiter::for('fanclub-request', fn (Request $request) => Limit::perHour(5)->by($request->ip()));
     }
 }

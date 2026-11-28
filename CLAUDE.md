@@ -37,6 +37,19 @@ Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub
 - Zeitzone `Europe/Berlin` (`APP_TIMEZONE`), Sprache `de`.
 - Tests: Pest; Feature-Tests laufen gegen MariaDB mit `RefreshDatabase`.
 - Der Nutzer will den PC schlank halten: keine zusätzlichen Windows-Programme ohne Rückfrage; Docker Desktop hat keinen Autostart.
+- Testdaten: `sail artisan migrate:fresh --seed` legt Fanclub `/nordtribuene` und Konten `plattform@`, `admin@`, `mitglied@`, `vorstand@`, `vip@example.test` an. Login-Codes stehen in `storage/logs/laravel.log`.
+- Queued Mails (alle außer Login-Code) brauchen lokal `sail artisan queue:work`.
+
+## Code-Konventionen (umgesetzt in Schritt 2)
+
+- Bezeichner englisch, UI-Texte deutsch mit **du** (wie im Prototyp). Begriffe: Mitgliedschaft = `Membership` (status `pending/active/rejected/blocked`, role `member/admin`), Vorabberechtigung = `advance_access` (`none/board/vip`), Fanclub-Status `requested/active/suspended`.
+- Mandantentrennung: Modelle mit `fanclub_id` nutzen das Trait `App\Tenancy\BelongsToFanclub`. Ohne Fanclub-Kontext (`App\Tenancy\CurrentFanclub`) werfen Abfragen `MissingFanclubContext` (fail closed). Mandantenübergreifend nur explizit über `Model::acrossFanclubs()` oder `CurrentFanclub::runAs()`. `ResolveFanclub` läuft vor `SubstituteBindings`, Route-Model-Binding ist daher automatisch mandantengetrennt.
+- Queued Jobs und Mails bekommen nur einfache Werte, keine mandantengebundenen Modelle (Worker haben keinen Fanclub-Kontext).
+- Admin-Aktionen mit `App\Support\Audit::log()` protokollieren.
+- Admin-Bereiche: Middleware `auth`, `fanclub.admin` bzw. `platform.admin` und `two-factor` (TOTP einmal pro Sitzung).
+- MariaDB: für Pflicht-Zeitstempel `dateTime` statt `timestamp` (sonst ggf. `ON UPDATE CURRENT_TIMESTAMP`).
+- Löschfristen als `Prunable`-Modelle; `model:prune` läuft täglich per Scheduler.
+- Erster Plattform-Admin auf dem Server: `php artisan app:platform-admin <email>`; verlorene Authenticator-App: `php artisan app:reset-two-factor <email>`.
 
 ## Server und Umgebungen
 

@@ -1,0 +1,58 @@
+@php use App\Enums\FanclubStatus; @endphp
+<x-layouts.app title="Plattformverwaltung">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <h1 class="text-4xl">Fanclubs</h1>
+        <a href="{{ route('platform.fanclubs.create') }}" class="btn btn-primary">+ Fanclub anlegen</a>
+    </div>
+
+    <div class="mt-6 grid gap-4">
+        @forelse ($fanclubs as $club)
+            <div class="card">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <b class="text-lg">{{ $club->name }}</b>
+                        <span class="chip {{ $club->status === FanclubStatus::Requested ? 'bg-amber-50 text-amber-900' : ($club->status === FanclubStatus::Suspended ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800') }}">
+                            {{ $club->status->label() }}
+                        </span>
+                        <div class="text-sm text-zinc-600">
+                            <span class="font-mono">/{{ $club->slug }}</span> · {{ $club->memberships_count }} Mitgliedschaften
+                        </div>
+                        @if ($club->status === FanclubStatus::Requested)
+                            <div class="mt-2 text-sm">
+                                Kontakt: {{ $club->contact_first_name }} {{ $club->contact_last_name }}, {{ $club->contact_email }}
+                                <span class="text-zinc-500">· angefragt {{ $club->created_at->format('d.m.Y H:i') }}</span>
+                            </div>
+                            @if ($club->request_message)
+                                <p class="mt-1 text-sm whitespace-pre-line text-zinc-600">{{ $club->request_message }}</p>
+                            @endif
+                        @endif
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        @if ($club->status === FanclubStatus::Requested)
+                            <form method="POST" action="{{ route('platform.fanclubs.approve', ['fanclub' => $club]) }}">
+                                @csrf
+                                <button type="submit" class="btn btn-dark btn-sm">Freischalten</button>
+                            </form>
+                            <form method="POST" action="{{ route('platform.fanclubs.destroy', ['fanclub' => $club]) }}">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="btn btn-sm">Ablehnen und löschen</button>
+                            </form>
+                        @else
+                            @if ($club->isActive())
+                                <a href="{{ route('fanclub.home', ['fanclub' => $club->slug]) }}" class="btn btn-sm">Öffnen</a>
+                            @endif
+                            <form method="POST" action="{{ route('platform.fanclubs.status', ['fanclub' => $club]) }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="status" value="{{ $club->isActive() ? FanclubStatus::Suspended->value : FanclubStatus::Active->value }}">
+                                <button type="submit" class="btn btn-sm">{{ $club->isActive() ? 'Sperren' : 'Entsperren' }}</button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @empty
+            <p class="text-zinc-600">Noch keine Fanclubs.</p>
+        @endforelse
+    </div>
+</x-layouts.app>

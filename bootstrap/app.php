@@ -1,9 +1,15 @@
 <?php
 
+use App\Http\Middleware\ClearFanclubContext;
+use App\Http\Middleware\EnsureFanclubAdmin;
+use App\Http\Middleware\EnsurePlatformAdmin;
+use App\Http\Middleware\RequireTwoFactor;
+use App\Http\Middleware\ResolveFanclub;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,7 +18,29 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->web(prepend: [ClearFanclubContext::class]);
+
+        $middleware->alias([
+            'fanclub' => ResolveFanclub::class,
+            'fanclub.admin' => EnsureFanclubAdmin::class,
+            'platform.admin' => EnsurePlatformAdmin::class,
+            'two-factor' => RequireTwoFactor::class,
+        ]);
+
+        // Tenant context must exist before route model binding of tenant models.
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ResolveFanclub::class);
+
+        $middleware->redirectGuestsTo(function (Request $request): string {
+            if ($request->routeIs('fanclub.*')) {
+                $fanclub = $request->route('fanclub');
+
+                return route('fanclub.login', ['fanclub' => is_object($fanclub) ? $fanclub->slug : $fanclub]);
+            }
+
+            return route('platform.login');
+        });
+
+        $middleware->redirectUsersTo(fn () => route('home'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
