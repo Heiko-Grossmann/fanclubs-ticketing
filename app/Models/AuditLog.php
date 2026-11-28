@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -17,6 +18,11 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 #[Fillable(['fanclub_id', 'user_id', 'action', 'subject_type', 'subject_id', 'data'])]
 class AuditLog extends Model
 {
+    use MassPrunable;
+
+    /** Entries are kept one year; personal details are removed earlier (app:apply-retention). */
+    public const RETENTION_DAYS = 365;
+
     public const UPDATED_AT = null;
 
     /**
@@ -37,6 +43,11 @@ class AuditLog extends Model
     public function subject(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    public function prunable(): Builder
+    {
+        return static::where('created_at', '<=', now()->subDays(self::RETENTION_DAYS));
     }
 
     public function scopeForFanclub(Builder $query, Fanclub $fanclub): void

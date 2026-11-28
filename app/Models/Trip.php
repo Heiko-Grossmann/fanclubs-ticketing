@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'status', 'allocation_mode', 'waitlist_enabled',
     'bus_mode', 'bus_seats', 'bus_price_cents',
     'advance_booking_from', 'advance_limit', 'booking_from', 'members_only_until',
-    'opened_for_non_members_at', 'booking_until', 'schedule',
+    'opened_for_non_members_at', 'booking_until', 'schedule', 'anonymized_at',
 ])]
 class Trip extends Model
 {
@@ -64,6 +64,7 @@ class Trip extends Model
             'booking_from' => 'immutable_datetime',
             'members_only_until' => 'immutable_datetime',
             'opened_for_non_members_at' => 'immutable_datetime',
+            'anonymized_at' => 'immutable_datetime',
             'booking_until' => 'immutable_datetime',
             'schedule' => 'array',
             'bus_seats' => 'integer',

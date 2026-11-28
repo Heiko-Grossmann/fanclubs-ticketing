@@ -6,7 +6,7 @@ Klickbarer Prototyp (Referenz für Abläufe und Oberfläche): https://claude.ai/
 
 ## Projekt in einem Satz
 
-Mandantenfähige Web-Plattform, über die Fußball-Fanclubs (zuerst ein FC-Bayern-Fanclub, später weitere Vereine/Sportarten) Auswärtsfahrten mit Ticket und Busplatz an ihre Mitglieder vergeben. Betreiber: Grossmann IT-Consulting e.K. (ggf. später Cuadrum GmbH). Später Verkauf an andere Fanclubs als SaaS.
+Mandantenfähige Web-Plattform, über die Fußball-Fanclubs (zuerst ein FC-Bayern-Fanclub, später weitere Vereine/Sportarten) Auswärtsfahrten mit Ticket und Busplatz an ihre Mitglieder vergeben. Betreiber: CUADRUM GmbH (Impressumsdaten in `config/legal.php`, Quelle cuadrum.de/de/impressum). Später Verkauf an andere Fanclubs als SaaS.
 
 ## Sprache und Kommunikation
 
@@ -52,7 +52,8 @@ Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub
 - Admin-Aktionen mit `App\Support\Audit::log()` protokollieren.
 - Admin-Bereiche: Middleware `auth`, `fanclub.admin` bzw. `platform.admin` und `two-factor` (TOTP einmal pro Sitzung).
 - MariaDB: für Pflicht-Zeitstempel `dateTime` statt `timestamp` (sonst ggf. `ON UPDATE CURRENT_TIMESTAMP`).
-- Löschfristen als `Prunable`-Modelle; `model:prune` läuft täglich per Scheduler.
+- Löschfristen: `Prunable`-Modelle über `model:prune` (abgelehnte Registrierungen 30 Tage, Login-Codes 90 Tage, Audit-Log 1 Jahr) und `app:apply-retention` (Ticketdaten N Monate nach dem Spiel anonymisieren über `App\Actions\AnonymizeTrip`, Fanclub-Einstellung `anonymize_after_months`, Standard 3; personenbezogene Details im Audit-Log nach 90 Tagen entfernen). Zeitplan in `routes/console.php`. Neue Audit-Aktionen mit Personendaten in `ApplyRetention::PERSONAL_AUDIT_PREFIXES` aufnehmen.
+- Rechtstexte: `/impressum`, `/datenschutz`, `/{slug}/datenschutz` (Fanclub als Verantwortlicher aus `fanclubs.settings.legal`). Datenschutzerklärung ist ein Entwurf (`LEGAL_PRIVACY_DRAFT=true` zeigt Hinweis), Hoster und Mailversand per `.env` (`LEGAL_HOSTER`, `LEGAL_MAIL_PROVIDER`).
 - Erster Plattform-Admin auf dem Server: `php artisan app:platform-admin <email>`; verlorene Authenticator-App: `php artisan app:reset-two-factor <email>`.
 
 ## Server und Umgebungen
@@ -122,7 +123,7 @@ Felder: Gegner, Datum, Anstoß, Heim/Auswärts, Treffpunkt/Abfahrt, Status, Verg
 
 - Plattform = Auftragsverarbeiter, Fanclub = Verantwortlicher. AVV mit Fanclubs und Hoster.
 - Datenminimierung: keine Geburtsdaten, Adressen, Ermäßigungsgründe oder Gesundheitsdaten.
-- Löschkonzept: Ticketdaten 3 Monate nach dem Spiel anonymisieren (einstellbar), abgelehnte Registrierungen nach 30 Tagen, Login-Codes und Logs nach 90 Tagen (als Scheduler-Jobs umsetzen).
+- Löschkonzept: Ticketdaten 3 Monate nach dem Spiel anonymisieren (einstellbar), abgelehnte Registrierungen nach 30 Tagen, Login-Codes nach 90 Tagen, Audit-Log 1 Jahr (personenbezogene Details nach 90 Tagen entfernt), technische Logs 14 Tage (umgesetzt in Schritt 6).
 - Nur technisch notwendige Cookies, Schriften lokal einbinden, keine externen Tracker.
 - Admin-Aktionen ins Audit-Log.
 

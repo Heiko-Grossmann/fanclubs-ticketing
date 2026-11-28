@@ -40,6 +40,8 @@ class Fanclub extends Model
     /** Payment must arrive before the tickets are assigned on the club's website. */
     public const DEFAULT_PAYMENT_DAYS_BEFORE_MATCH = 3;
 
+    public const DEFAULT_ANONYMIZE_AFTER_MONTHS = 3;
+
     protected $attributes = [
         'status' => 'requested',
     ];
@@ -151,6 +153,35 @@ class Fanclub extends Model
             'iban' => Iban::normalize($bank['iban']),
             'bic' => ($bank['bic'] ?? '') !== '' ? Iban::normalizeBic($bank['bic']) : null,
         ];
+    }
+
+    /**
+     * The fanclub as data controller (shown on its privacy page). Null until the admins fill it in.
+     *
+     * @return array{name: string, address: string, email: string, privacy_contact: string}|null
+     */
+    public function legalContact(): ?array
+    {
+        $legal = $this->settings['legal'] ?? null;
+
+        if (! is_array($legal) || ($legal['name'] ?? '') === '') {
+            return null;
+        }
+
+        return [
+            'name' => (string) $legal['name'],
+            'address' => (string) ($legal['address'] ?? ''),
+            'email' => (string) ($legal['email'] ?? ''),
+            'privacy_contact' => (string) ($legal['privacy_contact'] ?? ''),
+        ];
+    }
+
+    /** Deletion concept: ticket data is anonymized this many months after the match. */
+    public function anonymizeAfterMonths(): int
+    {
+        $months = $this->settings['anonymize_after_months'] ?? null;
+
+        return is_numeric($months) ? max(1, min(24, (int) $months)) : self::DEFAULT_ANONYMIZE_AFTER_MONTHS;
     }
 
     /** Payment deadline default: this many days before the match day. */

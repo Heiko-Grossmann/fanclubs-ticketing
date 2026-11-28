@@ -41,6 +41,8 @@ class SettingsController extends Controller
                 'bic' => (string) ($bank['bic'] ?? ''),
             ],
             'paymentDays' => $fanclub->paymentDaysBeforeMatch(),
+            'anonymizeMonths' => $fanclub->anonymizeAfterMonths(),
+            'legal' => $fanclub->legalContact() ?? ['name' => '', 'address' => '', 'email' => '', 'privacy_contact' => ''],
         ]);
     }
 
@@ -52,6 +54,7 @@ class SettingsController extends Controller
                 (array) $request->input('categories', []),
             )),
             'payment_days_before_match' => $request->input('payment_days_before_match', $fanclub->paymentDaysBeforeMatch()),
+            'anonymize_after_months' => $request->input('anonymize_after_months', $fanclub->anonymizeAfterMonths()),
             // Missing mode = no default for this date
             ...collect(TripSchedule::FIELDS)->keys()
                 ->mapWithKeys(fn ($field) => ["{$field}_mode" => $request->input("{$field}_mode", TripSchedule::MODE_NONE)])
@@ -82,6 +85,11 @@ class SettingsController extends Controller
             'bank_bic' => ['nullable', 'string', 'max:15',
                 fn ($attr, $value, $fail) => Iban::isValidBic($value) ? null : $fail('Der BIC ist ungültig.')],
             'payment_days_before_match' => ['required', 'integer', 'min:0', 'max:60'],
+            'anonymize_after_months' => ['required', 'integer', 'min:1', 'max:24'],
+            'legal_name' => ['nullable', 'string', 'max:150'],
+            'legal_address' => ['nullable', 'required_with:legal_name', 'string', 'max:300'],
+            'legal_email' => ['nullable', 'required_with:legal_name', 'email', 'max:255'],
+            'legal_privacy_contact' => ['nullable', 'string', 'max:300'],
         ], [
             'categories.*.name.distinct' => 'Jede Kategorie braucht einen eigenen Namen.',
         ], [
@@ -89,6 +97,11 @@ class SettingsController extends Controller
             'bank_iban' => 'IBAN',
             'bank_bic' => 'BIC',
             'payment_days_before_match' => 'Zahlungsfrist',
+            'anonymize_after_months' => 'Anonymisierung nach Monaten',
+            'legal_name' => 'Name des Verantwortlichen',
+            'legal_address' => 'Anschrift',
+            'legal_email' => 'E-Mail-Adresse',
+            'legal_privacy_contact' => 'Datenschutz-Kontakt',
             'categories' => 'Kategorien',
             'categories.*.name' => 'Kategoriename',
             'categories.*.quantity' => 'Anzahl',
@@ -118,17 +131,30 @@ class SettingsController extends Controller
                 'bic' => ($data['bank_bic'] ?? '') !== '' ? Iban::normalizeBic($data['bank_bic']) : null,
             ]);
 
+        $legal = ! $request->exists('legal_name')
+            ? ($fanclub->settings['legal'] ?? null)
+            : (trim((string) ($data['legal_name'] ?? '')) === '' ? null : [
+                'name' => trim($data['legal_name']),
+                'address' => trim((string) $data['legal_address']),
+                'email' => trim((string) $data['legal_email']),
+                'privacy_contact' => trim((string) ($data['legal_privacy_contact'] ?? '')),
+            ]);
+
         $before = [
             'default_trip_categories' => $fanclub->defaultTripCategories(),
             'default_trip_schedule' => $fanclub->defaultTripSchedule(),
             'bank' => $fanclub->settings['bank'] ?? null,
             'payment_days_before_match' => $fanclub->paymentDaysBeforeMatch(),
+            'anonymize_after_months' => $fanclub->anonymizeAfterMonths(),
+            'legal' => $fanclub->settings['legal'] ?? null,
         ];
         $after = [
             'default_trip_categories' => $categories,
             'default_trip_schedule' => $schedule,
             'bank' => $bank,
             'payment_days_before_match' => (int) $data['payment_days_before_match'],
+            'anonymize_after_months' => (int) $data['anonymize_after_months'],
+            'legal' => $legal,
         ];
 
         $fanclub->update(['settings' => [...($fanclub->settings ?? []), ...$after]]);

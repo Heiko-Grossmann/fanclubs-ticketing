@@ -86,6 +86,42 @@
             </label>
         </section>
 
+        <section class="card grid gap-4 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+                <h2 class="text-2xl">Datenschutz</h2>
+                <p class="mt-1 text-sm text-zinc-600">
+                    Der Fanclub ist Verantwortlicher für die Daten seiner Mitglieder und Bestellungen; die Plattform verarbeitet sie in seinem Auftrag.
+                    Diese Angaben erscheinen in der Datenschutzerklärung auf euren Fanclub-Seiten.
+                </p>
+            </div>
+            <label class="label">
+                Verantwortlicher (Name des Fanclubs bzw. Vereins)
+                <input type="text" name="legal_name" class="input" maxlength="150" value="{{ old('legal_name', $legal['name']) }}" placeholder="z. B. Fanclub Nordtribüne e.V.">
+                <x-field-error name="legal_name" />
+            </label>
+            <label class="label">
+                E-Mail-Adresse
+                <input type="email" name="legal_email" class="input" maxlength="255" value="{{ old('legal_email', $legal['email']) }}">
+                <x-field-error name="legal_email" />
+            </label>
+            <label class="label">
+                Anschrift
+                <textarea name="legal_address" rows="3" class="input" maxlength="300">{{ old('legal_address', $legal['address']) }}</textarea>
+                <x-field-error name="legal_address" />
+            </label>
+            <label class="label">
+                Datenschutz-Kontakt (optional, z. B. Datenschutzbeauftragter)
+                <textarea name="legal_privacy_contact" rows="3" class="input" maxlength="300">{{ old('legal_privacy_contact', $legal['privacy_contact']) }}</textarea>
+                <x-field-error name="legal_privacy_contact" />
+            </label>
+            <label class="label">
+                Ticketdaten anonymisieren nach (Monaten nach dem Spiel)
+                <input type="number" name="anonymize_after_months" class="input" min="1" max="24" required value="{{ old('anonymize_after_months', $anonymizeMonths) }}">
+                <span class="text-xs">Danach sind Namen, E-Mail-Adressen und Kontaktdaten der Bestellungen entfernt; Bestellnummern und Beträge bleiben.</span>
+                <x-field-error name="anonymize_after_months" />
+            </label>
+        </section>
+
         <div>
             <button type="submit" class="btn btn-primary">Speichern</button>
         </div>

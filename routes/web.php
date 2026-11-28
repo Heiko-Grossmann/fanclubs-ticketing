@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::view('/', 'home')->name('home');
+Route::view('/impressum', 'legal.imprint')->name('imprint');
+Route::view('/datenschutz', 'legal.privacy')->name('privacy');
 
 Route::get('/fanclub-anfragen', [FanclubRequestController::class, 'create'])->name('fanclub-request.create');
 Route::post('/fanclub-anfragen', [FanclubRequestController::class, 'store'])
@@ -67,6 +69,7 @@ Route::prefix('{fanclub}')
     ->name('fanclub.')
     ->group(function () {
         Route::get('/', [FanclubHomeController::class, 'show'])->name('home');
+        Route::view('/datenschutz', 'legal.privacy')->name('privacy');
         Route::post('/mitgliedschaft', [FanclubHomeController::class, 'requestMembership'])->middleware('auth')->name('membership.request');
 
         Route::get('/anmelden', [LoginController::class, 'showEmailForm'])->name('login');

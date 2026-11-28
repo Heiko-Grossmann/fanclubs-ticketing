@@ -65,6 +65,23 @@
         @apply inline-block rounded-full bg-chalk px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap;
     }
 
+    .prose-legal h2 {
+        @apply mt-8 text-2xl;
+    }
+
+    .prose-legal p,
+    .prose-legal ul {
+        @apply mt-3 leading-relaxed;
+    }
+
+    .prose-legal ul {
+        @apply grid list-disc gap-2 pl-5;
+    }
+
+    .prose-legal a {
+        @apply underline;
+    }
+
     .error {
         @apply text-sm font-semibold text-red-700;
     }

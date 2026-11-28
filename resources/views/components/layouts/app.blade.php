@@ -53,9 +53,10 @@
     </main>
 
     <footer class="border-t border-zinc-200 text-xs text-zinc-500">
-        <div class="mx-auto max-w-5xl px-4 py-4">
-            {{ config('app.name') }} · Nur technisch notwendige Cookies
-            {{-- Impressum und Datenschutz folgen in Phase 1, Schritt 6 --}}
+        <div class="mx-auto flex max-w-5xl flex-wrap gap-x-3 gap-y-1 px-4 py-4">
+            <span>{{ config('app.name') }} · Nur technisch notwendige Cookies</span>
+            <a href="{{ route('imprint') }}" class="underline">Impressum</a>
+            <a href="{{ $fanclub ? route('fanclub.privacy') : route('privacy') }}" class="underline">Datenschutz</a>
         </div>
     </footer>
 

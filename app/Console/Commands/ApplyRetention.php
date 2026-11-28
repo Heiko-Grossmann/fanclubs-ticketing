@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Actions\AnonymizeTrip;
+use App\Models\AuditLog;
+use App\Models\Fanclub;
+use App\Models\Trip;
+use Illuminate\Console\Command;
+
+/**
+ * Deletion concept (runs daily via the scheduler):
+ * - ticket data of past trips is anonymized N months after the match (fanclub setting, default 3),
+ * - personal details in the change log are removed after 90 days (entries stay one year, see AuditLog::prunable()).
+ * Rejected registrations and login codes are handled by model:prune.
+ */
+class ApplyRetention extends Command
+{
+    public const AUDIT_DETAILS_DAYS = 90;
+
+    /** Change log entries whose details may contain personal data (names, e-mails). */
+    public const PERSONAL_AUDIT_PREFIXES = ['order.', 'order_item.', 'membership.', 'member_list.', 'fanclub_admin.'];
+
+    protected $signature = 'app:apply-retention';
+
+    protected $description = 'Anonymisiert Ticketdaten vergangener Fahrten und entfernt personenbezogene Details aus dem Änderungsprotokoll';
+
+    public function handle(AnonymizeTrip $anonymize): int
+    {
+        $trips = 0;
+
+        foreach (Fanclub::query()->cursor() as $fanclub) {
+            $cutoff = today()->subMonths($fanclub->anonymizeAfterMonths());
+
+            Trip::acrossFanclubs()
+                ->where('fanclub_id', $fanclub->id)
+                ->whereNull('anonymized_at')
+                ->whereDate('match_date', '<', $cutoff)
+                ->lazyById()
+                ->each(function (Trip $trip) use ($anonymize, &$trips): void {
+                    $anonymize->handle($trip);
+                    $trips++;
+                });
+        }
+
+        $details = AuditLog::query()
+            ->whereNotNull('data')
+            ->where('created_at', '<', now()->subDays(self::AUDIT_DETAILS_DAYS))
+            ->where(function ($q): void {
+                foreach (self::PERSONAL_AUDIT_PREFIXES as $prefix) {
+                    $q->orWhere('action', 'like', $prefix.'%');
+                }
+            })
+            ->update(['data' => null]);
+
+        $this->info("{$trips} Fahrten anonymisiert, Details von {$details} Protokolleinträgen entfernt.");
+
+        return self::SUCCESS;
+    }
+}
