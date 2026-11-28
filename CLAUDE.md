@@ -1,0 +1,130 @@
+# CLAUDE.md – Fanclubs-Ticketing
+
+Diese Datei liest Claude Code bei jedem Start. Sie fasst alle fachlichen und technischen Entscheidungen zusammen.
+Ausführlicher Projektplan: https://claude.ai/artifact/R4o67QxhWY7xRFFQbt9QH1
+Klickbarer Prototyp (Referenz für Abläufe und Oberfläche): https://claude.ai/artifact/A6atmn2g3dveoQKkcQptH6
+
+## Projekt in einem Satz
+
+Mandantenfähige Web-Plattform, über die Fußball-Fanclubs (zuerst ein FC-Bayern-Fanclub, später weitere Vereine/Sportarten) Auswärtsfahrten mit Ticket und Busplatz an ihre Mitglieder vergeben. Betreiber: Grossmann IT-Consulting e.K. (ggf. später Cuadrum GmbH). Später Verkauf an andere Fanclubs als SaaS.
+
+## Sprache und Kommunikation
+
+- Antworten, Commit-Messages und UI-Texte auf Deutsch; Code, Bezeichner, Kommentare im Code auf Englisch.
+- Nutzer ist erfahrener IT-Berater; direkt und knapp antworten, Annahmen kurz nennen, kritisch prüfen statt zustimmen.
+- Vor Änderungen auf dem Server (SSH, Plesk) immer kurz bestätigen lassen. Keine Passwörter eingeben oder in Dateien schreiben, die eingecheckt werden.
+
+## Technik
+
+| Bereich | Entscheidung |
+| --- | --- |
+| Framework | Laravel 13, PHP 8.4 |
+| Frontend | Blade + Livewire 4 (Alpine.js ist enthalten), Tailwind CSS 4, Vite, mobile-first |
+| Datenbank | MariaDB 10.5 auf dem Server und lokal (Sail-Image `mariadb:10.5`); 10.5 ist EOL, Server-Update vor Produktivstart einplanen |
+| Lokale Entwicklung | Windows 11 Pro + WSL2 + Docker, Laravel Sail |
+| Repository | Privates GitHub-Repository, Deployment per Git |
+| Tests | Pest (oder PHPUnit), Feature-Tests für alle Buchungsregeln und die Mandantentrennung |
+| Queue/Scheduler | Datenbank-Queue, Scheduler per Plesk-Cronjob (`schedule:run` minütlich) |
+| Mail | Noch offen: EU-Versanddienst oder Postfix auf dem Server. Bis dahin `MAIL_MAILER=log` |
+
+Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub), damit später Themes je Fanclub/Sportart ohne Umbau möglich sind. Keine Vereinslogos/-namen als Marke im Produkt verwenden.
+
+## Lokale Entwicklung
+
+- Code liegt im WSL-Dateisystem: `~/code/fanclubs-ticketing` (Ubuntu-24.04), unter Windows erreichbar über `\\wsl.localhost\Ubuntu-24.04\home\heiko\code\fanclubs-ticketing`. Nicht nach `/mnt/c` verschieben (langsam).
+- Auf Windows sind weder PHP noch Composer noch Node installiert; alles läuft über Sail: `./vendor/bin/sail up -d`, `sail artisan …`, `sail composer …`, `sail npm …`, `sail pest`.
+- App: http://localhost:8000, Vite: Port 5173, MariaDB: Port 3306 (DB `fanclubs`, Tests in DB `testing`).
+- Zeitzone `Europe/Berlin` (`APP_TIMEZONE`), Sprache `de`.
+- Tests: Pest; Feature-Tests laufen gegen MariaDB mit `RefreshDatabase`.
+- Der Nutzer will den PC schlank halten: keine zusätzlichen Windows-Programme ohne Rückfrage; Docker Desktop hat keinen Autostart.
+
+## Server und Umgebungen
+
+- vServer Linux 1 bei webspace-verkauf.de, AlmaLinux 9.9, Plesk Obsidian 18.0.82 (Web Host Edition), OpenVZ/Virtuozzo-Container, Standort Deutschland.
+- Hostname/Plesk: `https://server.fanclubs-ticketing.de:8443`
+- Staging: `https://staging.fanclubs-ticketing.de` (HTTP-Basic-Auth über Plesk, Benutzer `staging`), Docroot `/var/www/vhosts/fanclubs-ticketing.de/staging.fanclubs-ticketing.de`
+- Produktion (später): `https://fanclubs-ticketing.de`, Docroot `/var/www/vhosts/fanclubs-ticketing.de/httpdocs`
+- Systembenutzer/Deploy: `fct` (SSH nur per Schlüssel, `/bin/bash`), Home `/var/www/vhosts/fanclubs-ticketing.de`
+- Datenbank Staging: `fct_staging`, Benutzer `fct_staging`, nur localhost. Zugangsdaten nur in `.env` auf dem Server.
+- Bei Laravel-Installation: Docroot auf `…/public` setzen (Laravel Toolkit in Plesk ist installiert) und danach den Passwortschutz für Staging neu setzen.
+- Container-Besonderheiten: firewalld funktioniert nicht zuverlässig (deaktiviert), Fail2Ban mit iptables funktioniert, kein Docker auf dem Server. `initscripts` und `network-scripts` sind per `dnf versionlock` gesperrt und dürfen nicht entfernt werden.
+- Nie direkt auf dem Server entwickeln. Ablauf: lokal → Git → Staging → Produktion.
+
+## Mandanten und URLs
+
+- Eine App, eine Datenbank, Fanclubs per Pfad: `fanclubs-ticketing.de/{fanclub-slug}` (Admin: `/{slug}/admin`, Plattform-Admin: `/plattform`).
+- Jede fanclubbezogene Tabelle hat `fanclub_id`; ein globaler Query-Scope erzwingt die Trennung. Jede neue Abfrage auf Mandantensicherheit prüfen, Tests dafür sind Pflicht.
+
+## Rollen und Anmeldung
+
+- Plattform-Admin, Fanclub-Admin (mind. 2 empfohlen), Mitglied. Zusätzlich je Mitgliedschaft `vorab_berechtigung`: keine / Vorstand / VIP.
+- Login per E-Mail + 6-stelligem Einmalcode (10 Min. gültig, gehasht, max. 5 Versuche, Rate-Limit). Sitzung „Gerät merken“ 30 Tage. Admins zusätzlich TOTP (2FA).
+- Ein Konto je E-Mail, Mitgliedschaft je Fanclub mit Status (wartet / aktiv / abgelehnt / gesperrt).
+- Fanclubs fragen Zugang beim Plattform-Admin an; Mitglieder registrieren sich und werden vom Fanclub-Admin freigegeben.
+
+## Fahrten (Spieltage)
+
+Felder: Gegner, Datum, Anstoß, Heim/Auswärts, Treffpunkt/Abfahrt, Status, Vergabemodus, Kategorien (Sitz/Steh/Ermäßigt mit Anzahl und Ticketpreis), Busplätze gesamt, Buspreis, Termine (siehe unten).
+
+- **Bus:** Jedes Ticket wird immer mit Busplatz verkauft (Gesamtpreis = Ticketpreis + Buspreis). Freie Busplätze = Busplätze − Ticketkontingent; diese sind einzeln als „Nur Bus“ buchbar (meist 5–10). Feld `bus_modus` (nur_mit_bus/optional/ohne_bus) ist vorgesehen, vorerst fest `nur_mit_bus`.
+- **Vergabemodus:** `kontingent` (wer zuerst bucht; Überbuchung per DB-Lock verhindern, optional Warteliste) oder `wunsch` (Wünsche ohne Limit, Admin teilt zu/lehnt ab/Warteliste).
+- **Ermäßigt:** ohne Angabe eines Grundes; Nachweis bei Ticketausgabe. Keine Gesundheitsdaten speichern.
+- Fahrten erscheinen für Mitglieder bis zum Spieltag und verschwinden am Tag danach.
+
+## Dreistufige Buchung
+
+1. **Vorabbuchung** ab `vorab_ab`: nur Vorstände/VIPs, bis `vorab_limit` Tickets je Person (Standard 1 = nur eigenes Ticket, je Fahrt einstellbar), nur Mitglieder-Tickets.
+2. **Mitgliederphase** ab `buchung_ab`: alle freigegebenen Mitglieder, nur Tickets für Mitglieder.
+3. **Freigabe für Nichtmitglieder** ab `mitgliederphase_bis` oder per manuellem Umschalten durch den Admin: Restplätze auch für Nichtmitglieder (gebucht weiterhin nur von angemeldeten Mitgliedern).
+
+- Startzeiten serverseitig prüfen (nicht nur Button deaktivieren); vorher Countdown anzeigen.
+- Max. 10 Tickets je Mitglied und Fahrt (Mitglieder- und Nichtmitglieder-Tickets zusammen); max. 10 Nur-Bus-Plätze. Mehr nur über den Admin.
+
+## Bestellung und Ticket-Lebenszyklus
+
+- Je Ticket: Vorname, Nachname, Kategorie, E-Mail für das digitale Ticket, Mitglied ja/nein. Je Nur-Bus-Platz: Vorname, Nachname.
+- Kontakt für Rückfragen (E-Mail und/oder Telefon) optional am Ende; Bestätigung und Zahlungsaufforderung gehen an die Login-E-Mail.
+- Nach dem Absenden ist die Bestellung schreibgeschützt. Erlaubt: Tickets nachbuchen; E-Mail-Adressen ändern bis zur finalen Zuweisung (protokolliert, für Admin markiert).
+- **Keine Stornierung.** Stattdessen „Gebuchte Tickets wieder abgeben“: Mitglied beantragt, Admin bestätigt; Erstattung regelt der Admin außerhalb der Plattform.
+- Status: gebucht / wunsch → (Admin prüft, Bestellung „gültig“) → zahlung_offen → bezahlt → zugewiesen; daneben zugeteilt, abgelehnt, warteliste, abgabe_beantragt, abgegeben.
+- **Mitgliederprüfung:** einmaliger Import einer Liste (nur Vorname, Nachname), danach im Admin pflegbar; automatischer Abgleich (Treffer/ähnlich/kein Treffer); Admin markiert Bestellung als gültig, ohne Liste rein manuell. Nur gültige Bestellungen erhalten eine Zahlungsaufforderung.
+
+## Zahlungen
+
+- Geld fließt immer direkt auf das Konto des Fanclubs, nie über die Plattform (ZAG).
+- MVP: Admin sendet Zahlungsaufforderung (Betrag, Frist, Verwendungszweck = Bestellnummer, EPC-QR-Code/GiroCode); Admin markiert „bezahlt“, dann „zugewiesen“.
+- Phase 3: Kontoauszug-Import (CSV/camt.053) mit automatischem Abgleich. Später optional FinTS oder PSD2-Dienst.
+
+## Admin-Bereich
+
+- Fahrt anlegen/bearbeiten inkl. aller Termine, Kontingente, Preise, Vergabemodus.
+- Übersicht je Fahrt: Belegung je Kategorie und Bus, Bestellungen mit Filter/Suche, Massenaktionen (gültig markieren, Zahlungsaufforderung, bezahlt, zugewiesen, Abgabe bestätigen, Mail an Besteller), Export für den Verein (Vorname;Nachname;E-Mail;Kategorie) und Busliste, Änderungsprotokoll.
+- Mitglieder: Registrierungen freigeben, Vorstand/VIP setzen, Mitgliederliste importieren.
+
+## Datenschutz (Pflicht in jedem Feature)
+
+- Plattform = Auftragsverarbeiter, Fanclub = Verantwortlicher. AVV mit Fanclubs und Hoster.
+- Datenminimierung: keine Geburtsdaten, Adressen, Ermäßigungsgründe oder Gesundheitsdaten.
+- Löschkonzept: Ticketdaten 3 Monate nach dem Spiel anonymisieren (einstellbar), abgelehnte Registrierungen nach 30 Tagen, Login-Codes und Logs nach 90 Tagen (als Scheduler-Jobs umsetzen).
+- Nur technisch notwendige Cookies, Schriften lokal einbinden, keine externen Tracker.
+- Admin-Aktionen ins Audit-Log.
+
+## Abrechnung (später)
+
+Tarif je Fanclub, Vertragsende, Status aktiv/gesperrt und Nutzungszähler von Anfang an im Datenmodell. Rechnungsstellung zunächst manuell.
+
+## Reihenfolge der Umsetzung (MVP, Phase 1)
+
+1. Laravel-Projekt mit Sail, Git-Repo, CI mit Tests
+2. Mandanten, Rollen, Login per E-Mail-Code, Registrierung mit Freigabe
+3. Fahrten mit Terminen, Kontingenten, Bus, beiden Vergabemodi
+4. Buchung (dreistufig), Bestellung schreibgeschützt, Nachbuchen, E-Mail ändern, Abgabe
+5. Admin-Übersicht, Mitgliederprüfung, Zahlungsaufforderung mit GiroCode, Exporte
+6. Rechtstexte (Impressum, Datenschutz), Löschjobs, Deployment auf Staging
+
+## Nicht tun
+
+- Keine Stornierungsfunktion für Mitglieder.
+- Keine Zahlungen über ein Konto der Plattform.
+- Keine Vereinsmarken (Logo, Name als Produktname, Kürzel wie „FCB“) im Produkt oder in Domains; `fcb-fanclubs-ticketing.de` ist gekündigt und wird nicht genutzt.
+- Keine Pakete auf dem Server entfernen, ohne die Abhängigkeiten zu prüfen (Plesk-Installer hat schon einmal versucht, Plesk selbst zu entfernen).
