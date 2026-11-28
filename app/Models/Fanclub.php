@@ -31,9 +31,9 @@ class Fanclub extends Model
         'up', 'build', 'storage', 'fonts', 'livewire', 'vendor', 'robots', 'favicon',
     ];
 
-    public const DEFAULT_PRIMARY_COLOR = '#0d3b2e';
+    public const DEFAULT_PRIMARY_COLOR = '#9e0b26';
 
-    public const DEFAULT_ACCENT_COLOR = '#ff5a36';
+    public const DEFAULT_ACCENT_COLOR = '#dc052d';
 
     protected $attributes = [
         'status' => 'requested',

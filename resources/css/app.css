@@ -12,11 +12,12 @@
 /*
 | Branding per fanclub: the layout sets --brand-primary / --brand-accent from
 | Fanclub::primaryColor() / accentColor(). Use bg-brand, text-accent etc.
+| Default scheme: red/white (dark red brand, red accent, neutral chalk).
 */
 @theme inline {
-    --color-brand: var(--brand-primary, #0d3b2e);
-    --color-accent: var(--brand-accent, #ff5a36);
-    --color-chalk: #eef4f0;
+    --color-brand: var(--brand-primary, #9e0b26);
+    --color-accent: var(--brand-accent, #dc052d);
+    --color-chalk: #f4f1f1;
 }
 
 @layer base {

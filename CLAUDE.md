@@ -137,6 +137,10 @@ Tarif je Fanclub, Vertragsende, Status aktiv/gesperrt und Nutzungszähler von An
 5. Admin-Übersicht, Mitgliederprüfung, Zahlungsaufforderung mit GiroCode, Exporte
 6. Rechtstexte (Impressum, Datenschutz), Löschjobs, Deployment auf Staging
 
+## Offene Punkte (nach Bedarf einplanen)
+
+- **Farbschemata je Fanclub:** Auswahl aus vordefinierten Farbkombinationen, angelehnt an Vereinsfarben der Bundesliga (z. B. Rot-Weiß, Schwarz-Gelb, Blau-Weiß, Grün-Weiß). Schemata nur nach Farben benennen, nie nach Vereinen; keine Logos, Namen oder Kürzel. Auswahl durch Plattform-Admin (ggf. auch Fanclub-Admin), Kontrast (WCAG AA) je Schema prüfen. Grundlage existiert: `fanclubs.branding` (`primary_color`, `accent_color`) → CSS-Variablen `--brand-primary`/`--brand-accent`. Standard ist bereits Rot-Weiß (`Fanclub::DEFAULT_PRIMARY_COLOR` `#9e0b26`, `DEFAULT_ACCENT_COLOR` `#dc052d`).
+
 ## Nicht tun
 
 - Keine Stornierungsfunktion für Mitglieder.
