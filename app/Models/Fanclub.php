@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\FanclubStatus;
+use App\Support\Iban;
 use App\Support\TripSchedule;
+use Carbon\CarbonImmutable;
 use Database\Factories\FanclubFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -34,6 +36,9 @@ class Fanclub extends Model
     public const DEFAULT_PRIMARY_COLOR = '#9e0b26';
 
     public const DEFAULT_ACCENT_COLOR = '#dc052d';
+
+    /** Payment must arrive before the tickets are assigned on the club's website. */
+    public const DEFAULT_PAYMENT_DAYS_BEFORE_MATCH = 3;
 
     protected $attributes = [
         'status' => 'requested',
@@ -126,6 +131,42 @@ class Fanclub extends Model
             'days' => $rules[$field]['days'] ?? '',
             'time' => $rules[$field]['time'] ?? '',
         ]])->all();
+    }
+
+    /**
+     * Fanclub bank account for payment requests (money never goes through the platform).
+     *
+     * @return array{holder: string, iban: string, bic: string|null}|null
+     */
+    public function bankAccount(): ?array
+    {
+        $bank = $this->settings['bank'] ?? null;
+
+        if (! is_array($bank) || ($bank['holder'] ?? '') === '' || ! Iban::isValid($bank['iban'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'holder' => (string) $bank['holder'],
+            'iban' => Iban::normalize($bank['iban']),
+            'bic' => ($bank['bic'] ?? '') !== '' ? Iban::normalizeBic($bank['bic']) : null,
+        ];
+    }
+
+    /** Payment deadline default: this many days before the match day. */
+    public function paymentDaysBeforeMatch(): int
+    {
+        $days = $this->settings['payment_days_before_match'] ?? null;
+
+        return is_numeric($days) ? max(0, (int) $days) : self::DEFAULT_PAYMENT_DAYS_BEFORE_MATCH;
+    }
+
+    /** Suggested due date for a payment request: X days before the match, but not in the past. */
+    public function suggestedPaymentDueDate(Trip $trip): CarbonImmutable
+    {
+        $due = $trip->match_date->toImmutable()->startOfDay()->subDays($this->paymentDaysBeforeMatch());
+
+        return $due->lt(today()) ? CarbonImmutable::today() : $due;
     }
 
     public function isActive(): bool

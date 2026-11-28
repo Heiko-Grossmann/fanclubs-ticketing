@@ -175,6 +175,12 @@ class Trip extends Model
         return $state;
     }
 
+    /** Short title for mails: "FC Hafenstadt, 08.12.2026". */
+    public function title(): string
+    {
+        return $this->opponent.', '.$this->match_date->isoFormat('DD.MM.YYYY');
+    }
+
     public function kickoffLabel(): ?string
     {
         return $this->kickoff_time === null ? null : substr((string) $this->kickoff_time, 0, 5);

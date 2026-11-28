@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'fanclub_id', 'order_id', 'trip_id', 'trip_category_id', 'type',
     'first_name', 'last_name', 'email', 'is_member', 'price_cents',
-    'status', 'status_before_return', 'email_changed_at',
+    'status', 'status_before_return', 'payment_request_id', 'email_changed_at',
 ])]
 class OrderItem extends Model
 {
@@ -45,6 +45,11 @@ class OrderItem extends Model
     public function trip(): BelongsTo
     {
         return $this->belongsTo(Trip::class);
+    }
+
+    public function paymentRequest(): BelongsTo
+    {
+        return $this->belongsTo(PaymentRequest::class);
     }
 
     public function category(): BelongsTo

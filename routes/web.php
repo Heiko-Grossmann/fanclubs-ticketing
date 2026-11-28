@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MemberController;
+use App\Http\Controllers\Admin\MemberListController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\TripController as AdminTripController;
@@ -97,7 +98,14 @@ Route::prefix('{fanclub}')
                     Route::post('/fahrten/{trip}/nichtmitglieder', [AdminTripController::class, 'openForNonMembers'])->name('trips.open-non-members');
                     Route::get('/fahrten/{trip}/bestellungen', [AdminOrderController::class, 'index'])->name('trips.orders');
                     Route::patch('/fahrten/{trip}/positionen/{item}', [AdminOrderController::class, 'updateItem'])->whereNumber('item')->name('trips.items.update');
+                    Route::post('/fahrten/{trip}/bestellungen/aktion', [AdminOrderController::class, 'bulk'])->name('trips.orders.bulk');
+                    Route::get('/fahrten/{trip}/export/{type}', [AdminOrderController::class, 'export'])->whereIn('type', ['verein', 'bus'])->name('trips.export');
                 });
+
+                Route::get('/mitgliederliste', [MemberListController::class, 'index'])->name('member-list.index');
+                Route::post('/mitgliederliste', [MemberListController::class, 'store'])->name('member-list.store');
+                Route::post('/mitgliederliste/import', [MemberListController::class, 'import'])->name('member-list.import');
+                Route::delete('/mitgliederliste/{entry}', [MemberListController::class, 'destroy'])->whereNumber('entry')->name('member-list.destroy');
 
                 Route::get('/einstellungen', [SettingsController::class, 'edit'])->name('settings.edit');
                 Route::put('/einstellungen', [SettingsController::class, 'update'])->name('settings.update');

@@ -43,7 +43,7 @@ class OrderController extends Controller
 
         Mail::to($user->email)->queue(new OrderConfirmationMail(
             fanclubName: $fanclub->name,
-            tripTitle: $trip->opponent.', '.$trip->match_date->isoFormat('DD.MM.YYYY'),
+            tripTitle: $trip->title(),
             orderNumber: $order->number,
             lines: PlaceOrder::itemLines($items),
             total: Money::format((int) $items->sum('price_cents')),

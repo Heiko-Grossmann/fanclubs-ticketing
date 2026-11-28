@@ -79,6 +79,36 @@
         <b class="tabular-nums">{{ Money::format($order->openTotalCents()) }}</b>
     </div>
 
+    @php
+        $openRequests = $order->paymentRequests->whereNull('paid_at');
+        $bank = $fanclub?->bankAccount();
+    @endphp
+    @foreach ($openRequests as $pr)
+        <div class="mt-4 grid gap-4 rounded-xl border-2 border-accent p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div class="text-sm">
+                <h3 class="text-xl">Bitte überweisen bis {{ $pr->due_on->isoFormat('dd, DD.MM.YYYY') }}</h3>
+                @if ($bank)
+                    <dl class="mt-2 grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-1">
+                        <dt class="text-zinc-600">Empfänger</dt><dd><b>{{ $bank['holder'] }}</b></dd>
+                        <dt class="text-zinc-600">IBAN</dt><dd class="font-mono break-all"><b>{{ \App\Support\Iban::format($bank['iban']) }}</b></dd>
+                        @if ($bank['bic']) <dt class="text-zinc-600">BIC</dt><dd class="font-mono">{{ $bank['bic'] }}</dd> @endif
+                        <dt class="text-zinc-600">Betrag</dt><dd><b class="tabular-nums">{{ Money::format($pr->amount_cents) }}</b></dd>
+                        <dt class="text-zinc-600">Verwendungszweck</dt><dd class="font-mono"><b>{{ $pr->reference }}</b></dd>
+                    </dl>
+                    <p class="mt-2 text-zinc-600">Das Geld geht direkt an den Fanclub. Bitte als Verwendungszweck nur die Nummer angeben.</p>
+                @else
+                    <p class="mt-2">Betrag {{ Money::format($pr->amount_cents) }}, Verwendungszweck <b>{{ $pr->reference }}</b>. Die Bankverbindung steht in der Zahlungsaufforderung per E-Mail.</p>
+                @endif
+            </div>
+            @if ($bank)
+                <figure class="justify-self-center text-center text-xs text-zinc-600">
+                    <div class="size-44 [&>svg]:size-full">{!! (new \App\Support\GiroCode($bank['holder'], $bank['iban'], $bank['bic'], $pr->amount_cents, $pr->reference))->svg(176) !!}</div>
+                    <figcaption>GiroCode für die Banking-App</figcaption>
+                </figure>
+            @endif
+        </div>
+    @endforeach
+
     @if ($order->contact_email || $order->contact_phone)
         <p class="mt-3 text-sm text-zinc-600">Kontakt für Rückfragen: {{ collect([$order->contact_email, $order->contact_phone])->filter()->implode(' · ') }}</p>
     @endif
@@ -86,6 +116,6 @@
     <p class="mt-3 text-sm text-zinc-600">
         Änderungen sind nur noch so möglich: Tickets nachbuchen, E-Mail-Adressen ändern (bis zur Zuweisung des Tickets)
         oder einzelne Tickets wieder abgeben. Eine Abgabe bestätigt der Vorstand; eine Erstattung regelt er direkt mit dir.
-        Bitte überweise erst nach der Zahlungsaufforderung.
+        @if ($openRequests->isEmpty()) Bitte überweise erst nach der Zahlungsaufforderung. @endif
     </p>
 </section>

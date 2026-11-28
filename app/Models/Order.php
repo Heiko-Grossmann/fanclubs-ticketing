@@ -56,6 +56,16 @@ class Order extends Model
         return $this->hasMany(OrderItem::class)->orderBy('id');
     }
 
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function paymentRequests(): HasMany
+    {
+        return $this->hasMany(PaymentRequest::class)->orderBy('id');
+    }
+
     public function activeTicketCount(): int
     {
         return $this->items->filter(fn (OrderItem $i) => $i->type === OrderItemType::Ticket && $i->status->isActive())->count();

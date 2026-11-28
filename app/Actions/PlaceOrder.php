@@ -7,6 +7,7 @@ use App\Enums\AllocationMode;
 use App\Enums\BookingPhase;
 use App\Enums\OrderItemStatus;
 use App\Enums\OrderItemType;
+use App\Enums\OrderReviewStatus;
 use App\Models\Membership;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -86,6 +87,10 @@ final class PlaceOrder
                 'contact_email' => $contactEmail ?? $order->contact_email,
                 'contact_phone' => $contactPhone ?? $order->contact_phone,
                 'consent_at' => now(),
+                // New names must be checked again before the next payment request.
+                'review_status' => OrderReviewStatus::Pending,
+                'reviewed_at' => null,
+                'reviewed_by' => null,
             ])->save();
 
             $items = collect();

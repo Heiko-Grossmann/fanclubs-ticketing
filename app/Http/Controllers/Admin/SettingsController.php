@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Fanclub;
 use App\Support\Audit;
+use App\Support\Iban;
 use App\Support\Money;
 use App\Support\TripSchedule;
 use Illuminate\Http\RedirectResponse;
@@ -29,9 +30,17 @@ class SettingsController extends Controller
             'time' => $rules[$field]['time'] ?? '',
         ]])->all();
 
+        $bank = $fanclub->settings['bank'] ?? [];
+
         return view('admin.settings', [
             'categories' => $fanclub->defaultTripCategories(),
             'schedule' => $schedule,
+            'bank' => [
+                'holder' => (string) ($bank['holder'] ?? ''),
+                'iban' => ($bank['iban'] ?? '') !== '' ? Iban::format($bank['iban']) : '',
+                'bic' => (string) ($bank['bic'] ?? ''),
+            ],
+            'paymentDays' => $fanclub->paymentDaysBeforeMatch(),
         ]);
     }
 
@@ -42,6 +51,7 @@ class SettingsController extends Controller
                 fn ($c) => is_array($c) ? [...$c, 'name' => trim((string) ($c['name'] ?? ''))] : $c,
                 (array) $request->input('categories', []),
             )),
+            'payment_days_before_match' => $request->input('payment_days_before_match', $fanclub->paymentDaysBeforeMatch()),
             // Missing mode = no default for this date
             ...collect(TripSchedule::FIELDS)->keys()
                 ->mapWithKeys(fn ($field) => ["{$field}_mode" => $request->input("{$field}_mode", TripSchedule::MODE_NONE)])
@@ -66,9 +76,19 @@ class SettingsController extends Controller
             'categories.*.quantity' => ['nullable', 'integer', 'min:0', 'max:'.config('trips.max_bus_seats')],
             'categories.*.price' => ['nullable', 'numeric', 'min:0', 'max:9999.99', 'decimal:0,2'],
             ...$scheduleRules,
+            'bank_holder' => ['nullable', 'required_with:bank_iban', 'string', 'max:70'],
+            'bank_iban' => ['nullable', 'required_with:bank_holder', 'string', 'max:42',
+                fn ($attr, $value, $fail) => Iban::isValid($value) ? null : $fail('Die IBAN ist ungültig (Prüfziffer oder Länge).')],
+            'bank_bic' => ['nullable', 'string', 'max:15',
+                fn ($attr, $value, $fail) => Iban::isValidBic($value) ? null : $fail('Der BIC ist ungültig.')],
+            'payment_days_before_match' => ['required', 'integer', 'min:0', 'max:60'],
         ], [
             'categories.*.name.distinct' => 'Jede Kategorie braucht einen eigenen Namen.',
         ], [
+            'bank_holder' => 'Kontoinhaber',
+            'bank_iban' => 'IBAN',
+            'bank_bic' => 'BIC',
+            'payment_days_before_match' => 'Zahlungsfrist',
             'categories' => 'Kategorien',
             'categories.*.name' => 'Kategoriename',
             'categories.*.quantity' => 'Anzahl',
@@ -90,8 +110,26 @@ class SettingsController extends Controller
             'price' => isset($c['price']) ? Money::toInput(Money::toCents($c['price'])) : null,
         ], $data['categories']);
 
-        $before = ['default_trip_categories' => $fanclub->defaultTripCategories(), 'default_trip_schedule' => $fanclub->defaultTripSchedule()];
-        $after = ['default_trip_categories' => $categories, 'default_trip_schedule' => $schedule];
+        $bank = ! $request->exists('bank_iban')
+            ? ($fanclub->settings['bank'] ?? null)
+            : (($data['bank_iban'] ?? '') === '' ? null : [
+                'holder' => trim($data['bank_holder']),
+                'iban' => Iban::normalize($data['bank_iban']),
+                'bic' => ($data['bank_bic'] ?? '') !== '' ? Iban::normalizeBic($data['bank_bic']) : null,
+            ]);
+
+        $before = [
+            'default_trip_categories' => $fanclub->defaultTripCategories(),
+            'default_trip_schedule' => $fanclub->defaultTripSchedule(),
+            'bank' => $fanclub->settings['bank'] ?? null,
+            'payment_days_before_match' => $fanclub->paymentDaysBeforeMatch(),
+        ];
+        $after = [
+            'default_trip_categories' => $categories,
+            'default_trip_schedule' => $schedule,
+            'bank' => $bank,
+            'payment_days_before_match' => (int) $data['payment_days_before_match'],
+        ];
 
         $fanclub->update(['settings' => [...($fanclub->settings ?? []), ...$after]]);
 
@@ -103,7 +141,7 @@ class SettingsController extends Controller
             Audit::log('settings.updated', $fanclub, $changes);
         }
 
-        return back()->with('status', 'Vorgaben gespeichert. Sie gelten für neu angelegte Fahrten.');
+        return back()->with('status', 'Einstellungen gespeichert. Kategorien und Termine gelten für neu angelegte Fahrten.');
     }
 
     /**

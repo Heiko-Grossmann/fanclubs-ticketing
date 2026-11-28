@@ -35,7 +35,7 @@ class TripController extends Controller
         $trip->load('categories');
         $phase = $trip->phase();
         $occupancy = TripOccupancy::for($trip);
-        $order = Order::query()->where('trip_id', $trip->id)->where('user_id', $user->id)->with('items.category')->first();
+        $order = Order::query()->where('trip_id', $trip->id)->where('user_id', $user->id)->with(['items.category', 'paymentRequests'])->first();
 
         return view('trips.show', [
             'trip' => $trip,

@@ -55,6 +55,37 @@
             @endforeach
         </section>
 
+        <section class="card grid gap-4 sm:grid-cols-4">
+            <div class="sm:col-span-4">
+                <h2 class="text-2xl">Bankverbindung für Zahlungsaufforderungen</h2>
+                <p class="mt-1 text-sm text-zinc-600">
+                    Mitglieder überweisen direkt auf dieses Konto des Fanclubs; die Plattform nimmt kein Geld an.
+                    Daraus entsteht auch der GiroCode (QR-Code für die Banking-App). Änderungen werden protokolliert.
+                </p>
+            </div>
+            <label class="label sm:col-span-4">
+                Kontoinhaber
+                <input type="text" name="bank_holder" class="input" maxlength="70" value="{{ old('bank_holder', $bank['holder']) }}" autocomplete="off">
+                <x-field-error name="bank_holder" />
+            </label>
+            <label class="label sm:col-span-3">
+                IBAN
+                <input type="text" name="bank_iban" class="input font-mono" maxlength="42" value="{{ old('bank_iban', $bank['iban']) }}" autocomplete="off" spellcheck="false">
+                <x-field-error name="bank_iban" />
+            </label>
+            <label class="label">
+                BIC (optional)
+                <input type="text" name="bank_bic" class="input font-mono" maxlength="15" value="{{ old('bank_bic', $bank['bic']) }}" autocomplete="off" spellcheck="false">
+                <x-field-error name="bank_bic" />
+            </label>
+            <label class="label sm:col-span-2">
+                Zahlungsfrist: Tage vor dem Spiel
+                <input type="number" name="payment_days_before_match" class="input" min="0" max="60" required value="{{ old('payment_days_before_match', $paymentDays) }}">
+                <span class="text-xs">Vorschlag beim Versenden der Zahlungsaufforderung; anpassbar, höchstens bis zum Spieltag.</span>
+                <x-field-error name="payment_days_before_match" />
+            </label>
+        </section>
+
         <div>
             <button type="submit" class="btn btn-primary">Speichern</button>
         </div>

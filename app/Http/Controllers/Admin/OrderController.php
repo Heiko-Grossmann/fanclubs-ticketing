@@ -2,52 +2,128 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\ProcessOrders;
 use App\Enums\AllocationMode;
+use App\Enums\MemberMatch;
 use App\Enums\OrderItemStatus;
 use App\Enums\OrderItemType;
+use App\Enums\OrderReviewStatus;
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Fanclub;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Trip;
 use App\Support\Audit;
 use App\Support\BookingLock;
+use App\Support\Csv;
+use App\Support\MemberMatcher;
 use App\Support\TripOccupancy;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Minimal admin order list per trip (step 4): allocate requests, manage the waitlist,
- * confirm or decline returns. Filters, bulk actions, member check, payment and exports: step 5.
+ * Admin order overview per trip: occupancy, member check, filters, bulk actions
+ * (valid, payment request, paid, assigned, returns, message), item actions, exports and change log.
  */
 class OrderController extends Controller
 {
-    public const ACTIONS = ['allocate', 'waitlist', 'reject', 'confirm_return', 'decline_return'];
+    public const ITEM_ACTIONS = ['allocate', 'waitlist', 'reject', 'confirm_return', 'decline_return'];
 
-    public function index(Fanclub $fanclub, Trip $trip): View
+    public function index(Request $request, Fanclub $fanclub, Trip $trip): View
     {
         $trip->load('categories');
 
         $orders = Order::query()
             ->where('trip_id', $trip->id)
-            ->with(['user', 'items.category'])
+            ->with(['user', 'items.category', 'paymentRequests', 'reviewer'])
             ->orderBy('sequence')
             ->get();
 
+        $matcher = MemberMatcher::forCurrentFanclub();
+        $matches = $this->memberMatches($orders, $matcher);
+
+        $filters = [
+            'q' => trim((string) $request->query('q', '')),
+            'status' => (string) $request->query('status', ''),
+            'review' => (string) $request->query('review', ''),
+            'check' => (string) $request->query('check', ''),
+        ];
+        $filtered = $this->filter($orders, $filters, $matches);
+
         return view('admin.orders.index', [
             'trip' => $trip,
-            'orders' => $orders,
+            'orders' => $filtered,
+            'totalOrders' => $orders->count(),
             'occupancy' => TripOccupancy::for($trip),
+            'matches' => $matches,
+            'hasMemberList' => ! $matcher->isEmpty(),
+            'filters' => $filters,
+            'bank' => $fanclub->bankAccount(),
+            'suggestedDueOn' => $fanclub->suggestedPaymentDueDate($trip),
+            'log' => $this->changeLog($fanclub, $trip, $orders),
+            'counts' => [
+                'pendingReview' => $orders->where('review_status', OrderReviewStatus::Pending)->count(),
+                'returns' => $orders->filter(fn (Order $o) => $o->hasItemWithStatus(OrderItemStatus::ReturnRequested))->count(),
+                'paymentPending' => $orders->filter(fn (Order $o) => $o->hasItemWithStatus(OrderItemStatus::PaymentPending))->count(),
+            ],
         ]);
+    }
+
+    /**
+     * Bulk action on the selected orders.
+     */
+    public function bulk(Request $request, Fanclub $fanclub, Trip $trip, ProcessOrders $process): RedirectResponse
+    {
+        $data = $request->validate([
+            'action' => ['required', Rule::in(ProcessOrders::ACTIONS)],
+            'orders' => ['required', 'array', 'min:1', 'max:500'],
+            'orders.*' => ['integer'],
+            'due_on' => ['nullable', 'required_if:action,request_payment', 'date_format:Y-m-d',
+                'after_or_equal:'.today()->toDateString(), 'before_or_equal:'.$trip->match_date->toDateString()],
+            'subject' => ['nullable', 'required_if:action,message', 'string', 'max:150', 'not_regex:/[\r\n]/'],
+            'body' => ['nullable', 'required_if:action,message', 'string', 'max:5000'],
+        ], [
+            'orders.required' => 'Bitte wähle mindestens eine Bestellung aus.',
+            'due_on.before_or_equal' => 'Die Zahlungsfrist darf höchstens bis zum Spieltag gehen.',
+            'due_on.after_or_equal' => 'Die Zahlungsfrist darf nicht in der Vergangenheit liegen.',
+        ], [
+            'due_on' => 'Zahlungsfrist', 'subject' => 'Betreff', 'body' => 'Nachricht', 'orders' => 'Bestellungen',
+        ]);
+
+        $result = $process->handle($fanclub, $trip, $data['action'], array_map('intval', $data['orders']), array_filter([
+            'due_on' => isset($data['due_on']) ? CarbonImmutable::createFromFormat('!Y-m-d', $data['due_on']) : null,
+            'subject' => isset($data['subject']) ? trim($data['subject']) : null,
+            'body' => $data['body'] ?? null,
+        ], fn ($v) => $v !== null));
+
+        $labels = [
+            'validate' => 'als gültig markiert',
+            'request_payment' => 'Zahlungsaufforderung gesendet',
+            'mark_paid' => 'als bezahlt markiert',
+            'mark_assigned' => 'als zugewiesen markiert',
+            'confirm_returns' => 'Abgabe bestätigt',
+            'message' => 'Nachricht gesendet',
+        ];
+        $message = "{$result['done']} ".($result['done'] === 1 ? 'Bestellung' : 'Bestellungen').": {$labels[$data['action']]}.";
+        if ($result['skipped'] > 0) {
+            $message .= " {$result['skipped']} übersprungen (".implode('; ', array_slice($result['notes'], 0, 5))
+                .(count($result['notes']) > 5 ? ' …' : '').').';
+        }
+
+        return back()->with('status', $message);
     }
 
     public function updateItem(Request $request, Fanclub $fanclub, Trip $trip, OrderItem $item): RedirectResponse
     {
         abort_unless($item->trip_id === $trip->id, 404);
-        $action = $request->validate(['action' => ['required', Rule::in(self::ACTIONS)]])['action'];
+        $action = $request->validate(['action' => ['required', Rule::in(self::ITEM_ACTIONS)]])['action'];
 
         $message = BookingLock::run($trip->fanclub_id, function () use ($trip, $item, $action): string {
             $trip = Trip::query()->with('categories')->findOrFail($trip->id);
@@ -72,6 +148,125 @@ class OrderController extends Controller
         });
 
         return back()->with('status', $message);
+    }
+
+    /**
+     * CSV for the club ("verein": tickets to assign) or the bus list ("bus": everyone on the bus).
+     */
+    public function export(Request $request, Fanclub $fanclub, Trip $trip, string $type): StreamedResponse
+    {
+        abort_unless(in_array($type, ['verein', 'bus'], true), 404);
+        $all = $request->boolean('alle');
+
+        $items = OrderItem::query()
+            ->where('trip_id', $trip->id)
+            ->with(['category', 'order'])
+            ->when($type === 'verein', fn ($q) => $q->where('type', OrderItemType::Ticket)
+                ->whereIn('status', $all ? OrderItemStatus::holdingSeat() : [OrderItemStatus::Paid, OrderItemStatus::Assigned]))
+            ->when($type === 'bus', fn ($q) => $q->whereIn('status', OrderItemStatus::holdingSeat()))
+            ->get()
+            ->sortBy(fn (OrderItem $i) => mb_strtolower($i->last_name.' '.$i->first_name))
+            ->values();
+
+        Audit::log('trip.exported', $trip, ['type' => $type, 'scope' => $all ? 'all' : 'default', 'rows' => $items->count()]);
+
+        $slug = str($trip->opponent)->slug()->limit(30, '');
+        $date = $trip->match_date->format('Y-m-d');
+
+        if ($type === 'verein') {
+            return Csv::download("vereinsliste-{$date}-{$slug}.csv", ['Vorname', 'Nachname', 'E-Mail', 'Kategorie'],
+                $items->map(fn (OrderItem $i) => [$i->first_name, $i->last_name, $i->email, $i->category?->name]));
+        }
+
+        return Csv::download("busliste-{$date}-{$slug}.csv", ['Nr', 'Nachname', 'Vorname', 'Platz', 'Bestellung', 'Status'],
+            $items->map(fn (OrderItem $i, int $n) => [
+                $n + 1, $i->last_name, $i->first_name,
+                $i->type === OrderItemType::BusOnly ? 'Nur Bus' : $i->category?->name,
+                $i->order?->number, $i->status->label(),
+            ]));
+    }
+
+    /**
+     * Member check for member tickets that are still relevant.
+     *
+     * @param  Collection<int, Order>  $orders
+     * @return array<int, array{result: MemberMatch, suggestion: string|null}> by item id
+     */
+    private function memberMatches(Collection $orders, MemberMatcher $matcher): array
+    {
+        if ($matcher->isEmpty()) {
+            return [];
+        }
+
+        $matches = [];
+        foreach ($orders as $order) {
+            foreach ($order->items as $item) {
+                if ($item->type === OrderItemType::Ticket && $item->is_member && $item->status->isActive()) {
+                    $matches[$item->id] = $matcher->match($item->first_name, $item->last_name);
+                }
+            }
+        }
+
+        return $matches;
+    }
+
+    /**
+     * @param  Collection<int, Order>  $orders
+     * @param  array{q: string, status: string, review: string, check: string}  $filters
+     * @param  array<int, array{result: MemberMatch, suggestion: string|null}>  $matches
+     * @return Collection<int, Order>
+     */
+    private function filter(Collection $orders, array $filters, array $matches): Collection
+    {
+        $needle = mb_strtolower($filters['q']);
+        $status = OrderItemStatus::tryFrom($filters['status']);
+        $review = OrderReviewStatus::tryFrom($filters['review']);
+
+        return $orders->filter(function (Order $order) use ($needle, $status, $review, $filters, $matches): bool {
+            if ($review !== null && $order->review_status !== $review) {
+                return false;
+            }
+            if ($status !== null && ! $order->hasItemWithStatus($status)) {
+                return false;
+            }
+            if ($filters['check'] === 'problem' && ! $order->items->contains(
+                fn (OrderItem $i) => isset($matches[$i->id]) && $matches[$i->id]['result'] !== MemberMatch::Exact
+            )) {
+                return false;
+            }
+            if ($needle !== '') {
+                $haystack = mb_strtolower(implode(' ', [
+                    $order->number, $order->user?->full_name, $order->user?->email, $order->contact_email,
+                    ...$order->items->map(fn (OrderItem $i) => $i->fullName().' '.$i->email)->all(),
+                ]));
+
+                return str_contains($haystack, $needle);
+            }
+
+            return true;
+        })->values();
+    }
+
+    /**
+     * Admin and member actions on this trip and its orders, newest first.
+     *
+     * @param  Collection<int, Order>  $orders
+     * @return Collection<int, AuditLog>
+     */
+    private function changeLog(Fanclub $fanclub, Trip $trip, Collection $orders): Collection
+    {
+        $itemIds = $orders->flatMap(fn (Order $o) => $o->items->pluck('id'))->all();
+
+        return AuditLog::query()
+            ->forFanclub($fanclub)
+            ->where(fn ($q) => $q
+                ->where(fn ($q) => $q->where('subject_type', $trip->getMorphClass())->where('subject_id', $trip->id))
+                ->orWhere(fn ($q) => $q->where('subject_type', (new Order)->getMorphClass())->whereIn('subject_id', $orders->pluck('id')))
+                ->orWhere(fn ($q) => $q->where('subject_type', (new OrderItem)->getMorphClass())->whereIn('subject_id', $itemIds)))
+            ->with('user')
+            ->latest('id')
+            ->limit(100)
+            ->get();
     }
 
     /**

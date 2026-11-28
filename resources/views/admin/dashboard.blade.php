@@ -29,6 +29,7 @@
     <div class="mt-6 flex flex-wrap gap-3">
         <a href="{{ route('fanclub.admin.trips.index') }}" class="btn btn-dark">Fahrten verwalten</a>
         <a href="{{ route('fanclub.admin.members.index') }}" class="btn btn-dark">Mitglieder verwalten</a>
+        <a href="{{ route('fanclub.admin.member-list.index') }}" class="btn">Mitgliederliste (Abgleich)</a>
         <a href="{{ route('fanclub.admin.settings.edit') }}" class="btn">Einstellungen</a>
         <a href="{{ route('fanclub.home') }}" class="btn">Zur Mitgliederansicht</a>
     </div>
