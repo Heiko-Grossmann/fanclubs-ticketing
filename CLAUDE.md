@@ -69,6 +69,7 @@ Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub
 - Bei Laravel-Installation: Docroot auf `…/public` setzen (Laravel Toolkit in Plesk ist installiert) und danach den Passwortschutz für Staging neu setzen.
 - Container-Besonderheiten: firewalld funktioniert nicht zuverlässig (deaktiviert), Fail2Ban mit iptables funktioniert, kein Docker auf dem Server. `initscripts` und `network-scripts` sind per `dnf versionlock` gesperrt und dürfen nicht entfernt werden.
 - Nie direkt auf dem Server entwickeln. Ablauf: lokal → Git → Staging → Produktion.
+- Deployment Staging: GitHub Actions `deploy-staging.yml` nach grünem „Tests“-Lauf auf `main` (oder manuell). Build auf dem Runner (`composer --no-dev`, `npm run build`), Upload per rsync nach `releases/<zeit>-<sha>`, Aktivierung mit `deploy/deploy.sh` (shared `.env`/`storage` verlinken, `migrate --force`, `optimize`, Symlink `current` umstellen, `queue:restart`, 3 Releases behalten). Docroot `…/staging.fanclubs-ticketing.de/current/public`. PHP auf der Konsole: `/opt/plesk/php/8.4/bin/php`. Cron (Plesk) minütlich `schedule:run`; der Scheduler startet auf Staging/Produktion auch den Queue-Worker (`queue:work --stop-when-empty`). Vorlage für die Server-`.env`: `.env.staging.example`. Mail auf Staging vorerst `log`.
 
 ## Mandanten und URLs
 

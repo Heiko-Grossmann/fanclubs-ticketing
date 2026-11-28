@@ -13,6 +13,13 @@ use Illuminate\Support\Facades\Schedule;
 | - queue:prune-failed: failed jobs (may contain mail data) after 30 days.
 | - Laravel log files: daily channel, LOG_DAILY_DAYS=14 (.env).
 */
+/*
+| Queue worker without a process manager (Plesk): started every minute, works
+| until the queue is empty or ~50 s passed. Locally run `sail artisan queue:work`.
+*/
+Schedule::command('queue:work', ['--stop-when-empty', '--max-time' => 50, '--tries' => 3])
+    ->everyMinute()->withoutOverlapping(5)->runInBackground()->environments(['staging', 'production']);
+
 Schedule::command('model:prune')->dailyAt('03:15');
 Schedule::command('app:apply-retention')->dailyAt('03:30');
 Schedule::command('queue:prune-failed', ['--hours' => 720])->dailyAt('03:45');
