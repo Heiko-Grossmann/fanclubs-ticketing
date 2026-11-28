@@ -14,7 +14,16 @@
             <a href="{{ route('fanclub.login') }}" class="btn btn-primary mt-6">Anmelden oder registrieren</a>
         </section>
     @else
-        @if ($membership === null)
+        @if ($membership === null && auth()->user()->is_platform_admin)
+            <div class="card max-w-xl">
+                <h2 class="text-3xl">Du bist als Plattform-Admin angemeldet</h2>
+                <p class="mt-2 text-sm text-zinc-600">
+                    Dieses Konto hat keinen Zugang zu {{ $fanclub->name }}. Zum Testen als Mitglied oder Fanclub-Admin
+                    meldest du dich ab und mit einem Konto dieses Fanclubs wieder an.
+                </p>
+                <a href="{{ route('platform.fanclubs.show', ['fanclub' => $fanclub->slug]) }}" class="btn btn-dark mt-4">Fanclub in der Plattform-Verwaltung</a>
+            </div>
+        @elseif ($membership === null)
             <div class="card max-w-xl">
                 <h2 class="text-3xl">Noch kein Zugang zu {{ $fanclub->name }}</h2>
                 <p class="mt-2 text-sm text-zinc-600">Du bist angemeldet, aber noch nicht Mitglied in diesem Fanclub. Möchtest du Zugang anfragen?</p>

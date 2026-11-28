@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\TwoFactorController;
 use App\Models\Fanclub;
 use App\Models\Membership;
 use App\Models\User;
@@ -68,4 +69,21 @@ it('resets 2FA via console command', function () {
     $this->artisan('app:reset-two-factor', ['email' => $admin->email])->assertSuccessful();
 
     expect($admin->fresh()->hasTwoFactorEnabled())->toBeFalse();
+});
+
+it('names the authenticator entry with the environment outside production', function () {
+    expect(TwoFactorController::issuer())->toBe(config('app.name').' (testing)');
+
+    app()->detectEnvironment(fn () => 'production');
+    expect(TwoFactorController::issuer())->toBe(config('app.name'));
+});
+
+it('shows platform admins without membership a hint instead of the access request', function () {
+    $platformAdmin = User::factory()->platformAdmin()->create();
+
+    $this->actingAs($platformAdmin)->get("/{$this->fanclub->slug}")
+        ->assertOk()->assertSee('Du bist als Plattform-Admin angemeldet')->assertDontSee('Zugang anfragen');
+
+    $this->actingAs($platformAdmin)->post("/{$this->fanclub->slug}/mitgliedschaft")->assertRedirect("/{$this->fanclub->slug}");
+    expect(Membership::acrossFanclubs()->where('user_id', $platformAdmin->id)->exists())->toBeFalse();
 });

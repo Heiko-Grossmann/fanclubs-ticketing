@@ -40,13 +40,24 @@ class TwoFactorController extends Controller
             $request->session()->put(self::SETUP_SECRET_KEY, $secret);
         }
 
-        $otpauthUrl = $this->google2fa->getQRCodeUrl(config('app.name'), $user->email, $secret);
+        $otpauthUrl = $this->google2fa->getQRCodeUrl(self::issuer(), $user->email, $secret);
         $qrSvg = (new Writer(new ImageRenderer(new RendererStyle(200, 1), new SvgImageBackEnd)))->writeString($otpauthUrl);
 
         return view('auth.two-factor-setup', [
             'qrSvg' => $qrSvg,
             'secret' => trim(chunk_split($secret, 4, ' ')),
         ]);
+    }
+
+    /**
+     * Name shown in the authenticator app. Outside production the environment is added,
+     * so staging and production entries can be told apart ("Fanclubs-Ticketing (staging)").
+     */
+    public static function issuer(): string
+    {
+        $name = (string) config('app.name');
+
+        return app()->isProduction() ? $name : $name.' ('.app()->environment().')';
     }
 
     public function confirm(Request $request): RedirectResponse
