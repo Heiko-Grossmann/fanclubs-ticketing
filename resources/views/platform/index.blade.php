@@ -10,12 +10,18 @@
             <div class="card">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <b class="text-lg">{{ $club->name }}</b>
+                        @if ($club->status === FanclubStatus::Requested)
+                            <b class="text-lg">{{ $club->name }}</b>
+                        @else
+                            <a href="{{ route('platform.fanclubs.show', ['fanclub' => $club]) }}" class="text-lg font-bold underline-offset-2 hover:underline">{{ $club->name }}</a>
+                        @endif
                         <span class="chip {{ $club->status === FanclubStatus::Requested ? 'bg-amber-50 text-amber-900' : ($club->status === FanclubStatus::Suspended ? 'bg-red-50 text-red-800' : 'bg-green-50 text-green-800') }}">
                             {{ $club->status->label() }}
                         </span>
                         <div class="text-sm text-zinc-600">
                             <span class="font-mono">/{{ $club->slug }}</span> · {{ $club->memberships_count }} Mitgliedschaften
+                            @if ($club->plan) · Tarif {{ $club->plan }} @endif
+                            @if ($club->contract_ends_at) · Vertrag bis {{ $club->contract_ends_at->isoFormat('DD.MM.YYYY') }} @endif
                         </div>
                         @if ($club->status === FanclubStatus::Requested)
                             <div class="mt-2 text-sm">

@@ -30,7 +30,7 @@ class Fanclub extends Model
     public const RESERVED_SLUGS = [
         'plattform', 'admin', 'api', 'anmelden', 'abmelden', 'registrieren', 'fanclub-anfragen',
         'zwei-faktor', 'impressum', 'datenschutz', 'agb', 'hilfe', 'kontakt', 'login', 'logout',
-        'up', 'build', 'storage', 'fonts', 'livewire', 'vendor', 'robots', 'favicon',
+        'up', 'build', 'storage', 'fonts', 'livewire', 'vendor', 'robots', 'favicon', 'neu',
     ];
 
     public const DEFAULT_PRIMARY_COLOR = '#9e0b26';
@@ -197,13 +197,21 @@ class Fanclub extends Model
     /**
      * @return array<int, mixed>
      */
-    public static function slugRules(): array
+    public static function slugRules(?self $ignore = null): array
     {
         return [
             'required', 'string', 'min:3', 'max:40',
             'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
             Rule::notIn(self::RESERVED_SLUGS),
-            Rule::unique('fanclubs', 'slug'),
+            Rule::unique('fanclubs', 'slug')->ignore($ignore),
+            // Old addresses stay reserved for their fanclub (redirects keep working).
+            Rule::unique('fanclub_slug_redirects', 'slug')
+                ->where(fn ($q) => $ignore ? $q->where('fanclub_id', '!=', $ignore->id) : $q),
         ];
+    }
+
+    public function slugRedirects(): HasMany
+    {
+        return $this->hasMany(FanclubSlugRedirect::class);
     }
 }

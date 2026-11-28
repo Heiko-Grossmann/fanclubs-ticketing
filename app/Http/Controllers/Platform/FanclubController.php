@@ -7,11 +7,16 @@ use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
 use App\Http\Controllers\Controller;
 use App\Mail\FanclubActivatedMail;
+use App\Models\AuditLog;
 use App\Models\Fanclub;
+use App\Models\FanclubSlugRedirect;
 use App\Models\Membership;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\FanclubUsage;
+use App\Tenancy\CurrentFanclub;
 use App\Tenancy\FanclubScope;
+use DateTimeInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +75,86 @@ class FanclubController extends Controller
         $this->sendActivatedMail($fanclub, $data['admin_email']);
 
         return redirect()->route('platform.index')->with('status', "Fanclub „{$fanclub->name}“ angelegt.");
+    }
+
+    public function show(Fanclub $fanclub, CurrentFanclub $context): View
+    {
+        abort_if($fanclub->status === FanclubStatus::Requested, 404);
+
+        $admins = $context->runAs($fanclub, fn () => Membership::query()
+            ->where('role', MembershipRole::Admin)
+            ->where('status', MembershipStatus::Active)
+            ->with('user')
+            ->get()
+            ->sortBy(fn (Membership $m) => mb_strtolower((string) $m->user?->full_name))
+            ->values());
+
+        $log = AuditLog::query()->forFanclub($fanclub)
+            ->where(fn ($q) => $q->where('action', 'like', 'fanclub.%')
+                ->orWhere('action', 'like', 'fanclub_admin.%')
+                ->orWhere('action', 'like', 'two_factor.%'))
+            ->with('user')->latest('id')->limit(30)->get();
+
+        return view('platform.show', [
+            'club' => $fanclub->load('slugRedirects'),
+            'admins' => $admins,
+            'usage' => FanclubUsage::for($fanclub),
+            'log' => $log,
+        ]);
+    }
+
+    public function edit(Fanclub $fanclub): View
+    {
+        abort_if($fanclub->status === FanclubStatus::Requested, 404);
+
+        return view('platform.edit', ['club' => $fanclub, 'plans' => config('platform.plans')]);
+    }
+
+    public function update(Request $request, Fanclub $fanclub): RedirectResponse
+    {
+        abort_if($fanclub->status === FanclubStatus::Requested, 404);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'slug' => Fanclub::slugRules($fanclub),
+            'plan' => ['nullable', 'string', 'max:50'],
+            'contract_ends_at' => ['nullable', 'date_format:Y-m-d'],
+        ], [], ['name' => 'Name', 'slug' => 'Adresse (Slug)', 'plan' => 'Tarif', 'contract_ends_at' => 'Vertragsende']);
+
+        $data['plan'] = ($data['plan'] ?? '') !== '' ? trim($data['plan']) : null;
+        $oldSlug = $fanclub->slug;
+
+        DB::transaction(function () use ($fanclub, $data, $oldSlug): void {
+            $fanclub->fill($data);
+            $changes = collect($fanclub->getDirty())
+                ->map(fn ($to, $key) => ['from' => $this->plain($fanclub->getOriginal($key)), 'to' => $this->plain($fanclub->{$key})])
+                ->all();
+
+            if ($changes === []) {
+                return;
+            }
+
+            $fanclub->save();
+
+            if ($fanclub->slug !== $oldSlug) {
+                FanclubSlugRedirect::query()->firstOrCreate(['slug' => $oldSlug], ['fanclub_id' => $fanclub->id]);
+                FanclubSlugRedirect::query()->where('fanclub_id', $fanclub->id)->where('slug', $fanclub->slug)->delete();
+            }
+
+            Audit::log('fanclub.updated', $fanclub, $changes, $fanclub);
+        });
+
+        $message = "„{$fanclub->name}“ gespeichert.";
+        if ($fanclub->slug !== $oldSlug) {
+            $message .= " Neue Adresse /{$fanclub->slug}; Links auf /{$oldSlug} werden weitergeleitet.";
+        }
+
+        return redirect()->route('platform.fanclubs.show', ['fanclub' => $fanclub])->with('status', $message);
+    }
+
+    private function plain(mixed $value): mixed
+    {
+        return $value instanceof DateTimeInterface ? $value->format('Y-m-d') : $value;
     }
 
     public function approve(Fanclub $fanclub): RedirectResponse

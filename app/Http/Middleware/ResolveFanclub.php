@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Fanclub;
+use App\Models\FanclubSlugRedirect;
 use App\Tenancy\CurrentFanclub;
 use Closure;
 use Illuminate\Http\Request;
@@ -29,6 +30,13 @@ class ResolveFanclub
             ? $value
             : Fanclub::where('slug', (string) $value)->first();
 
+        if ($fanclub === null && $request->isMethodSafe()) {
+            $redirect = $this->redirectFromOldSlug($request, (string) $value);
+            if ($redirect !== null) {
+                return $redirect;
+            }
+        }
+
         abort_if($fanclub === null || ! $fanclub->isActive(), 404);
 
         $this->current->set($fanclub);
@@ -37,5 +45,22 @@ class ResolveFanclub
         View::share('fanclub', $fanclub);
 
         return $next($request);
+    }
+
+    /**
+     * Old address of a renamed fanclub: permanent redirect to the same page under the new slug.
+     */
+    private function redirectFromOldSlug(Request $request, string $slug): ?Response
+    {
+        $fanclub = FanclubSlugRedirect::query()->where('slug', $slug)->first()?->fanclub;
+
+        if ($fanclub === null || ! $fanclub->isActive()) {
+            return null;
+        }
+
+        $path = preg_replace('#^'.preg_quote($slug, '#').'(?=/|$)#', $fanclub->slug, ltrim($request->path(), '/'));
+        $query = $request->getQueryString();
+
+        return redirect()->to('/'.$path.($query ? "?{$query}" : ''), 301);
     }
 }
