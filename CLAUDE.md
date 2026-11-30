@@ -20,7 +20,7 @@ Mandantenfähige Web-Plattform, über die Fußball-Fanclubs (zuerst ein FC-Bayer
 | --- | --- |
 | Framework | Laravel 13, PHP 8.4 |
 | Frontend | Blade + Livewire 4 (Alpine.js ist enthalten), Tailwind CSS 4, Vite, mobile-first |
-| Datenbank | MariaDB 10.5 auf dem Server und lokal (Sail-Image `mariadb:10.5`); 10.5 ist EOL, Server-Update vor Produktivstart einplanen |
+| Datenbank | MariaDB 11.8 LTS (bis Juni 2028) auf dem Server (seit 30.11.2026, Upgrade über Plesk) und lokal/CI (Image `mariadb:11.8`); Snapshot-Isolation ist aktiv; Befehle `mariadb`/`mariadb-dump` statt `mysql*` verwenden |
 | Lokale Entwicklung | Windows 11 Pro + WSL2 + Docker, Laravel Sail |
 | Repository | Privates GitHub-Repository, Deployment per Git |
 | Tests | Pest (oder PHPUnit), Feature-Tests für alle Buchungsregeln und die Mandantentrennung |

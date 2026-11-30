@@ -32,7 +32,7 @@ Systembenutzer bleibt `fct` (gleiches Plesk-Abonnement). Folge: Staging und Prod
 
 - [x] Datensicherung geklärt: Der Provider sichert den Server täglich, dazu läuft in Plesk eine tägliche inkrementelle Sicherung. Diese liegt allerdings auf demselben Server.
 - [ ] Später: Plesk-Sicherung zusätzlich per SFTP auf einen externen Speicher legen, damit eine Kopie außerhalb des Servers existiert. Vor dem Livegang erledigen oder bewusst zurückstellen.
-- [ ] MariaDB 10.5 → unterstützte Version (10.11 oder 11.4, je nachdem was Plesk Obsidian 18.0.82 auf AlmaLinux 9 unterstützt). Vorher Vollsicherung aller Datenbanken. Betrifft alle Projekte auf dem vServer → Zeitfenster und Test der anderen Projekte einplanen. Danach Sail-Image lokal und in `tests.yml` auf dieselbe Version heben.
+- [x] MariaDB 10.5 → 11.8.10 am 30.11.2026 über das Plesk-Upgrade-Tool (vorher Provider-Snapshot, vollständige Plesk-Sicherung, Dumps beider Datenbanken; `bind-address` in `/etc/my.cnf` vorher von `::ffff:127.0.0.1` auf `127.0.0.1` gestellt, Plesk KB 23816515440407). Sail und `tests.yml` nutzen `mariadb:11.8`, `deploy.sh` nutzt `mariadb-dump`.
 - [ ] Brevo-Kontingent prüfen: Login-Codes und Zahlungsaufforderungen eines Fanclubs zum Buchungsstart müssen in das Tageslimit passen (Free-Tarif: Tageslimit in Brevo nachsehen).
 
 ### 1. Repository (lokal, ohne Server)
