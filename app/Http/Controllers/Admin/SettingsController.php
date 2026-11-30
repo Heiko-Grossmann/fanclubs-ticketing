@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Fanclub;
 use App\Support\Audit;
+use App\Support\ColorSchemes;
 use App\Support\Iban;
 use App\Support\Money;
 use App\Support\TripSchedule;
@@ -16,7 +17,7 @@ use Illuminate\View\View;
 
 /**
  * Fanclub settings maintained by its admins: defaults for new trips
- * (ticket categories and booking dates relative to the match day).
+ * (ticket categories and booking dates relative to the match day), bank, legal data and color scheme.
  */
 class SettingsController extends Controller
 {
@@ -44,6 +45,7 @@ class SettingsController extends Controller
             'anonymizeMonths' => $fanclub->anonymizeAfterMonths(),
             'surcharge' => Money::toInput($fanclub->nonMemberSurchargeCents()),
             'legal' => $fanclub->legalContact() ?? ['name' => '', 'address' => '', 'email' => '', 'privacy_contact' => ''],
+            'colorScheme' => $fanclub->colorSchemeKey(),
         ]);
     }
 
@@ -93,6 +95,7 @@ class SettingsController extends Controller
             'legal_address' => ['nullable', 'required_with:legal_name', 'string', 'max:300'],
             'legal_email' => ['nullable', 'required_with:legal_name', 'email', 'max:255'],
             'legal_privacy_contact' => ['nullable', 'string', 'max:300'],
+            'color_scheme' => ['nullable', Rule::in(array_keys(ColorSchemes::all()))],
         ], [
             'categories.*.name.distinct' => 'Jede Kategorie braucht einen eigenen Namen.',
         ], [
@@ -106,6 +109,7 @@ class SettingsController extends Controller
             'legal_address' => 'Anschrift',
             'legal_email' => 'E-Mail-Adresse',
             'legal_privacy_contact' => 'Datenschutz-Kontakt',
+            'color_scheme' => 'Farbschema',
             'categories' => 'Kategorien',
             'categories.*.name' => 'Kategoriename',
             'categories.*.quantity' => 'Anzahl',
@@ -163,12 +167,21 @@ class SettingsController extends Controller
             'legal' => $legal,
         ];
 
-        $fanclub->update(['settings' => [...($fanclub->settings ?? []), ...$after]]);
+        $oldScheme = $fanclub->colorSchemeKey();
+        $scheme = $data['color_scheme'] ?? $oldScheme;
+
+        $fanclub->update([
+            'settings' => [...($fanclub->settings ?? []), ...$after],
+            'branding' => [...($fanclub->branding ?? []), 'color_scheme' => $scheme],
+        ]);
 
         $changes = collect($after)
             ->filter(fn ($value, $key) => $before[$key] !== $value)
             ->map(fn ($value, $key) => ['from' => $before[$key], 'to' => $value])
             ->all();
+        if ($scheme !== $oldScheme) {
+            $changes['color_scheme'] = ['from' => $oldScheme, 'to' => $scheme];
+        }
         if ($changes !== []) {
             Audit::log('settings.updated', $fanclub, $changes);
         }

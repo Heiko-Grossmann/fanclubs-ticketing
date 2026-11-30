@@ -86,7 +86,7 @@
                 <div class="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
                     <div>
                         <div class="text-sm text-zinc-600">{{ $opensForAdvance ? 'Vorabbuchung öffnet in' : ($opensAt === null ? 'Weitere Tickets ab Buchungsstart in' : 'Buchung öffnet in') }}</div>
-                        <x-countdown :to="$nextAt" class="font-display text-4xl font-bold whitespace-nowrap text-accent" />
+                        <x-countdown :to="$nextAt" class="font-display text-4xl font-bold whitespace-nowrap text-accent-ink" />
                     </div>
                     <div>
                         <b>{{ $nextAt->isoFormat('dddd, DD.MM.YYYY, HH:mm') }} Uhr</b>

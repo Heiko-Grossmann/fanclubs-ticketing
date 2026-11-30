@@ -8,7 +8,7 @@
         </a>
         <a href="{{ route('fanclub.admin.members.index') }}#offen" class="card block hover:border-zinc-400">
             <div class="text-sm text-zinc-600">Offene Registrierungen</div>
-            <div class="mt-1 font-display text-5xl font-bold {{ $pendingCount > 0 ? 'text-accent' : '' }}">{{ $pendingCount }}</div>
+            <div class="mt-1 font-display text-5xl font-bold {{ $pendingCount > 0 ? 'text-accent-ink' : '' }}">{{ $pendingCount }}</div>
         </a>
         <a href="{{ route('fanclub.admin.members.index') }}" class="card block hover:border-zinc-400">
             <div class="text-sm text-zinc-600">Aktive Mitglieder</div>

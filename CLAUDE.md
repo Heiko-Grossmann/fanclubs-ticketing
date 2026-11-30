@@ -147,9 +147,11 @@ Tarif je Fanclub, Vertragsende, Status aktiv/gesperrt und Nutzungszähler von An
 5. Admin-Übersicht, Mitgliederprüfung, Zahlungsaufforderung mit GiroCode, Exporte
 6. Rechtstexte (Impressum, Datenschutz), Löschjobs, Deployment auf Staging
 
-## Offene Punkte (nach Bedarf einplanen)
+## Farbschemata je Fanclub (umgesetzt)
 
-- **Farbschemata je Fanclub:** Auswahl aus vordefinierten Farbkombinationen, angelehnt an Vereinsfarben der Bundesliga (z. B. Rot-Weiß, Schwarz-Gelb, Blau-Weiß, Grün-Weiß). Schemata nur nach Farben benennen, nie nach Vereinen; keine Logos, Namen oder Kürzel. Auswahl durch Plattform-Admin (ggf. auch Fanclub-Admin), Kontrast (WCAG AA) je Schema prüfen. Grundlage existiert: `fanclubs.branding` (`primary_color`, `accent_color`) → CSS-Variablen `--brand-primary`/`--brand-accent`. Standard ist bereits Rot-Weiß (`Fanclub::DEFAULT_PRIMARY_COLOR` `#9e0b26`, `DEFAULT_ACCENT_COLOR` `#dc052d`).
+- 10 vordefinierte Schemata in `config/branding.php` (angelehnt an Vereinsfarben der Bundesliga 2026/27, nur nach Farben benannt, nie nach Vereinen), Standard Rot-Weiß. Fanclub speichert nur den Schlüssel in `fanclubs.branding.color_scheme` (keine freien Farben), Zugriff über `App\Support\ColorSchemes`.
+- Je Schema `primary` (Kopf, weiße Schrift), `accent` mit `on_accent` (Schrift darauf) und `accent_ink` (Akzent als Text/Outline auf Weiß). CSS: `bg-brand`, `bg-accent text-on-accent`, `text-accent-ink`; nie `text-accent` auf Weiß. WCAG AA für jedes Schema per Test (`tests/Feature/ColorSchemeTest.php`).
+- Auswahl durch Plattform-Admin (Fanclub bearbeiten) und Fanclub-Admin (Einstellungen → Darstellung), protokolliert.
 
 ## Nicht tun
 

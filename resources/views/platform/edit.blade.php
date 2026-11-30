@@ -40,6 +40,8 @@
                 </label>
             </div>
 
+            <x-color-scheme-picker :selected="$club->colorSchemeKey()" />
+
             <div class="flex flex-wrap gap-3">
                 <button type="submit" class="btn btn-primary">Speichern</button>
                 <a href="{{ route('platform.fanclubs.show', ['fanclub' => $club]) }}" class="btn">Abbrechen</a>

@@ -128,6 +128,12 @@
             </label>
         </section>
 
+        <section class="card">
+            <h2 class="text-2xl">Darstellung</h2>
+            <p class="mt-1 mb-4 text-sm text-zinc-600">Farben eurer Fanclub-Seiten. Alle Schemata sind auf gute Lesbarkeit geprüft.</p>
+            <x-color-scheme-picker :selected="$colorScheme" />
+        </section>
+
         <div>
             <button type="submit" class="btn btn-primary">Speichern</button>
         </div>

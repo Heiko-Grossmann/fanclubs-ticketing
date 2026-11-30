@@ -10,13 +10,17 @@
 }
 
 /*
-| Branding per fanclub: the layout sets --brand-primary / --brand-accent from
-| Fanclub::primaryColor() / accentColor(). Use bg-brand, text-accent etc.
-| Default scheme: red/white (dark red brand, red accent, neutral chalk).
+| Branding per fanclub: the layout sets the --brand-* variables from the chosen
+| color scheme (config/branding.php, App\Support\ColorSchemes).
+| bg-brand (white text), bg-accent with text-on-accent, text-accent-ink /
+| outline-accent-ink for accent on white. Never use text-accent on white:
+| light accents (yellow) would fail the contrast check.
 */
 @theme inline {
     --color-brand: var(--brand-primary, #9e0b26);
     --color-accent: var(--brand-accent, #dc052d);
+    --color-on-accent: var(--brand-on-accent, #ffffff);
+    --color-accent-ink: var(--brand-accent-ink, #dc052d);
     --color-chalk: #f4f1f1;
 }
 
@@ -42,15 +46,15 @@
     }
 
     .input {
-        @apply min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 focus:outline-2 focus:outline-offset-1 focus:outline-accent;
+        @apply min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 focus:outline-2 focus:outline-offset-1 focus:outline-accent-ink;
     }
 
     .btn {
-        @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold whitespace-nowrap text-zinc-900 hover:border-zinc-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50;
+        @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold whitespace-nowrap text-zinc-900 hover:border-zinc-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-ink disabled:cursor-not-allowed disabled:opacity-50;
     }
 
     .btn-primary {
-        @apply border-accent bg-accent text-white hover:border-accent hover:brightness-95;
+        @apply border-accent bg-accent text-on-accent hover:border-accent hover:brightness-95;
     }
 
     .btn-dark {

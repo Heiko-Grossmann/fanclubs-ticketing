@@ -32,7 +32,7 @@
         </div>
         <div class="card">
             <div class="text-sm text-zinc-600">Vertragsende</div>
-            <div @class(['mt-1 font-display text-3xl font-bold', 'text-accent' => $club->contract_ends_at?->lt(today()->addDays(30))])>
+            <div @class(['mt-1 font-display text-3xl font-bold', 'text-accent-ink' => $club->contract_ends_at?->lt(today()->addDays(30))])>
                 {{ $club->contract_ends_at?->isoFormat('DD.MM.YYYY') ?? 'offen' }}
             </div>
         </div>

@@ -27,7 +27,7 @@
             'border-accent bg-accent/10' => $state === 'current',
             'border-zinc-300' => $state === 'next',
         ]) @if ($state === 'current') aria-current="step" @endif>
-            <b class="block">{{ $title }}@if ($state === 'current')<span class="text-accent"> · jetzt</span>@endif</b>
+            <b class="block">{{ $title }}@if ($state === 'current')<span class="text-accent-ink"> · jetzt</span>@endif</b>
             <span class="text-zinc-600">{{ $when }}</span><br>
             <span class="text-zinc-600">{{ $hint }}</span>
         </li>

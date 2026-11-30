@@ -15,10 +15,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     <style>
-        :root {
-            --brand-primary: {{ $fanclub?->primaryColor() ?? \App\Models\Fanclub::DEFAULT_PRIMARY_COLOR }};
-            --brand-accent: {{ $fanclub?->accentColor() ?? \App\Models\Fanclub::DEFAULT_ACCENT_COLOR }};
-        }
+        :root { {{ \App\Support\ColorSchemes::cssVariables($fanclub?->colorSchemeKey()) }} }
     </style>
 </head>
 <body class="flex min-h-screen flex-col bg-white font-sans text-[15px] text-zinc-900 antialiased">

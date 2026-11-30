@@ -13,6 +13,7 @@ use App\Models\FanclubSlugRedirect;
 use App\Models\Membership;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\ColorSchemes;
 use App\Support\FanclubUsage;
 use App\Tenancy\CurrentFanclub;
 use App\Tenancy\FanclubScope;
@@ -119,16 +120,25 @@ class FanclubController extends Controller
             'slug' => Fanclub::slugRules($fanclub),
             'plan' => ['nullable', 'string', 'max:50'],
             'contract_ends_at' => ['nullable', 'date_format:Y-m-d'],
-        ], [], ['name' => 'Name', 'slug' => 'Adresse (Slug)', 'plan' => 'Tarif', 'contract_ends_at' => 'Vertragsende']);
+            'color_scheme' => ['nullable', Rule::in(array_keys(ColorSchemes::all()))],
+        ], [], ['name' => 'Name', 'slug' => 'Adresse (Slug)', 'plan' => 'Tarif', 'contract_ends_at' => 'Vertragsende', 'color_scheme' => 'Farbschema']);
 
         $data['plan'] = ($data['plan'] ?? '') !== '' ? trim($data['plan']) : null;
+        $scheme = $data['color_scheme'] ?? null;
+        unset($data['color_scheme']);
         $oldSlug = $fanclub->slug;
 
-        DB::transaction(function () use ($fanclub, $data, $oldSlug): void {
+        DB::transaction(function () use ($fanclub, $data, $scheme, $oldSlug): void {
+            $oldScheme = $fanclub->colorSchemeKey();
             $fanclub->fill($data);
             $changes = collect($fanclub->getDirty())
                 ->map(fn ($to, $key) => ['from' => $this->plain($fanclub->getOriginal($key)), 'to' => $this->plain($fanclub->{$key})])
                 ->all();
+
+            if ($scheme !== null && $scheme !== $oldScheme) {
+                $fanclub->branding = [...($fanclub->branding ?? []), 'color_scheme' => $scheme];
+                $changes['color_scheme'] = ['from' => $oldScheme, 'to' => $scheme];
+            }
 
             if ($changes === []) {
                 return;

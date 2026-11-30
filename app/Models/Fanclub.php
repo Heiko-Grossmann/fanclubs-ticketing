@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\FanclubStatus;
+use App\Support\ColorSchemes;
 use App\Support\Iban;
 use App\Support\TripSchedule;
 use Carbon\CarbonImmutable;
@@ -32,10 +33,6 @@ class Fanclub extends Model
         'zwei-faktor', 'impressum', 'datenschutz', 'agb', 'hilfe', 'kontakt', 'login', 'logout',
         'up', 'build', 'storage', 'fonts', 'livewire', 'vendor', 'robots', 'favicon', 'neu',
     ];
-
-    public const DEFAULT_PRIMARY_COLOR = '#9e0b26';
-
-    public const DEFAULT_ACCENT_COLOR = '#dc052d';
 
     /** Payment must arrive before the tickets are assigned on the club's website. */
     public const DEFAULT_PAYMENT_DAYS_BEFORE_MATCH = 3;
@@ -216,24 +213,20 @@ class Fanclub extends Model
         return $this->status === FanclubStatus::Active;
     }
 
-    public function primaryColor(): string
+    /** Key of the chosen color scheme (config/branding.php); unknown keys fall back to the default. */
+    public function colorSchemeKey(): string
     {
-        return $this->brandingColor('primary_color', self::DEFAULT_PRIMARY_COLOR);
-    }
+        $key = $this->branding['color_scheme'] ?? null;
 
-    public function accentColor(): string
-    {
-        return $this->brandingColor('accent_color', self::DEFAULT_ACCENT_COLOR);
+        return is_string($key) && ColorSchemes::exists($key) ? $key : ColorSchemes::defaultKey();
     }
 
     /**
-     * Only plain hex colors are rendered into CSS (no injection via branding JSON).
+     * @return array{label: string, primary: string, accent: string, on_accent: string, accent_ink: string}
      */
-    private function brandingColor(string $key, string $default): string
+    public function colorScheme(): array
     {
-        $value = $this->branding[$key] ?? null;
-
-        return is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/', $value) === 1 ? $value : $default;
+        return ColorSchemes::get($this->colorSchemeKey());
     }
 
     /**
