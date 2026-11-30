@@ -15,7 +15,7 @@ jobs:
     services:
       mariadb:
         # Same major version as the staging/production server
-        image: mariadb:10.5
+        image: mariadb:11.8
         env:
           MARIADB_ROOT_PASSWORD: password
           MARIADB_DATABASE: testing

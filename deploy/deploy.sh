@@ -48,7 +48,9 @@ chmod 600 "$DB_CNF"
 printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword="%s"\n' \
     "$(env_value DB_HOST)" "$(env_value DB_PORT)" "$(env_value DB_USERNAME)" "$(env_value DB_PASSWORD)" > "$DB_CNF"
 mkdir -p "$BACKUP_DIR" && chmod 700 "$BACKUP_DIR"
-mysqldump --defaults-extra-file="$DB_CNF" --single-transaction --quick --no-tablespaces \
+# mariadb-dump: MariaDB 11+ no longer ships the mysqldump name
+DUMP_BIN=$(command -v mariadb-dump || command -v mysqldump)
+"$DUMP_BIN" --defaults-extra-file="$DB_CNF" --single-transaction --quick --no-tablespaces \
     "$(env_value DB_DATABASE)" | gzip > "$DUMP"
 chmod 600 "$DUMP"
 rm -f "$DB_CNF"

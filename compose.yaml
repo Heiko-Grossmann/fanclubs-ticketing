@@ -25,7 +25,8 @@ services:
         depends_on:
             - mariadb
     mariadb:
-        image: 'mariadb:10.5'
+        # Same major version as the staging/production server
+        image: 'mariadb:11.8'
         ports:
             - '${FORWARD_DB_PORT:-3306}:3306'
         environment:
@@ -35,6 +36,8 @@ services:
             MYSQL_USER: '${DB_USERNAME}'
             MYSQL_PASSWORD: '${DB_PASSWORD}'
             MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+            # Upgrades the system tables of an existing volume after a major version change
+            MARIADB_AUTO_UPGRADE: '1'
         volumes:
             - 'sail-mariadb:/var/lib/mysql'
             - './vendor/laravel/sail/database/mariadb/create-testing-database.sh:/docker-entrypoint-initdb.d/10-create-testing-database.sh'
