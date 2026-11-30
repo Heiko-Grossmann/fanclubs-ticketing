@@ -8,6 +8,7 @@
 #   releases/<release-name>/   uploaded build (vendor and public/build included)
 #   shared/.env                server configuration (never in Git)
 #   shared/storage/            logs, sessions, cache, uploads
+#   shared/backups/            database dumps taken before each migration
 #   current -> releases/...    Plesk docroot: current/public
 #
 # Rollback: ln -sfn releases/<older> current.tmp && mv -Tf current.tmp current
@@ -17,6 +18,7 @@ RELEASE_NAME="${1:?release name missing}"
 DEPLOY_PATH="${DEPLOY_PATH:-$(cd "$(dirname "$0")/../../.." && pwd)}"
 PHP="${PHP_BIN:-/opt/plesk/php/8.4/bin/php}"
 KEEP_RELEASES="${KEEP_RELEASES:-3}"
+KEEP_DUMPS="${KEEP_DUMPS:-5}"
 
 RELEASE="$DEPLOY_PATH/releases/$RELEASE_NAME"
 SHARED="$DEPLOY_PATH/shared"
@@ -32,6 +34,26 @@ ln -s "$SHARED/storage" "$RELEASE/storage"
 ln -sfn "$SHARED/.env" "$RELEASE/.env"
 mkdir -p "$SHARED/storage/app/public" "$SHARED/storage/framework/cache/data" \
          "$SHARED/storage/framework/sessions" "$SHARED/storage/framework/views" "$SHARED/storage/logs"
+
+# Database dump before migrating (shared/backups, newest KEEP_DUMPS kept).
+# Credentials go through a temporary option file, never the command line.
+env_value() {
+    grep -E "^$1=" "$SHARED/.env" | tail -n 1 | cut -d= -f2- | sed -E "s/^\"(.*)\"\$/\\1/; s/^'(.*)'\$/\\1/"
+}
+BACKUP_DIR="$SHARED/backups"
+DUMP="$BACKUP_DIR/$(date +%Y%m%d-%H%M%S)-before-$RELEASE_NAME.sql.gz"
+DB_CNF=$(mktemp)
+trap 'rm -f "$DB_CNF"' EXIT
+chmod 600 "$DB_CNF"
+printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword="%s"\n' \
+    "$(env_value DB_HOST)" "$(env_value DB_PORT)" "$(env_value DB_USERNAME)" "$(env_value DB_PASSWORD)" > "$DB_CNF"
+mkdir -p "$BACKUP_DIR" && chmod 700 "$BACKUP_DIR"
+mysqldump --defaults-extra-file="$DB_CNF" --single-transaction --quick --no-tablespaces \
+    "$(env_value DB_DATABASE)" | gzip > "$DUMP"
+chmod 600 "$DUMP"
+rm -f "$DB_CNF"
+echo "Database dump: $DUMP"
+ls -1t "$BACKUP_DIR"/*.sql.gz | tail -n +$((KEEP_DUMPS + 1)) | xargs -r rm -f --
 
 cd "$RELEASE"
 "$PHP" artisan migrate --force --no-interaction

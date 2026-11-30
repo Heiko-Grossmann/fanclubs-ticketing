@@ -1,7 +1,6 @@
 name: Deploy staging
 
-# Runs after a green "Tests" run on main (or manually). Builds on the runner,
-# uploads a release via rsync and activates it with deploy/deploy.sh on the server.
+# Runs after a green "Tests" run on main (or manually). Build and upload: deploy.yml.
 #
 # Repository secrets (environments need a paid plan for private repositories):
 #   STAGING_SSH_KEY          private deploy key (public part in ~fct/.ssh/authorized_keys)
@@ -26,61 +25,11 @@ concurrency:
 jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
-    runs-on: ubuntu-24.04
-
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: mbstring, pdo_mysql, intl, bcmath, gd
-          coverage: none
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '24'
-          cache: npm
-
-      - name: Install PHP dependencies (production)
-        run: composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
-
-      - name: Build frontend
-        run: npm ci && npm run build
-
-      - name: Release name
-        id: release
-        run: echo "name=$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: SSH setup
-        run: |
-          install -m 700 -d ~/.ssh
-          echo "${{ secrets.STAGING_SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          echo "${{ secrets.STAGING_SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
-
-      - name: Upload release
-        env:
-          TARGET: ${{ secrets.STAGING_SSH_TARGET }}
-          DEPLOY_PATH: ${{ secrets.STAGING_PATH }}
-          RELEASE: ${{ steps.release.outputs.name }}
-        run: |
-          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key" \
-            --exclude='.git/' --exclude='.github/' --exclude='node_modules/' --exclude='tests/' \
-            --exclude='storage/' --exclude='.env' --exclude='.env.*' --exclude='public/hot' \
-            ./ "$TARGET:$DEPLOY_PATH/releases/$RELEASE/"
-
-      - name: Activate release
-        env:
-          TARGET: ${{ secrets.STAGING_SSH_TARGET }}
-          DEPLOY_PATH: ${{ secrets.STAGING_PATH }}
-          RELEASE: ${{ steps.release.outputs.name }}
-        run: |
-          ssh -i ~/.ssh/deploy_key "$TARGET" \
-            "DEPLOY_PATH='$DEPLOY_PATH' bash '$DEPLOY_PATH/releases/$RELEASE/deploy/deploy.sh' '$RELEASE'"
-
-      - name: Remove key
-        if: always()
-        run: rm -f ~/.ssh/deploy_key
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+    secrets:
+      ssh_key: ${{ secrets.STAGING_SSH_KEY }}
+      ssh_known_hosts: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+      ssh_target: ${{ secrets.STAGING_SSH_TARGET }}
+      deploy_path: ${{ secrets.STAGING_PATH }}

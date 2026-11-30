@@ -37,10 +37,10 @@ Systembenutzer bleibt `fct` (gleiches Plesk-Abonnement). Folge: Staging und Prod
 
 ### 1. Repository (lokal, ohne Server)
 
-- [ ] `.env.production.example` (aus `.env.staging.example`: `APP_ENV=production`, `APP_URL`, DB `fct_production`, `LOG_LEVEL=warning`, `MAIL_ALLOWED_DOMAINS=` leer).
-- [ ] `deploy-production.yml`: nur `workflow_dispatch`, prüft, dass der Commit auf `main` liegt und der „Tests“-Lauf dafür grün war; Secrets `PRODUCTION_SSH_KEY`, `PRODUCTION_SSH_KNOWN_HOSTS`, `PRODUCTION_SSH_TARGET`, `PRODUCTION_PATH`. Build-Schritte mit Staging gemeinsam nutzen (wiederverwendbarer Workflow), damit beide gleich bauen.
-- [ ] `deploy/deploy.sh` unverändert nutzbar (Pfad kommt aus `DEPLOY_PATH`). Vor `migrate --force` in Produktion einen DB-Dump nach `shared/backups/` schreiben (die letzten 5 behalten).
-- [ ] `docs/zugaenge-und-rollen.md` und `CLAUDE.md` ergänzen.
+- [x] `.env.production.example` (aus `.env.staging.example`: `APP_ENV=production`, `APP_URL`, DB `fct_production`, `LOG_LEVEL=warning`, `MAIL_ALLOWED_DOMAINS=` leer).
+- [x] `deploy-production.yml`: nur `workflow_dispatch` (optional mit Commit-SHA), prüft, dass der Commit auf `main` liegt und der „Tests“-Lauf dafür grün war; Secrets `PRODUCTION_SSH_KEY`, `PRODUCTION_SSH_KNOWN_HOSTS`, `PRODUCTION_SSH_TARGET`, `PRODUCTION_PATH`. Build und Upload für beide Umgebungen im wiederverwendbaren Workflow `deploy.yml`.
+- [x] `deploy/deploy.sh`: vor `migrate --force` DB-Dump nach `shared/backups/` (gzip, nur für `fct` lesbar, die letzten 5 behalten; Zugangsdaten über temporäre Optionsdatei). Schlägt der Dump fehl, bricht das Deploy vor der Migration ab. Gilt für Staging und Produktion.
+- [x] `CLAUDE.md` ergänzt; `docs/zugaenge-und-rollen.md` folgt mit der Einrichtung auf dem Server.
 
 ### 2. Server (jeder Schritt mit Bestätigung)
 

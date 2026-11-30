@@ -1,0 +1,86 @@
+name: Deploy (reusable)
+
+# Shared build and release steps for staging and production, called by
+# deploy-staging.yml and deploy-production.yml. Builds on the runner,
+# uploads a release via rsync and activates it with deploy/deploy.sh.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to deploy
+        required: true
+        type: string
+    secrets:
+      ssh_key:
+        required: true
+      ssh_known_hosts:
+        required: true
+      ssh_target:
+        required: true
+      deploy_path:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_mysql, intl, bcmath, gd
+          coverage: none
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install PHP dependencies (production)
+        run: composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
+
+      - name: Build frontend
+        run: npm ci && npm run build
+
+      - name: Release name
+        id: release
+        run: echo "name=$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: SSH setup
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.ssh_key }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "${{ secrets.ssh_known_hosts }}" > ~/.ssh/known_hosts
+
+      - name: Upload release
+        env:
+          TARGET: ${{ secrets.ssh_target }}
+          DEPLOY_PATH: ${{ secrets.deploy_path }}
+          RELEASE: ${{ steps.release.outputs.name }}
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key" \
+            --exclude='.git/' --exclude='.github/' --exclude='node_modules/' --exclude='tests/' \
+            --exclude='storage/' --exclude='.env' --exclude='.env.*' --exclude='public/hot' \
+            ./ "$TARGET:$DEPLOY_PATH/releases/$RELEASE/"
+
+      - name: Activate release
+        env:
+          TARGET: ${{ secrets.ssh_target }}
+          DEPLOY_PATH: ${{ secrets.deploy_path }}
+          RELEASE: ${{ steps.release.outputs.name }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$TARGET" \
+            "DEPLOY_PATH='$DEPLOY_PATH' bash '$DEPLOY_PATH/releases/$RELEASE/deploy/deploy.sh' '$RELEASE'"
+
+      - name: Remove key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
