@@ -8,7 +8,7 @@ Wie man sich in welcher Umgebung mit welcher Rolle anmeldet. Keine Passwörter o
 | --- | --- | --- | --- |
 | Basis-URL | http://localhost:8000 | https://staging.fanclubs-ticketing.de | https://fanclubs-ticketing.de (noch nicht live) |
 | Vorgeschalteter Schutz | – | HTTP-Passwort (Plesk), Benutzer `staging` | – |
-| Mails (inkl. Login-Codes) | Log: `storage/logs/laravel.log` | vorerst Log (siehe unten „Mailversand“) | echter Versand (vor Livegang einzurichten) |
+| Mails (inkl. Login-Codes) | Log: `storage/logs/laravel.log` | echter Versand über Brevo, nur an `@cuadrum.de`/`@gmx.de` | echter Versand über Brevo (vor Livegang einzurichten) |
 | Daten | Testdaten aus `migrate:fresh --seed` | Testdaten, von Hand angelegt | echte Daten |
 | Name in der Authenticator-App | „Fanclubs-Ticketing (local)“ | „Fanclubs-Ticketing (staging)“ | „Fanclubs-Ticketing“ |
 
@@ -64,5 +64,5 @@ Noch nicht eingerichtet. Erster Plattform-Admin per Konsole: `php artisan app:pl
 
 - **2FA-App verloren:** Fanclub-Admins setzt der Plattform-Admin in der Fanclub-Detailseite zurück. Plattform-Admins nur per Konsole: `php artisan app:reset-two-factor <email>`.
 - **Code „ungültig“ (2FA):** richtigen Eintrag in der Authenticator-App wählen; jeder Code gilt nur einmal, ggf. auf den nächsten warten.
-- **Login-Code auf Staging (solange Mails ins Log gehen):** liegt in `shared/storage/logs/laravel-<Datum>.log` im Staging-Verzeichnis.
+- **Keine Mail auf Staging:** Spam-Ordner prüfen; Empfänger muss auf `@cuadrum.de` oder `@gmx.de` enden. Versandprotokoll in Brevo unter „Transaktionale“ → „Logs“, Fehler in `shared/storage/logs/laravel-<Datum>.log` im Staging-Verzeichnis.
 - Konsole auf dem Server: als `fct` per SSH, PHP mit `/opt/plesk/php/8.4/bin/php`, im Verzeichnis `…/staging.fanclubs-ticketing.de/current`.

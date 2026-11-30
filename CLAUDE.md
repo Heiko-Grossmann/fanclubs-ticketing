@@ -25,7 +25,7 @@ Mandantenfähige Web-Plattform, über die Fußball-Fanclubs (zuerst ein FC-Bayer
 | Repository | Privates GitHub-Repository, Deployment per Git |
 | Tests | Pest (oder PHPUnit), Feature-Tests für alle Buchungsregeln und die Mandantentrennung |
 | Queue/Scheduler | Datenbank-Queue, Scheduler per Plesk-Cronjob (`schedule:run` minütlich) |
-| Mail | Noch offen: EU-Versanddienst oder Postfix auf dem Server. Bis dahin `MAIL_MAILER=log` |
+| Mail | Brevo (EU) per SMTP, Absender `noreply@fanclubs-ticketing.de` (Domain in Brevo authentifiziert); lokal `MAIL_MAILER=log` |
 
 Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub), damit später Themes je Fanclub/Sportart ohne Umbau möglich sind. Keine Vereinslogos/-namen als Marke im Produkt verwenden.
 
@@ -73,7 +73,7 @@ Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub
 - Container-Besonderheiten: firewalld funktioniert nicht zuverlässig (deaktiviert), Fail2Ban mit iptables funktioniert, kein Docker auf dem Server. `initscripts` und `network-scripts` sind per `dnf versionlock` gesperrt und dürfen nicht entfernt werden.
 - Zugänge, Login-URLs und Testkonten je Umgebung und Rolle: `docs/zugaenge-und-rollen.md` (bei neuen Rollen/URLs/Konten aktuell halten, keine Passwörter).
 - Nie direkt auf dem Server entwickeln. Ablauf: lokal → Git → Staging → Produktion.
-- Deployment Staging: GitHub Actions `deploy-staging.yml` nach grünem „Tests“-Lauf auf `main` (oder manuell). Build auf dem Runner (`composer --no-dev`, `npm run build`), Upload per rsync nach `releases/<zeit>-<sha>`, Aktivierung mit `deploy/deploy.sh` (shared `.env`/`storage` verlinken, `migrate --force`, `optimize`, Symlink `current` umstellen, `queue:restart`, 3 Releases behalten). Docroot `…/staging.fanclubs-ticketing.de/current/public`. PHP auf der Konsole: `/opt/plesk/php/8.4/bin/php`. Cron (Plesk) minütlich `schedule:run`; der Scheduler startet auf Staging/Produktion auch den Queue-Worker (`queue:work --stop-when-empty`). Vorlage für die Server-`.env`: `.env.staging.example`. Mail auf Staging vorerst `log`; geplant ist ein EU-Versanddienst per SMTP (Brevo), Wechsel nur per `.env`. Staging verschickt nur an `MAIL_ALLOWED_DOMAINS` (cuadrum.de, gmx.de; `App\Listeners\RestrictMailRecipients`).
+- Deployment Staging: GitHub Actions `deploy-staging.yml` nach grünem „Tests“-Lauf auf `main` (oder manuell). Build auf dem Runner (`composer --no-dev`, `npm run build`), Upload per rsync nach `releases/<zeit>-<sha>`, Aktivierung mit `deploy/deploy.sh` (shared `.env`/`storage` verlinken, `migrate --force`, `optimize`, Symlink `current` umstellen, `queue:restart`, 3 Releases behalten). Docroot `…/staging.fanclubs-ticketing.de/current/public`. PHP auf der Konsole: `/opt/plesk/php/8.4/bin/php`. Cron (Plesk) minütlich `schedule:run`; der Scheduler startet auf Staging/Produktion auch den Queue-Worker (`queue:work --stop-when-empty`). Vorlage für die Server-`.env`: `.env.staging.example`. Mail auf Staging seit 30.11.2026 per SMTP über Brevo (`smtp-relay.brevo.com:587`, SMTP-Schlüssel „staging“ nur in der Server-`.env`), Wechsel nur per `.env`. Staging verschickt nur an `MAIL_ALLOWED_DOMAINS` (cuadrum.de, gmx.de; `App\Listeners\RestrictMailRecipients`).
 
 ## Mandanten und URLs
 
