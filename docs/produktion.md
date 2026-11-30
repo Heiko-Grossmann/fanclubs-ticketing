@@ -1,0 +1,71 @@
+# Produktionsumgebung – Plan und Checkliste
+
+Stand: 30.11.2026. Ziel: `https://fanclubs-ticketing.de` wird so aufgebaut wie Staging, aber mit eigenen Daten, eigenem Mail-Schlüssel und manuellem Deploy, und bleibt bis zum Livegang hinter einem HTTP-Passwort.
+Keine Passwörter oder Schlüssel in diese Datei schreiben. Jede Änderung am Server vorher bestätigen lassen; Belegung in `~/code/server/SERVER.md` mitpflegen.
+
+## Leitplanken bis zum Livegang
+
+- HTTP-Passwort (Plesk) vor der ganzen Domain, bis der erste Fanclub startet.
+- Keine Einschränkung der Mail-Domains (`MAIL_ALLOWED_DOMAINS` leer). Deshalb nur mit echten Adressen testen, die dir oder den Fanclubs gehören.
+- Kein Seeder, keine Testkonten `@example.test`. Daten nur über die Oberfläche bzw. `app:platform-admin`.
+- Vor dem Livegang Testdaten gezielt entfernen (Fanclubs, Fahrten, Bestellungen) oder die Datenbank einmal neu aufsetzen (`migrate:fresh` ohne `--seed`, danach `app:platform-admin`).
+- Deploy nur manuell und nur für Commits mit grünem „Tests“-Lauf auf `main`.
+
+## Zielbild
+
+| | Staging | Produktion |
+| --- | --- | --- |
+| URL | `staging.fanclubs-ticketing.de` | `fanclubs-ticketing.de`, `www` → 301 auf ohne `www` |
+| Verzeichnis | `…/staging.fanclubs-ticketing.de/{releases,shared,current}` | `…/httpdocs/{releases,shared,current}` |
+| Docroot | `…/current/public` | `…/httpdocs/current/public` |
+| Datenbank | `fct_staging` | `fct_production`, Benutzer `fct_production`, nur localhost |
+| Deploy | automatisch nach grünen Tests | `deploy-production.yml`, nur manuell (`workflow_dispatch`) |
+| Mail | Brevo, Schlüssel `staging`, nur erlaubte Domains | Brevo, Schlüssel `production`, keine Einschränkung |
+| Cron | minütlich `schedule:run` (Staging) | zusätzlich minütlich `schedule:run` (Produktion) |
+| `.env` | `APP_ENV=staging`, `LOG_LEVEL=debug` | `APP_ENV=production`, `LOG_LEVEL=warning`, `APP_DEBUG=false` |
+
+Systembenutzer bleibt `fct` (gleiches Plesk-Abonnement). Folge: Staging und Produktion sind nicht voneinander isoliert; wer Staging übernimmt, kann die Produktions-`.env` lesen. Für den Start vertretbar, vor weiteren Kunden-Fanclubs neu bewerten (eigenes Abonnement für Staging).
+
+## Phasen
+
+### 0. Vorbedingungen
+
+- [x] Datensicherung geklärt: Der Provider sichert den Server täglich, dazu läuft in Plesk eine tägliche inkrementelle Sicherung. Diese liegt allerdings auf demselben Server.
+- [ ] Später: Plesk-Sicherung zusätzlich per SFTP auf einen externen Speicher legen, damit eine Kopie außerhalb des Servers existiert. Vor dem Livegang erledigen oder bewusst zurückstellen.
+- [ ] MariaDB 10.5 → unterstützte Version (10.11 oder 11.4, je nachdem was Plesk Obsidian 18.0.82 auf AlmaLinux 9 unterstützt). Vorher Vollsicherung aller Datenbanken. Betrifft alle Projekte auf dem vServer → Zeitfenster und Test der anderen Projekte einplanen. Danach Sail-Image lokal und in `tests.yml` auf dieselbe Version heben.
+- [ ] Brevo-Kontingent prüfen: Login-Codes und Zahlungsaufforderungen eines Fanclubs zum Buchungsstart müssen in das Tageslimit passen (Free-Tarif: Tageslimit in Brevo nachsehen).
+
+### 1. Repository (lokal, ohne Server)
+
+- [ ] `.env.production.example` (aus `.env.staging.example`: `APP_ENV=production`, `APP_URL`, DB `fct_production`, `LOG_LEVEL=warning`, `MAIL_ALLOWED_DOMAINS=` leer).
+- [ ] `deploy-production.yml`: nur `workflow_dispatch`, prüft, dass der Commit auf `main` liegt und der „Tests“-Lauf dafür grün war; Secrets `PRODUCTION_SSH_KEY`, `PRODUCTION_SSH_KNOWN_HOSTS`, `PRODUCTION_SSH_TARGET`, `PRODUCTION_PATH`. Build-Schritte mit Staging gemeinsam nutzen (wiederverwendbarer Workflow), damit beide gleich bauen.
+- [ ] `deploy/deploy.sh` unverändert nutzbar (Pfad kommt aus `DEPLOY_PATH`). Vor `migrate --force` in Produktion einen DB-Dump nach `shared/backups/` schreiben (die letzten 5 behalten).
+- [ ] `docs/zugaenge-und-rollen.md` und `CLAUDE.md` ergänzen.
+
+### 2. Server (jeder Schritt mit Bestätigung)
+
+- [ ] Plesk: HTTP-Passwortschutz für `fanclubs-ticketing.de` setzen, bevor Code liegt.
+- [ ] Plesk: Datenbank `fct_production` mit Benutzer `fct_production` (Passwort setzt du).
+- [ ] Verzeichnisse `httpdocs/{releases,shared/storage}` anlegen, `shared/.env` aus der Vorlage; `APP_KEY` neu erzeugen (nicht den von Staging), Brevo-Schlüssel `production` per verdecktem Eingabeskript.
+- [ ] Neuer Deploy-Schlüssel `github-actions-deploy-production` in `~fct/.ssh/authorized_keys`, Secrets in GitHub.
+- [ ] Erster Deploy per Hand anstoßen; danach Docroot auf `httpdocs/current/public` (Laravel Toolkit) und Passwortschutz erneut prüfen.
+- [ ] SSL: Let's Encrypt für `fanclubs-ticketing.de` und `www` prüfen bzw. erneuern; `www` → ohne `www` umleiten.
+- [ ] Cronjob im Abonnement: minütlich `/opt/plesk/php/8.4/bin/php …/httpdocs/current/artisan schedule:run`.
+- [ ] `php artisan app:platform-admin <deine Adresse>`, 2FA einrichten.
+- [ ] `SERVER.md` (Belegung: DB, Cron, Schlüssel, Brevo-Schlüssel) aktualisieren.
+
+### 3. Abnahme hinter dem Passwort
+
+- [ ] Login-Code kommt an (eigene Adresse), Plattform-Login mit 2FA.
+- [ ] Fanclub anfragen → freigeben → Admin-Login → Fahrt anlegen → Buchung mit zweitem eigenen Konto → Zahlungsaufforderung mit GiroCode → bezahlt → zugewiesen.
+- [ ] Queue läuft (Mails außer Login-Code kommen an), `schedule:run` läuft (Cron-Mails bleiben aus), Logs landen in `shared/storage/logs`.
+- [ ] Rücksicherung einmal testen: Dump in eine Test-DB einspielen.
+- [ ] Rollback einmal testen (`current` auf vorheriges Release).
+
+### 4. Livegang
+
+- [ ] Rechtstexte final: Datenschutzerklärung geprüft, `LEGAL_PRIVACY_DRAFT=false`; AVV mit Hoster, Brevo und dem ersten Fanclub unterschrieben.
+- [ ] `_dmarc` ggf. von `p=none` auf `p=quarantine` anheben, wenn die Brevo-Berichte sauber sind.
+- [ ] Testdaten entfernen bzw. Datenbank neu aufsetzen (siehe Leitplanken).
+- [ ] HTTP-Passwort entfernen.
+- [ ] Erreichbarkeit überwachen (externer Uptime-Check, z. B. Brevo-unabhängig; keine Tracker auf den Seiten).
