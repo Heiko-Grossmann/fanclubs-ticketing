@@ -51,7 +51,8 @@ class FanclubRequestController extends Controller
             ));
         }
 
+        // The form view shows only this confirmation instead of an empty form.
         return redirect()->route('fanclub-request.create')
-            ->with('status', 'Danke! Deine Anfrage ist eingegangen. Wir melden uns per E-Mail, sobald der Fanclub freigeschaltet ist.');
+            ->with('fanclub_requested', ['name' => $fanclub->name, 'email' => $fanclub->contact_email]);
     }
 }

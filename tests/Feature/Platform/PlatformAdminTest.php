@@ -33,6 +33,31 @@ it('accepts fanclub access requests and informs platform admins', function () {
     $this->get('/suedkurve')->assertNotFound();
 });
 
+it('shows only the confirmation after a fanclub request', function () {
+    $this->followingRedirects()->post('/fanclub-anfragen', [
+        'name' => 'Fanclub Südkurve', 'slug' => 'suedkurve',
+        'contact_first_name' => 'Petra', 'contact_last_name' => 'Wolf', 'contact_email' => 'petra@example.test',
+    ])->assertOk()
+        ->assertSee('deine Anfrage ist eingegangen')
+        ->assertSee('petra@example.test')
+        ->assertDontSee('Anfrage senden');
+
+    // a fresh visit shows the form again
+    $this->get('/fanclub-anfragen')->assertSee('Anfrage senden')->assertDontSee('deine Anfrage ist eingegangen');
+});
+
+it('prefills contact data for signed-in users in the fanclub request form', function () {
+    $user = User::factory()->create(['first_name' => 'Petra', 'last_name' => 'Wolf', 'email' => 'petra@example.test']);
+
+    $this->actingAs($user)->get('/fanclub-anfragen')
+        ->assertSee('value="Petra"', false)
+        ->assertSee('value="Wolf"', false)
+        ->assertSee('value="petra@example.test"', false);
+
+    auth()->logout();
+    $this->get('/fanclub-anfragen')->assertDontSee('value="Petra"', false);
+});
+
 it('rejects reserved and malformed slugs', function (string $slug) {
     $this->post('/fanclub-anfragen', [
         'name' => 'X', 'slug' => $slug,
