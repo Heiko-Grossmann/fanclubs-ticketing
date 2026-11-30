@@ -66,7 +66,7 @@ Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub
 - vServer Linux 1 bei webspace-verkauf.de, AlmaLinux 9.9, Plesk Obsidian 18.0.82 (Web Host Edition), OpenVZ/Virtuozzo-Container, Standort Deutschland.
 - Hostname/Plesk: `https://server.fanclubs-ticketing.de:8443`
 - Staging: `https://staging.fanclubs-ticketing.de` (HTTP-Basic-Auth über Plesk, Benutzer `staging`), Docroot `/var/www/vhosts/fanclubs-ticketing.de/staging.fanclubs-ticketing.de`
-- Produktion (später): `https://fanclubs-ticketing.de`, Docroot `/var/www/vhosts/fanclubs-ticketing.de/httpdocs`
+- Produktion (eingerichtet 30.11.2026, noch nicht live): `https://fanclubs-ticketing.de`, bis zum Livegang HTTP-Basic-Auth über Plesk (Benutzer `vorab`), Docroot `/var/www/vhosts/fanclubs-ticketing.de/httpdocs/current/public`, DB `fct_production` (Benutzer `fct_production`, nur localhost), Cron (Plesk) minütlich `…/httpdocs/current/artisan schedule:run`, Brevo-SMTP-Schlüssel „production“, Deploy-Schlüssel `github-actions-deploy-production`, bevorzugte Domain ohne `www`.
 - Systembenutzer/Deploy: `fct` (SSH nur per Schlüssel, `/bin/bash`), Home `/var/www/vhosts/fanclubs-ticketing.de`
 - Datenbank Staging: `fct_staging`, Benutzer `fct_staging`, nur localhost. Zugangsdaten nur in `.env` auf dem Server.
 - Bei Laravel-Installation: Docroot auf `…/public` setzen (Laravel Toolkit in Plesk ist installiert) und danach den Passwortschutz für Staging neu setzen.

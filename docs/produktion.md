@@ -44,19 +44,21 @@ Systembenutzer bleibt `fct` (gleiches Plesk-Abonnement). Folge: Staging und Prod
 
 ### 2. Server (jeder Schritt mit Bestätigung)
 
-- [ ] Plesk: HTTP-Passwortschutz für `fanclubs-ticketing.de` setzen, bevor Code liegt.
-- [ ] Plesk: Datenbank `fct_production` mit Benutzer `fct_production` (Passwort setzt du).
-- [ ] Verzeichnisse `httpdocs/{releases,shared/storage}` anlegen, `shared/.env` aus der Vorlage; `APP_KEY` neu erzeugen (nicht den von Staging), Brevo-Schlüssel `production` per verdecktem Eingabeskript.
-- [ ] Neuer Deploy-Schlüssel `github-actions-deploy-production` in `~fct/.ssh/authorized_keys`, Secrets in GitHub.
-- [ ] Erster Deploy per Hand anstoßen; danach Docroot auf `httpdocs/current/public` (Laravel Toolkit) und Passwortschutz erneut prüfen.
-- [ ] SSL: Let's Encrypt für `fanclubs-ticketing.de` und `www` prüfen bzw. erneuern; `www` → ohne `www` umleiten.
-- [ ] Cronjob im Abonnement: minütlich `/opt/plesk/php/8.4/bin/php …/httpdocs/current/artisan schedule:run`.
-- [ ] `php artisan app:platform-admin <deine Adresse>`, 2FA einrichten.
-- [ ] `SERVER.md` (Belegung: DB, Cron, Schlüssel, Brevo-Schlüssel) aktualisieren.
+Erledigt am 30.11.2026.
+
+- [x] Plesk: HTTP-Passwortschutz für `fanclubs-ticketing.de` (Benutzer `vorab`), gesetzt bevor Code lag.
+- [x] Plesk: Datenbank `fct_production` mit Benutzer `fct_production` (Passwort setzt du).
+- [x] Verzeichnisse `httpdocs/{releases,shared/storage}` anlegen, `shared/.env` aus der Vorlage; `APP_KEY` neu erzeugen (nicht den von Staging), Brevo-Schlüssel `production` per verdecktem Eingabeskript.
+- [x] Neuer Deploy-Schlüssel `github-actions-deploy-production` in `~fct/.ssh/authorized_keys`, Secrets in GitHub.
+- [x] Erster Deploy per Hand anstoßen; danach Docroot auf `httpdocs/current/public` (Laravel Toolkit) und Passwortschutz erneut prüfen.
+- [x] SSL: Let's Encrypt für `fanclubs-ticketing.de` und `www` gültig, HTTP → HTTPS per 301; bevorzugte Domain ohne `www` (Weiterleitung hinter dem Passwort noch nicht geprüft).
+- [x] Cronjob im Abonnement: minütlich `/opt/plesk/php/8.4/bin/php …/httpdocs/current/artisan schedule:run`.
+- [x] `php artisan app:platform-admin grossmann@cuadrum.de`; 2FA bei der ersten Anmeldung einrichten (siehe Abnahme).
+- [x] `SERVER.md` (Belegung: DB, Cron, Schlüssel, Brevo-Schlüssel) aktualisieren.
 
 ### 3. Abnahme hinter dem Passwort
 
-- [ ] Login-Code kommt an (eigene Adresse), Plattform-Login mit 2FA.
+- [x] Login-Code kommt an (eigene Adresse), Plattform-Login mit 2FA (30.11.2026).
 - [ ] Fanclub anfragen → freigeben → Admin-Login → Fahrt anlegen → Buchung mit zweitem eigenen Konto → Zahlungsaufforderung mit GiroCode → bezahlt → zugewiesen.
 - [ ] Queue läuft (Mails außer Login-Code kommen an), `schedule:run` läuft (Cron-Mails bleiben aus), Logs landen in `shared/storage/logs`.
 - [ ] Rücksicherung einmal testen: Dump in eine Test-DB einspielen.
