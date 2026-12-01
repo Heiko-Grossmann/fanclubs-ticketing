@@ -187,6 +187,22 @@ class Trip extends Model
     }
 
     /** Short title for mails: "FC Hafenstadt, 08.12.2026". */
+    /** Allocation mode as shown to admins: "Festes Kontingent", "… mit Warteliste" or "Ohne Kontingent". */
+    public function allocationLabel(): string
+    {
+        return AllocationMode::labelFor($this->allocation_mode, $this->waitlist_enabled);
+    }
+
+    public function allocationMemberHint(): string
+    {
+        return AllocationMode::memberHintFor($this->allocation_mode, $this->waitlist_enabled);
+    }
+
+    public function isRequestMode(): bool
+    {
+        return $this->allocation_mode === AllocationMode::Request;
+    }
+
     public function title(): string
     {
         return $this->opponent.', '.$this->match_date->isoFormat('DD.MM.YYYY');

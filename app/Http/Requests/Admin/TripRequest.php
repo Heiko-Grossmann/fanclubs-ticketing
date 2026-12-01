@@ -39,9 +39,13 @@ class TripRequest extends FormRequest
             }
         }
 
+        // The form offers one select ("allocation") for mode and waitlist.
+        $allocation = is_string($this->input('allocation')) ? AllocationMode::fromOption($this->input('allocation')) : null;
+
         $this->merge([
             ...$schedule,
             'waitlist_enabled' => $this->boolean('waitlist_enabled'),
+            ...($allocation ?? []),
             'categories' => is_array($categories)
                 ? array_values(array_map(fn ($c) => is_array($c) ? [...$c, 'name' => trim((string) ($c['name'] ?? ''))] : $c, $categories))
                 : $categories,

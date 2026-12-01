@@ -106,9 +106,9 @@ it('shows the booking form during the member phase', function () {
     $trip = Trip::factory()->for($this->fanclub)->inMemberPhase()->withCategories()->create();
 
     $this->actingAs($this->member)->get("/{$this->fanclub->slug}/fahrten/{$trip->id}")
-        ->assertSee('Tickets buchen')
+        ->assertSee('Tickets bestellen')
         ->assertSee('Mitgliederphase: Es können nur Tickets für Mitglieder gebucht werden.')
-        ->assertSee('Verbindlich buchen')
+        ->assertSee('Verbindlich bestellen')
         ->assertDontSee('Buchung öffnet in');
 });
 
@@ -119,7 +119,7 @@ it('shows no booking form to regular members in the advance phase', function () 
     ]);
 
     $this->actingAs($this->member)->get("/{$this->fanclub->slug}/fahrten/{$trip->id}")
-        ->assertDontSee('Verbindlich buchen')
+        ->assertDontSee('Verbindlich bestellen')
         ->assertSee('Buchung öffnet in');
 });
 

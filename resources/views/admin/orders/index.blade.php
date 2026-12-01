@@ -14,11 +14,11 @@
     $logLabels = [
         'trip.created' => 'Fahrt angelegt', 'trip.updated' => 'Fahrt geändert', 'trip.opened_for_non_members' => 'Für Nichtmitglieder freigegeben',
         'trip.exported' => 'Export', 'order.validated' => 'Als gültig markiert', 'order.payment_requested' => 'Zahlungsaufforderung',
-        'order.paid' => 'Bezahlt', 'order.assigned' => 'Zugewiesen', 'order.message_sent' => 'Nachricht gesendet',
+        'order.paid' => 'Bezahlt', 'order.assigned' => 'Zugewiesen', 'order.message_sent' => 'Nachricht gesendet', 'order.declined' => 'Absage gesendet',
         'order_item.allocate' => 'Zugeteilt', 'order_item.waitlist' => 'Warteliste', 'order_item.reject' => 'Abgelehnt',
         'order_item.confirm_return' => 'Abgabe bestätigt', 'order_item.decline_return' => 'Abgabe abgelehnt',
         'order_item.email_changed' => 'Ticket-E-Mail geändert', 'order_item.return_requested' => 'Abgabe beantragt',
-        'order_item.withdrawn' => 'Wunsch zurückgezogen',
+        'order_item.withdrawn' => 'Anfrage zurückgezogen',
     ];
 @endphp
 <x-layouts.app :title="'Bestellungen · '.$trip->opponent">
@@ -26,7 +26,7 @@
         <div>
             <h1 class="text-4xl">Bestellungen · {{ $trip->opponent }}</h1>
             <p class="mt-1 text-sm text-zinc-600">
-                {{ $trip->match_date->isoFormat('dd, DD.MM.YYYY') }} · {{ $trip->allocation_mode->shortLabel() }}
+                {{ $trip->match_date->isoFormat('dd, DD.MM.YYYY') }} · {{ $trip->allocationLabel() }}
                 · <span class="chip">{{ $trip->phase()->label() }}</span>
             </p>
         </div>
@@ -63,7 +63,7 @@
                         </div>
                         <span class="text-zinc-600">
                             {{ $held }} / {{ $category->quantity }} vergeben · {{ $occupancy->free($category) }} frei
-                            @if ($occupancy->requested($category)) · {{ $occupancy->requested($category) }} Wünsche offen @endif
+                            @if ($occupancy->requested($category)) · {{ $occupancy->requested($category) }} Anfragen offen @endif
                             @if ($occupancy->waitlisted($category)) · {{ $occupancy->waitlisted($category) }} Warteliste @endif
                         </span>
                     </div>
@@ -139,8 +139,21 @@
         </div>
     </form>
 
+    @php
+        $declineSubject = 'Leider keine Tickets: '.$trip->title();
+        $declineBody = "Hallo,\n\nleider konnten wir dir für diese Fahrt keine (weiteren) Tickets zuteilen. Die Nachfrage war größer als das Kontingent.\n\nViele Grüße\n{$fanclub->name}";
+    @endphp
     <div x-data="{
             action: @js(old('action', '')),
+            subject: @js(old('subject', '')),
+            body: @js(old('body', '')),
+            declineSubject: @js($declineSubject),
+            declineBody: @js($declineBody),
+            // Prefill the decline text; switching back to a plain mail clears it if unchanged.
+            setAction(a) {
+                if (a === 'decline' && this.subject === '' && this.body === '') { this.subject = this.declineSubject; this.body = this.declineBody }
+                if (a !== 'decline' && this.subject === this.declineSubject && this.body === this.declineBody) { this.subject = ''; this.body = '' }
+            },
             count: 0,
             update() { this.count = document.querySelectorAll('input[form=bulk-form][name=\'orders[]\']:checked').length },
             toggleAll(on) { document.querySelectorAll('input[form=bulk-form][name=\'orders[]\']').forEach(c => c.checked = on); this.update() },
@@ -157,13 +170,14 @@
                 </label>
                 <label class="label min-w-56 flex-1">
                     <span>Aktion für <span x-text="count"></span> ausgewählte</span>
-                    <select name="action" class="input" x-model="action" required>
+                    <select name="action" class="input" x-model="action" @change="setAction(action)" required>
                         <option value="">Bitte wählen</option>
                         <option value="validate">Als gültig markieren</option>
                         <option value="request_payment" @disabled(! $bank)>Zahlungsaufforderung senden</option>
                         <option value="mark_paid">Als bezahlt markieren</option>
                         <option value="mark_assigned">Als zugewiesen markieren</option>
                         <option value="confirm_returns">Abgabe bestätigen</option>
+                        <option value="decline">Absage senden (offene Anfragen und Warteliste)</option>
                         <option value="message">Mail an Besteller</option>
                     </select>
                 </label>
@@ -174,14 +188,18 @@
                 </label>
                 <button type="submit" class="btn btn-primary">Ausführen</button>
             </div>
-            <div class="grid gap-3" x-show="action === 'message'" x-cloak>
+            <div class="grid gap-3" x-show="action === 'message' || action === 'decline'" x-cloak>
+                <p class="text-sm text-zinc-600" x-show="action === 'decline'">
+                    Alle offenen Anfragen und Tickets auf der Warteliste der ausgewählten Bestellungen werden abgelehnt.
+                    Jeder Besteller bekommt diese Mail mit der Liste seiner betroffenen Tickets. Vorgemerkte, zugeteilte und bezahlte Tickets bleiben unverändert.
+                </p>
                 <label class="label">
                     Betreff
-                    <input type="text" name="subject" class="input" maxlength="150" value="{{ old('subject') }}">
+                    <input type="text" name="subject" class="input" maxlength="150" x-model="subject">
                 </label>
                 <label class="label">
                     Nachricht (geht an die Login-E-Mail der Besteller)
-                    <textarea name="body" rows="5" class="input" maxlength="5000">{{ old('body') }}</textarea>
+                    <textarea name="body" rows="6" class="input" maxlength="5000" x-model="body"></textarea>
                 </label>
             </div>
             <p class="text-xs text-zinc-600" x-show="action === 'request_payment'" x-cloak>
@@ -271,6 +289,10 @@
                             <div class="flex items-center gap-2">
                                 <span class="tabular-nums" @if ($item->surcharge_cents > 0) title="inkl. {{ Money::format($item->surcharge_cents) }} Aufpreis Nichtmitglied" @endif>{{ Money::format($item->price_cents) }}</span>
                                 <span class="chip {{ $item->status->chipClass() }}">{{ $item->status->label() }}</span>
+                                @if ($item->waitlist_group && $item->status === \App\Enums\OrderItemStatus::Waitlisted)
+                                    @php $groupSize = $order->items->where('waitlist_group', $item->waitlist_group)->where('status', \App\Enums\OrderItemStatus::Waitlisted)->count(); @endphp
+                                    <span class="chip bg-amber-50 text-amber-900" title="Der Besteller möchte diese Tickets nur zusammen. Bitte alle {{ $groupSize }} gemeinsam zuteilen oder absagen.">nur zusammen ({{ $groupSize }})</span>
+                                @endif
                             </div>
                             <div class="flex flex-wrap gap-1 md:justify-end">
                                 @foreach ($actions as $a)

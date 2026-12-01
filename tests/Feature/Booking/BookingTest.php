@@ -37,7 +37,7 @@ it('books tickets and bus-only seats in the member phase', function () {
         ->post(bookingUrl($this->trip), bookingPayload($this->trip, [['Stehplatz', 'Jonas', 'Weber'], ['Sitzplatz']], [['Peter', 'Brandt']]))
         ->assertRedirect("/{$this->fanclub->slug}/fahrten/{$this->trip->id}#bestellung")
         ->assertSessionHasNoErrors()
-        ->assertSessionHas('status', fn ($s) => str_contains($s, 'Buchung erfolgreich (Bestellnummer '.now()->year.'-0001)'));
+        ->assertSessionHas('status', fn ($s) => str_contains($s, 'Plätze sind vorgemerkt (Bestellnummer '.now()->year.'-0001) und werden mit der Zahlungsaufforderung bestätigt'));
 
     $order = ordersOf($this->trip)->sole();
     expect($order->user_id)->toBe($this->member->id)
@@ -200,7 +200,7 @@ it('collects requests without limit in request mode', function () {
     $this->actingAs($this->member)
         ->post(bookingUrl($this->trip), bookingPayload($this->trip, [['Sitzplatz'], ['Sitzplatz'], ['Sitzplatz']]))
         ->assertSessionHasNoErrors()
-        ->assertSessionHas('status', fn ($s) => str_contains($s, 'Dein Wunsch ist eingereicht'));
+        ->assertSessionHas('status', fn ($s) => str_contains($s, 'Deine Ticketanfrage ist notiert'));
 
     expect(itemsOf($this->trip)->pluck('status')->unique()->all())->toBe([OrderItemStatus::Requested]);
     Mail::assertQueued(OrderConfirmationMail::class, fn ($m) => $m->hasRequests);
@@ -244,7 +244,7 @@ it('shows the order and the follow-up booking on the trip page', function () {
         ->assertSee('Deine Bestellung')
         ->assertSee(now()->year.'-0001')
         ->assertSee('Jonas Weber')
-        ->assertSee('Gebucht')
+        ->assertSee('Vorgemerkt')
         ->assertSee('Wieder abgeben')
         ->assertSee('Tickets oder Busplätze nachbuchen')
         ->assertSee('2 von 3 frei');

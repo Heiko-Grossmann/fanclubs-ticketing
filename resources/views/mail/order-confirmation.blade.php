@@ -1,6 +1,6 @@
 Hallo,
 
-{!! $isFollowUp ? 'deine Nachbuchung' : 'deine Bestellung' !!} für die Fahrt {!! $tripTitle !!} ist bei {!! $fanclubName !!} eingegangen.
+{!! $isFollowUp ? 'deine Nachbuchung' : ($hasRequests ? 'deine Ticketanfrage' : 'deine Bestellung') !!} für die Fahrt {!! $tripTitle !!} ist bei {!! $fanclubName !!} eingegangen.
 
 Bestellnummer: {!! $orderNumber !!}
 
@@ -8,13 +8,16 @@ Bestellnummer: {!! $orderNumber !!}
 - {!! $line !!}
 @endforeach
 
-Summe dieser Buchung: {!! $total !!}
+Summe dieser Bestellung: {!! $total !!}
 
 @if ($hasRequests)
-Bei Wunschbuchung teilt der Vorstand die Tickets zu. Du bekommst Bescheid, sobald über deinen Wunsch entschieden ist.
+Deine Ticketanfrage ist notiert. Der Vorstand vergibt die Tickets; du erhältst eine Zusage mit Zahlungsaufforderung oder eine Absage.
+@endif
+@if ($hasReserved)
+Vorgemerkte Plätze werden mit der Zahlungsaufforderung bestätigt.
 @endif
 @if ($hasWaitlist)
-Einige Tickets stehen auf der Warteliste, weil die Kategorie ausgebucht ist. Wird ein Platz frei, rückst du nach.
+{!! $hasReserved ? 'Einige Tickets stehen' : 'Deine Tickets stehen' !!} auf der Warteliste, weil nicht genug Plätze frei waren. Wird ein Platz frei, rückst du nach; sonst bekommst du eine Absage.
 @endif
 Die Bestellung ist verbindlich und nicht stornierbar. Bitte noch nichts überweisen: Nach der Prüfung durch den Vorstand bekommst du eine Zahlungsaufforderung mit allen Angaben.
 

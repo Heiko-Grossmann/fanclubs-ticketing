@@ -9,7 +9,7 @@
     $isFollowUp = $order !== null;
     $title = $isFollowUp
         ? ($booking['isAdvance'] ? 'Weitere Vorab-Tickets buchen' : 'Tickets oder Busplätze nachbuchen')
-        : ($booking['isAdvance'] ? 'Vorabbuchung ('.$membership->advance_access->label().')' : ($booking['isRequest'] ? 'Ticketwunsch einreichen' : 'Tickets buchen'));
+        : ($booking['isAdvance'] ? 'Vorabbuchung ('.$membership->advance_access->label().')' : ($booking['isRequest'] ? 'Tickets anfragen' : 'Tickets bestellen'));
     $hasOldInput = old('tickets') !== null || old('bus') !== null || old('consent') !== null;
 @endphp
 <section id="buchen" class="card mt-6"
@@ -38,15 +38,19 @@
                      this.cfg.maxBus = data.maxBus;
                  } catch (e) { /* offline: keep the last numbers */ }
              },
+             keepTogether: @js((string) old('keep_together', '1')),
+             get together() { return this.cfg.canWaitlist && this.tickets.length > 1 && this.keepTogether === '1' },
              get shortages() {
                  const out = [];
                  for (const c of this.cfg.categories) {
                      const n = this.tickets.filter(r => Number(r.category_id) === c.id).length;
                      if (c.free === null || n <= c.free) continue;
                      const head = c.free === 0 ? `${c.name}: ausgebucht` : `${c.name}: nur noch ${c.free} frei`;
-                     out.push(this.cfg.canWaitlist
-                         ? `${head}, ${n - c.free} ${n - c.free === 1 ? 'Ticket kommt' : 'Tickets kommen'} auf die Warteliste.`
-                         : `${head}. Bitte passe deine Auswahl an.`);
+                     out.push(!this.cfg.canWaitlist
+                         ? `${head}. Bitte passe deine Auswahl an.`
+                         : this.together
+                             ? `${head}. Weil du alle Tickets zusammen möchtest, kommen alle ${this.tickets.length} auf die Warteliste.`
+                             : `${head}, ${n - c.free} ${n - c.free === 1 ? 'Ticket kommt' : 'Tickets kommen'} auf die Warteliste.`);
                  }
                  if (this.bus.length > this.cfg.maxBus) {
                      out.push(this.cfg.maxBus === 0
@@ -118,7 +122,7 @@
                 Max. 10 Tickets je Mitglied und Fahrt{{ $booking['activeTickets'] > 0 ? ', davon noch '.$booking['maxTickets'].' möglich' : '' }}; mehr nur auf Anfrage beim Vorstand.
             @endunless
             @if ($booking['isRequest'])
-                <br><b>Wunschbuchung:</b> Du reichst Wünsche ein, der Vorstand teilt die Tickets zu.
+                <br><b>Ohne Kontingent:</b> Du stellst eine Ticketanfrage, der Vorstand teilt die Tickets zu oder sagt ab. Bei Zuteilung bekommst du die Zahlungsaufforderung.
             @endif
         </p>
 
@@ -209,6 +213,20 @@
                 </template>
             </div>
 
+            <template x-if="cfg.canWaitlist && tickets.length > 1">
+                <fieldset class="grid gap-2 rounded-xl border border-zinc-200 p-3 text-sm">
+                    <legend class="px-1 font-semibold">Falls nicht alle Tickets frei sind</legend>
+                    <label class="flex items-start gap-3">
+                        <input type="radio" name="keep_together" value="1" class="mt-0.5 size-5 flex-none" x-model="keepTogether">
+                        <span>Alle Tickets zusammen auf die Warteliste<br><span class="text-zinc-600">Ihr bekommt nur gemeinsam Plätze, z. B. wenn ihr zusammen fahren wollt.</span></span>
+                    </label>
+                    <label class="flex items-start gap-3">
+                        <input type="radio" name="keep_together" value="0" class="mt-0.5 size-5 flex-none" x-model="keepTogether">
+                        <span>Freie Tickets vormerken, den Rest auf die Warteliste</span>
+                    </label>
+                </fieldset>
+            </template>
+
             <h3 class="mt-3 text-xl">Kontakt für Rückfragen (optional)</h3>
             <div class="grid gap-3 sm:grid-cols-2">
                 <label class="label">E-Mail
@@ -256,7 +274,7 @@
 
             <div class="flex flex-wrap gap-3">
                 <button type="submit" class="btn btn-primary" :disabled="tickets.length + bus.length === 0">
-                    {{ $booking['isRequest'] ? 'Wunsch verbindlich einreichen' : 'Verbindlich buchen' }}
+                    {{ $booking['isRequest'] ? 'Anfrage verbindlich senden' : 'Verbindlich bestellen' }}
                 </button>
                 @if ($isFollowUp)
                     <button type="button" class="btn" @click="open = false">Abbrechen</button>

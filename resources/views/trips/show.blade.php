@@ -23,7 +23,7 @@
 
     <article class="mt-4 grid overflow-hidden rounded-2xl md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div class="bg-brand px-6 py-5 text-white">
-            <div class="text-sm opacity-80">{{ $trip->venue->tripLabel() }} · {{ $trip->allocation_mode->memberHint() }}</div>
+            <div class="text-sm opacity-80">{{ $trip->venue->tripLabel() }} · {{ $trip->allocationMemberHint() }}</div>
             <h1 class="mt-1 mb-2 text-5xl">{{ $trip->opponent }}</h1>
             <div class="font-display text-xl font-semibold">
                 {{ $trip->match_date->isoFormat('dd, DD.MM.YYYY') }} ·

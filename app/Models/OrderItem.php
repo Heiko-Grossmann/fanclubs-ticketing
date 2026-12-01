@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'fanclub_id', 'order_id', 'trip_id', 'trip_category_id', 'type',
     'first_name', 'last_name', 'email', 'is_member', 'price_cents', 'surcharge_cents',
-    'status', 'status_before_return', 'payment_request_id', 'email_changed_at',
+    'status', 'status_before_return', 'payment_request_id', 'email_changed_at', 'waitlist_group',
 ])]
 class OrderItem extends Model
 {

@@ -45,6 +45,7 @@ class BookingRequest extends FormRequest
             'contact_email' => ['nullable', 'string', 'email', 'max:255'],
             'contact_phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9+()\/\s-]+$/'],
             'consent' => ['accepted'],
+            'keep_together' => ['nullable', 'boolean'],
         ];
     }
 

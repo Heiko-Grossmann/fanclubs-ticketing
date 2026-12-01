@@ -17,6 +17,7 @@ use App\Support\BookingLock;
 use App\Support\Money;
 use App\Support\TripOccupancy;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -46,8 +47,9 @@ final class PlaceOrder
         array $busOnly,
         ?string $contactEmail = null,
         ?string $contactPhone = null,
+        bool $keepTogether = false,
     ): array {
-        return BookingLock::run($trip->fanclub_id, function () use ($trip, $membership, $user, $tickets, $busOnly, $contactEmail, $contactPhone) {
+        return BookingLock::run($trip->fanclub_id, function () use ($trip, $membership, $user, $tickets, $busOnly, $contactEmail, $contactPhone, $keepTogether) {
             // Fresh state after taking the lock
             $trip = Trip::query()->with('categories')->findOrFail($trip->id);
             $phase = $trip->phase();
@@ -77,6 +79,13 @@ final class PlaceOrder
 
             $occupancy = TripOccupancy::for($trip);
             $ticketStatuses = $this->ticketStatuses($trip, $phase, $occupancy, $tickets);
+
+            // "Only together": if not all tickets are free, the whole submission waits as one group.
+            $waitlistGroup = null;
+            if ($keepTogether && count($tickets) > 1 && in_array(OrderItemStatus::Waitlisted, $ticketStatuses, true)) {
+                $ticketStatuses = array_map(fn () => OrderItemStatus::Waitlisted, $ticketStatuses);
+                $waitlistGroup = (string) Str::ulid();
+            }
 
             if (count($busOnly) > $occupancy->freeBusOnly()) {
                 $this->fail("Nicht genug freie Busplätze ohne Ticket (noch {$occupancy->freeBusOnly()} frei).");
@@ -109,6 +118,7 @@ final class PlaceOrder
                     'price_cents' => $category->totalPriceCents($trip) + $trip->surchargeFor($ticket['is_member']),
                     'surcharge_cents' => $trip->surchargeFor($ticket['is_member']),
                     'status' => $ticketStatuses[$i],
+                    'waitlist_group' => $waitlistGroup,
                 ]));
             }
 

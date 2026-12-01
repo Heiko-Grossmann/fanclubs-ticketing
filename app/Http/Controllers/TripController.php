@@ -92,7 +92,7 @@ class TripController extends Controller
     {
         $isAdvance = $phase === BookingPhase::Advance;
         $isRequest = $trip->allocation_mode === AllocationMode::Request && ! $isAdvance;
-        $canWaitlist = $trip->waitlist_enabled && ! $isAdvance;
+        $canWaitlist = $trip->waitlist_enabled && ! $isAdvance && ! $isRequest;
 
         return $trip->categories->map(fn (TripCategory $c) => [
             'id' => $c->id,
@@ -134,7 +134,7 @@ class TripController extends Controller
         $maxBus = $this->maxBusOnly($phase, $occupancy, $activeBus);
 
         $isRequest = $trip->allocation_mode === AllocationMode::Request && ! $isAdvance;
-        $canWaitlist = $trip->waitlist_enabled && ! $isAdvance;
+        $canWaitlist = $trip->waitlist_enabled && ! $isAdvance && ! $isRequest;
         $categories = $this->categoryOptions($trip, $phase, $occupancy);
 
         $isOwn = fn (OrderItem $i) => $i->type === OrderItemType::Ticket && $i->status->isActive()

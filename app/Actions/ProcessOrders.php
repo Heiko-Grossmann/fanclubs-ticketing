@@ -29,7 +29,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class ProcessOrders
 {
-    public const ACTIONS = ['validate', 'request_payment', 'mark_paid', 'mark_assigned', 'confirm_returns', 'message'];
+    public const ACTIONS = ['validate', 'request_payment', 'mark_paid', 'mark_assigned', 'confirm_returns', 'decline', 'message'];
 
     /** @var list<array{to: string, mail: Mailable}> */
     private array $mails = [];
@@ -67,6 +67,7 @@ final class ProcessOrders
                     'mark_paid' => $this->markPaid($fanclub, $trip, $order),
                     'mark_assigned' => $this->transition($order, [OrderItemStatus::Paid], OrderItemStatus::Assigned, 'order.assigned', 'nichts bezahlt'),
                     'confirm_returns' => $this->confirmReturns($order),
+                    'decline' => $this->decline($fanclub, $trip, $order, $options['subject'], $options['body']),
                     'message' => $this->message($fanclub, $trip, $order, $options['subject'], $options['body']),
                 };
 
@@ -212,6 +213,37 @@ final class ProcessOrders
             $item->update(['status' => OrderItemStatus::Returned, 'status_before_return' => null]);
             Audit::log('order_item.confirm_return', $item, ['status' => ['from' => 'return_requested', 'to' => 'returned']]);
         }
+
+        return null;
+    }
+
+    /**
+     * "Absage senden": all open requests and waitlisted tickets of the order become rejected; the member gets a mail
+     * with the given text and the affected tickets.
+     */
+    private function decline(Fanclub $fanclub, Trip $trip, Order $order, string $subject, string $body): ?string
+    {
+        $items = $order->items->filter(fn (OrderItem $i) => in_array($i->status, [OrderItemStatus::Requested, OrderItemStatus::Waitlisted], true));
+        if ($items->isEmpty()) {
+            return 'keine offenen Anfragen oder Warteliste';
+        }
+
+        OrderItem::query()->whereIn('id', $items->pluck('id'))->update(['status' => OrderItemStatus::Rejected]);
+        Audit::log('order.declined', $order, ['items' => $items->count(), 'subject' => $subject]);
+
+        if (! $order->user) {
+            return 'abgesagt, aber Konto gelöscht, keine E-Mail';
+        }
+
+        $lines = $items->map(fn (OrderItem $i) => "- {$i->fullName()} – {$i->description()}")->implode("\n");
+        $this->mails[] = ['to' => $order->user->email, 'mail' => new OrderMessageMail(
+            fanclubName: $fanclub->name,
+            tripTitle: $trip->title(),
+            orderNumber: $order->number,
+            subjectLine: $subject,
+            body: rtrim($body)."\n\n".($items->count() === 1 ? 'Betroffenes Ticket' : 'Betroffene Tickets').":\n{$lines}",
+            orderUrl: route('fanclub.trips.show', ['fanclub' => $fanclub->slug, 'trip' => $trip->id]).'#bestellung',
+        )];
 
         return null;
     }

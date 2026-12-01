@@ -114,8 +114,9 @@ erDiagram
 ```
 
 - Beträge in Cent, Preise als Snapshot in `order_items`.
-- Buchungsphase wird nur berechnet (`Trip::phase()`), nie gespeichert.
-- Platzverändernde Aktionen laufen unter einer Sperre auf die Fanclub-Zeile (`BookingLock`), damit nichts überbucht wird.
+- Vergabemodus: festes Kontingent, festes Kontingent mit Warteliste oder ohne Kontingent (Vergabe durch den Admin), gespeichert als `trips.allocation_mode` + `waitlist_enabled`. Wünscht der Besteller seine Tickets „nur zusammen“, kommen bei zu wenig freien Plätzen alle auf die Warteliste und tragen dieselbe `order_items.waitlist_group`.
+- Buchungsphase wird nur berechnet (`Trip::phase()`), nie gespeichert. Mitglieder ohne Vorabberechtigung sehen die Vorabphase nicht (`BookingPhase::shownTo()`: Status bleibt „Angekündigt“, kein Vorab-Schritt, volles Kontingent als frei bis zur Mitgliederphase).
+- Platzverändernde Aktionen laufen unter einer Sperre auf die Fanclub-Zeile (`BookingLock`), damit nichts überbucht wird. Plätze werden erst beim Absenden belegt; das offene Buchungsformular lädt die freien Plätze alle 15 Sekunden nach (`GET /{slug}/fahrten/{trip}/plaetze`, nur Anzeige, keine Reservierung).
 - `users.is_platform_admin` / `is_platform_support` kennzeichnen das Plattform-Team; diese Konten haben nie eine `MEMBERSHIP` (im Modell erzwungen).
 - `SUPPORT_SESSION` (wie `AUDIT_LOG` ohne Mandanten-Scope, immer nach `fanclub_id` filtern): Anlass, Start, Ablauf (Standard 120 Minuten), Ende; 1 Jahr aufbewahrt.
 
@@ -136,7 +137,7 @@ sequenceDiagram
     App->>App: EnsureFanclubAdmin prüft Sitzung (Benutzer, Fanclub, nicht abgelaufen)
     S->>App: Admin-Aktion
     App->>DB: Audit-Eintrag mit support_session_id
-    S->>App: /{slug} Mitgliederansicht (nur Vorschau, POST abgelehnt)
+    S->>App: /{slug} Mitgliederansicht (nur Vorschau inkl. Entwürfe, POST abgelehnt)
     S->>App: Beenden / Abmelden / Ablauf
     App->>DB: ended_at, Audit "support.session_ended"
     FA->>App: Dashboard "Support-Zugriffe", Protokoll mit Kennzeichen "Support"
@@ -156,9 +157,18 @@ sequenceDiagram
     Mitglied->>App: Anmelden (E-Mail)
     App->>Brevo: Login-Code (sofort)
     Brevo-->>Mitglied: Mail mit Code
-    Mitglied->>App: Code eingeben, Fahrt buchen
+    Mitglied->>App: Code eingeben, Fahrt öffnen
+    loop alle 15 s, solange das Formular offen ist
+        Mitglied->>App: freie Plätze abfragen (nur Anzeige)
+        App->>DB: TripOccupancy lesen
+    end
+    Mitglied->>App: Buchung absenden
     App->>DB: BookingLock, Regeln prüfen (Phase, Limits, Kontingent), Bestellung speichern
-    App->>Brevo: Bestellbestätigung (Queue)
+    App->>Brevo: Bestellbestätigung (Queue): vorgemerkt / Warteliste / Anfrage notiert
+    opt Ohne Kontingent oder Warteliste
+        Admin->>App: zuteilen oder "Absage senden"
+        App->>Brevo: Absage an Besteller ohne Zuteilung (Queue)
+    end
     Admin->>App: Bestellung prüfen (Mitgliederliste), "gültig"
     Admin->>App: Zahlungsaufforderung senden
     App->>Brevo: Zahlungsaufforderung mit GiroCode (Queue)
@@ -254,7 +264,7 @@ flowchart TB
 ### Sicherheit (Kurzfassung, Grundlage für die TOM)
 
 - HTTPS mit Let's Encrypt, HTTP leitet um; bis zum Livegang HTTP-Passwort vor der Produktion.
-- Anmeldung ohne Passwörter: Einmalcode per Mail (gehasht, 10 Minuten, 5 Versuche, Rate-Limit); Admins zusätzlich TOTP.
+- Anmeldung ohne Passwörter: Einmalcode per Mail (gehasht, 10 Minuten, 5 Versuche, Rate-Limit); Admins zusätzlich TOTP. Rate-Limits auch für Buchungen (10/min) und die Freiplatz-Abfrage (30/min) je Konto.
 - Mandantentrennung im Code erzwungen (fail closed), Tests dafür.
 - Server: SSH nur per Schlüssel, je Zweck eigener Schlüssel; Datenbank nur über localhost; Fail2Ban; Plesk mit MFA.
 - Geheimnisse nur in `shared/.env` auf dem Server (Rechte 600), nie im Repo.

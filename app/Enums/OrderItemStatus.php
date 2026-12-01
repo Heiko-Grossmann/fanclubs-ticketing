@@ -25,8 +25,8 @@ enum OrderItemStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Booked => 'Gebucht',
-            self::Requested => 'Wunsch eingereicht',
+            self::Booked => 'Vorgemerkt',
+            self::Requested => 'Anfrage notiert',
             self::Allocated => 'Zugeteilt',
             self::Waitlisted => 'Warteliste',
             self::Rejected => 'Abgelehnt',

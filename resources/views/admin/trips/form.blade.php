@@ -146,19 +146,23 @@
 
         <section class="card grid gap-4 sm:grid-cols-4">
             <h2 class="text-2xl sm:col-span-4">Vergabe und Bus</h2>
-            <label class="label sm:col-span-2">
-                Vergabemodus
-                <select name="allocation_mode" class="input">
-                    @foreach (AllocationMode::cases() as $mode)
-                        <option value="{{ $mode->value }}" @selected(old('allocation_mode', $trip->allocation_mode?->value ?? 'quota') === $mode->value)>{{ $mode->label() }}</option>
+            @php
+                $allocationOptions = AllocationMode::options();
+                $allocation = old('allocation', AllocationMode::optionFor($trip->allocation_mode ?? AllocationMode::Quota, (bool) $trip->waitlist_enabled));
+            @endphp
+            <div class="label sm:col-span-4" x-data="{ allocation: @js($allocation), hints: @js(array_map(fn ($o) => $o[1], $allocationOptions)) }">
+                <span class="flex items-center gap-2">
+                    <label for="allocation">Vergabemodus</label>
+                    <x-info-tip>Bei (Top-)Spielen mit zu erwartend hoher Nachfrage empfehlen wir die Vergabe ohne Kontingent.</x-info-tip>
+                </span>
+                <select id="allocation" name="allocation" class="input sm:max-w-md" x-model="allocation">
+                    @foreach ($allocationOptions as $key => [$optionLabel])
+                        <option value="{{ $key }}" @selected($allocation === $key)>{{ $optionLabel }}</option>
                     @endforeach
                 </select>
+                <span class="text-sm font-normal text-zinc-600" x-text="hints[allocation]">{{ $allocationOptions[$allocation][1] ?? '' }}</span>
                 <x-field-error name="allocation_mode" />
-            </label>
-            <label class="flex items-start gap-3 text-sm sm:col-span-2 sm:pt-6">
-                <input type="checkbox" name="waitlist_enabled" value="1" class="mt-0.5 size-5" @checked(old('waitlist_enabled', $trip->waitlist_enabled))>
-                <span>Warteliste, wenn das Kontingent ausgebucht ist<br><span class="text-zinc-600">Bei Wunschbuchung entscheidet ohnehin der Admin.</span></span>
-            </label>
+            </div>
             <label class="label">
                 Busplätze gesamt
                 <input type="number" name="bus_seats" class="input" min="1" required x-model="busSeats">

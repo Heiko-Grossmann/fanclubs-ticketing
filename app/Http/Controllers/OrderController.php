@@ -36,10 +36,12 @@ class OrderController extends Controller
             $trip, $membership, $user,
             $request->tickets(), $request->busOnly(),
             $request->validated('contact_email'), $request->validated('contact_phone'),
+            keepTogether: $request->boolean('keep_together'),
         );
 
         $hasRequests = $items->contains(fn (OrderItem $i) => $i->status === OrderItemStatus::Requested);
         $waitlisted = $items->filter(fn (OrderItem $i) => $i->status === OrderItemStatus::Waitlisted)->count();
+        $reserved = $items->filter(fn (OrderItem $i) => $i->status === OrderItemStatus::Booked)->count();
 
         Mail::to($user->email)->queue(new OrderConfirmationMail(
             fanclubName: $fanclub->name,
@@ -51,12 +53,16 @@ class OrderController extends Controller
             hasRequests: $hasRequests,
             hasWaitlist: $waitlisted > 0,
             orderUrl: route('fanclub.trips.show', ['trip' => $trip]).'#bestellung',
+            hasReserved: $reserved > 0,
         ));
 
-        $message = $hasRequests
-            ? "Dein Wunsch ist eingereicht (Bestellnummer {$order->number}). Der Vorstand teilt die Tickets zu."
-            : ($isFollowUp ? 'Nachbuchung' : 'Buchung')." erfolgreich (Bestellnummer {$order->number}).";
-        if ($waitlisted > 0) {
+        $message = match (true) {
+            $hasRequests => "Deine Ticketanfrage ist notiert (Bestellnummer {$order->number}). Du erhältst eine Zu- oder Absage.",
+            $reserved === 0 => "Deine Bestellung ist eingegangen (Bestellnummer {$order->number}) und steht auf der Warteliste. Wird ein Platz frei, rückst du nach.",
+            default => ($reserved === 1 ? 'Dein Platz ist' : "Deine {$reserved} Plätze sind")
+                ." vorgemerkt (Bestellnummer {$order->number}) und werden mit der Zahlungsaufforderung bestätigt.",
+        };
+        if ($waitlisted > 0 && $reserved > 0) {
             $message .= " {$waitlisted} ".($waitlisted === 1 ? 'Ticket steht' : 'Tickets stehen').' auf der Warteliste.';
         }
 
@@ -106,7 +112,7 @@ class OrderController extends Controller
                 $item->update(['status' => OrderItemStatus::Withdrawn]);
                 Audit::log('order_item.withdrawn', $item, ['status' => ['from' => $from->value, 'to' => OrderItemStatus::Withdrawn->value]]);
 
-                return "Wunsch für {$item->fullName()} zurückgezogen.";
+                return "Anfrage für {$item->fullName()} zurückgezogen.";
             }
 
             if ($item->status->canRequestReturn()) {

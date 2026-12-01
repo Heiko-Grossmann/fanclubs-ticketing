@@ -27,7 +27,7 @@
                             <span class="chip {{ $phase === BookingPhase::Draft ? 'bg-amber-50 text-amber-900' : '' }}">{{ $phase->label() }}</span>
                             <div class="text-sm text-zinc-600">
                                 {{ $trip->match_date->isoFormat('dd, DD.MM.YYYY') }}{{ $trip->kickoffLabel() ? ', '.$trip->kickoffLabel().' Uhr' : ', Anstoß offen' }}
-                                · {{ $trip->allocation_mode->shortLabel() }}
+                                · {{ $trip->allocationLabel() }}
                                 · {{ $trip->ticketQuota() }} Tickets · {{ $trip->busOnlySeats() }} Nur-Bus-Plätze
                             </div>
                         </div>

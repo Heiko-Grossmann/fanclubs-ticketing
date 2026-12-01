@@ -28,11 +28,12 @@ class OrderConfirmationMail extends Mailable implements ShouldQueue
         public readonly bool $hasRequests,
         public readonly bool $hasWaitlist,
         public readonly string $orderUrl,
+        public readonly bool $hasReserved = false,
     ) {}
 
     public function envelope(): Envelope
     {
-        $subject = $this->hasRequests && ! $this->isFollowUp ? 'Dein Ticketwunsch' : ($this->isFollowUp ? 'Deine Nachbuchung' : 'Deine Buchung');
+        $subject = $this->isFollowUp ? 'Deine Nachbuchung' : ($this->hasRequests ? 'Deine Ticketanfrage' : 'Deine Bestellung');
 
         return new Envelope(subject: "{$subject} {$this->orderNumber} – {$this->tripTitle}");
     }

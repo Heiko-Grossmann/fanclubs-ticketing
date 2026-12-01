@@ -88,8 +88,8 @@ class OrderController extends Controller
             'orders.*' => ['integer'],
             'due_on' => ['nullable', 'required_if:action,request_payment', 'date_format:Y-m-d',
                 'after_or_equal:'.today()->toDateString(), 'before_or_equal:'.$trip->match_date->toDateString()],
-            'subject' => ['nullable', 'required_if:action,message', 'string', 'max:150', 'not_regex:/[\r\n]/'],
-            'body' => ['nullable', 'required_if:action,message', 'string', 'max:5000'],
+            'subject' => ['nullable', 'required_if:action,message,decline', 'string', 'max:150', 'not_regex:/[\r\n]/'],
+            'body' => ['nullable', 'required_if:action,message,decline', 'string', 'max:5000'],
         ], [
             'orders.required' => 'Bitte wähle mindestens eine Bestellung aus.',
             'due_on.before_or_equal' => 'Die Zahlungsfrist darf höchstens bis zum Spieltag gehen.',
@@ -110,6 +110,7 @@ class OrderController extends Controller
             'mark_paid' => 'als bezahlt markiert',
             'mark_assigned' => 'als zugewiesen markiert',
             'confirm_returns' => 'Abgabe bestätigt',
+            'decline' => 'Absage gesendet',
             'message' => 'Nachricht gesendet',
         ];
         $message = "{$result['done']} ".($result['done'] === 1 ? 'Bestellung' : 'Bestellungen').": {$labels[$data['action']]}.";
