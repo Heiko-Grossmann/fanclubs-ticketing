@@ -71,6 +71,32 @@ it('shows board members and VIPs their advance booking start', function () {
         ->assertSee($trip->advance_booking_from->isoFormat('dddd, DD.MM.YYYY, HH:mm'));
 });
 
+it('hides the advance phase from members without advance access', function () {
+    $trip = Trip::factory()->for($this->fanclub)->withCategories([['Stehplatz', 30, 1800]])->create([
+        'opponent' => 'Frühstart SV',
+        'advance_booking_from' => now()->subHour(),
+    ]);
+    Membership::factory()->for($this->fanclub)->create(['advance_access' => AdvanceAccess::Vip]);
+    $vip = Membership::acrossFanclubs()->where('advance_access', AdvanceAccess::Vip)->first()->user;
+    $this->actingAs($vip)->post(bookingUrl($trip), bookingPayload($trip, [['Stehplatz', $vip->first_name, $vip->last_name]]))
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($this->member)->get("/{$this->fanclub->slug}")
+        ->assertSee('Frühstart SV')->assertSee('Angekündigt')->assertDontSee('Vorabbuchung');
+    $this->actingAs($this->member)->get("/{$this->fanclub->slug}/fahrten/{$trip->id}")
+        ->assertOk()
+        ->assertSee('Angekündigt')
+        ->assertSee('Mitgliederphase')
+        ->assertSee('30 Tickets im Kontingent')
+        ->assertDontSee('Vorab')
+        ->assertDontSee('Vorstand und VIPs')
+        ->assertDontSee('29 von 30 frei');
+
+    // board members and VIPs still see it
+    $this->actingAs($vip)->get("/{$this->fanclub->slug}/fahrten/{$trip->id}")
+        ->assertSee('Vorstand und VIPs')->assertSee('29 von 30 frei');
+});
+
 it('shows the booking form during the member phase', function () {
     $trip = Trip::factory()->for($this->fanclub)->inMemberPhase()->withCategories()->create();
 

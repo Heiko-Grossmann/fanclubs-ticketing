@@ -86,6 +86,12 @@ class Membership extends Model
         return $this->isActive() && $this->role === MembershipRole::Admin;
     }
 
+    /** Whether this member may book in the advance phase (board or VIP, fanclub members only). */
+    public function hasAdvanceAccess(): bool
+    {
+        return $this->is_club_member && $this->advance_access !== AdvanceAccess::None;
+    }
+
     /** Label for the fanclub membership flag ("Mitglied" / "Nichtmitglied"). */
     public function clubMemberLabel(): string
     {

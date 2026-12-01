@@ -81,7 +81,7 @@
             <h2 class="mt-8 text-2xl">Kommende Fahrten</h2>
             @forelse ($trips as $trip)
                 @php
-                    $phase = $trip->phase();
+                    $phase = $trip->phase()->shownTo($membership);
                     $minPrice = $trip->categories->min(fn ($c) => $c->totalPriceCents($trip));
                 @endphp
                 <a href="{{ route('fanclub.trips.show', ['trip' => $trip]) }}"

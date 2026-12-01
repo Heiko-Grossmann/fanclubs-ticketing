@@ -41,7 +41,9 @@ class TripController extends Controller
         return view('trips.show', [
             'trip' => $trip,
             'membership' => $membership,
-            'phase' => $phase,
+            'phase' => $phase->shownTo($membership),
+            // Free seats would reveal advance bookings to members who must not know about them.
+            'hidesAdvance' => $phase->shownTo($membership) !== $phase,
             'opensAt' => $trip->bookingOpensFor($membership->advance_access, isClubMember: $membership->is_club_member),
             'isPreview' => $isPreview,
             'occupancy' => $occupancy,

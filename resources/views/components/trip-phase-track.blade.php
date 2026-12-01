@@ -1,4 +1,4 @@
-@props(['trip', 'phase'])
+@props(['trip', 'phase', 'showAdvance' => true])
 @php
     use App\Enums\BookingPhase;
     /** @var \App\Models\Trip $trip */
@@ -7,7 +7,7 @@
     $nonMembersFrom = $trip->nonMembersFrom();
 
     $steps = array_values(array_filter([
-        $trip->hasAdvanceBooking() ? [BookingPhase::Advance, 'Vorabbuchung', 'ab '.$at($trip->advance_booking_from), "Vorstand und VIPs, max. {$limit} ".($limit === 1 ? 'Ticket' : 'Tickets')] : null,
+        $showAdvance && $trip->hasAdvanceBooking() ? [BookingPhase::Advance, 'Vorabbuchung', 'ab '.$at($trip->advance_booking_from), "Vorstand und VIPs, max. {$limit} ".($limit === 1 ? 'Ticket' : 'Tickets')] : null,
         [BookingPhase::Members, 'Mitgliederphase', 'ab '.$at($trip->booking_from), 'Tickets nur für Mitglieder'],
         [BookingPhase::Open, 'Nichtmitglieder', $nonMembersFrom ? 'ab '.$at($nonMembersFrom) : 'nach Freigabe durch den Vorstand', 'Restplätze auch für Nichtmitglieder'],
         [BookingPhase::Closed, 'Buchungsschluss', 'ab '.$at($trip->booking_until), 'danach keine Buchung'],

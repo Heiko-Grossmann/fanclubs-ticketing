@@ -39,7 +39,7 @@
             @foreach ($trip->categories as $category)
                 <div class="flex justify-between gap-3 border-b border-zinc-200 py-1.5 text-sm">
                     <span>{{ $category->name }}<small class="block text-zinc-600">
-                        {{ $trip->allocation_mode === \App\Enums\AllocationMode::Quota && $phase !== BookingPhase::Draft
+                        {{ $trip->allocation_mode === \App\Enums\AllocationMode::Quota && $phase !== BookingPhase::Draft && ! $hidesAdvance
                             ? $occupancy->free($category).' von '.$category->quantity.' frei'
                             : $category->quantity.' Tickets im Kontingent' }}
                     </small></span>
@@ -59,7 +59,7 @@
     </article>
 
     @if ($phase !== BookingPhase::Draft)
-        <x-trip-phase-track :trip="$trip" :phase="$phase" />
+        <x-trip-phase-track :trip="$trip" :phase="$phase" :show-advance="$membership->hasAdvanceAccess()" />
     @endif
 
     @if ($order)
