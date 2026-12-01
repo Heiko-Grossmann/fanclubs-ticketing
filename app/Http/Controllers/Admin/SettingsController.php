@@ -2,15 +2,23 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\MembershipRole;
+use App\Enums\MembershipStatus;
 use App\Http\Controllers\Controller;
+use App\Mail\BankAccountChangedMail;
 use App\Models\Fanclub;
+use App\Models\Membership;
+use App\Models\User;
 use App\Support\Audit;
 use App\Support\ColorSchemes;
 use App\Support\Iban;
 use App\Support\Money;
+use App\Support\SupportAccess;
 use App\Support\TripSchedule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -21,6 +29,8 @@ use Illuminate\View\View;
  */
 class SettingsController extends Controller
 {
+    public function __construct(private readonly SupportAccess $support) {}
+
     public function edit(Fanclub $fanclub): View
     {
         $rules = $fanclub->defaultTripSchedule();
@@ -46,6 +56,8 @@ class SettingsController extends Controller
             'surcharge' => Money::toInput($fanclub->nonMemberSurchargeCents()),
             'legal' => $fanclub->legalContact() ?? ['name' => '', 'address' => '', 'email' => '', 'privacy_contact' => ''],
             'colorScheme' => $fanclub->colorSchemeKey(),
+            'bankLocked' => $this->support->current() !== null,
+            'singleAdmin' => $this->activeAdmins()->count() < 2,
         ]);
     }
 
@@ -167,6 +179,14 @@ class SettingsController extends Controller
             'legal' => $legal,
         ];
 
+        $bankChanged = $before['bank'] !== $after['bank'];
+        // The most valuable target: never changeable by platform staff, only by the fanclub's own admins.
+        if ($bankChanged && $this->support->current() !== null) {
+            throw ValidationException::withMessages([
+                'bank_iban' => 'Die Bankverbindung kann in einer Support-Sitzung nicht geändert werden. Das macht ein Admin des Fanclubs selbst.',
+            ]);
+        }
+
         $oldScheme = $fanclub->colorSchemeKey();
         $scheme = $data['color_scheme'] ?? $oldScheme;
 
@@ -186,7 +206,62 @@ class SettingsController extends Controller
             Audit::log('settings.updated', $fanclub, $changes);
         }
 
-        return back()->with('status', 'Einstellungen gespeichert. Kategorien und Termine gelten für neu angelegte Fahrten.');
+        $status = 'Einstellungen gespeichert. Kategorien und Termine gelten für neu angelegte Fahrten.';
+        if ($bankChanged) {
+            $recipients = $this->notifyBankChange($fanclub, $before['bank'], $after['bank'], $request->user());
+            $status .= ' Die Änderung der Bankverbindung wurde an '.$recipients.' '.($recipients === 1 ? 'Adresse' : 'Adressen').' gemeldet.';
+            if ($this->activeAdmins()->count() < 2) {
+                $status .= ' Tipp: Trag einen zweiten Admin ein, damit solche Änderungen jemand mitbekommt.';
+            }
+        }
+
+        return back()->with('status', $status);
+    }
+
+    /**
+     * Security notice to all active admins (including whoever changed it) and the fanclub's contact addresses,
+     * so that a change through a stolen session does not go unnoticed. One mail per address.
+     *
+     * @param  array{holder: string, iban: string, bic: string|null}|null  $old
+     * @param  array{holder: string, iban: string, bic: string|null}|null  $new
+     */
+    private function notifyBankChange(Fanclub $fanclub, ?array $old, ?array $new, User $changedBy): int
+    {
+        $describe = fn (?array $bank) => $bank === null ? null : "{$bank['holder']}, IBAN ".Iban::mask($bank['iban']);
+
+        $recipients = $this->activeAdmins()->map(fn (Membership $m) => $m->user->email)
+            ->push($fanclub->contact_email, $fanclub->legalContact()['email'] ?? null)
+            ->filter()
+            ->map(fn (string $email) => User::normalizeEmail($email))
+            ->unique()
+            ->values();
+
+        foreach ($recipients as $email) {
+            Mail::to($email)->queue(new BankAccountChangedMail(
+                fanclubName: $fanclub->name,
+                oldAccount: $describe($old),
+                newAccount: $describe($new),
+                changedBy: $changedBy->full_name,
+                changedAt: now()->isoFormat('DD.MM.YYYY, HH:mm'),
+                settingsUrl: route('fanclub.admin.settings.edit'),
+            ));
+        }
+
+        return $recipients->count();
+    }
+
+    /**
+     * @return Collection<int, Membership>
+     */
+    private function activeAdmins(): Collection
+    {
+        return Membership::query()
+            ->where('role', MembershipRole::Admin)
+            ->where('status', MembershipStatus::Active)
+            ->with('user')
+            ->get()
+            ->filter(fn (Membership $m) => $m->user !== null)
+            ->values();
     }
 
     /**

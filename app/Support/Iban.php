@@ -43,6 +43,18 @@ final class Iban
         return trim(chunk_split(self::normalize($iban), 4, ' '));
     }
 
+    /** "DE89370400440532013000" → "DE89 •••• •••• •••• ••30 00" (country, check digits and last 4 visible) */
+    public static function mask(?string $iban): string
+    {
+        $iban = self::normalize($iban);
+        if (strlen($iban) <= 8) {
+            return self::format($iban);
+        }
+
+        // mb_str_split: "•" is multibyte, chunk_split would cut it apart
+        return implode(' ', mb_str_split(substr($iban, 0, 4).str_repeat('•', strlen($iban) - 8).substr($iban, -4), 4));
+    }
+
     public static function normalizeBic(?string $bic): string
     {
         return strtoupper((string) preg_replace('/\s+/', '', (string) $bic));

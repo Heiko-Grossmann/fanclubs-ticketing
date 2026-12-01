@@ -60,22 +60,33 @@
                 <h2 class="text-2xl">Bankverbindung für Zahlungsaufforderungen</h2>
                 <p class="mt-1 text-sm text-zinc-600">
                     Mitglieder überweisen direkt auf dieses Konto des Fanclubs; die Plattform nimmt kein Geld an.
-                    Daraus entsteht auch der GiroCode (QR-Code für die Banking-App). Änderungen werden protokolliert.
+                    Daraus entsteht auch der GiroCode (QR-Code für die Banking-App). Änderungen werden protokolliert,
+                    und alle Admins sowie die Kontaktadressen des Fanclubs bekommen sofort eine E-Mail.
                 </p>
+                @if ($bankLocked)
+                    <p class="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                        Support-Sitzung: Die Bankverbindung ist nur lesbar. Ändern kann sie nur ein Admin des Fanclubs selbst.
+                    </p>
+                @elseif ($singleAdmin)
+                    <p class="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                        Du bist der einzige Admin. Wir empfehlen einen zweiten Admin (unter Mitglieder die Rolle „Admin“ vergeben),
+                        damit Änderungen an der Bankverbindung jemand mitbekommt.
+                    </p>
+                @endif
             </div>
             <label class="label sm:col-span-4">
                 Kontoinhaber
-                <input type="text" name="bank_holder" class="input" maxlength="70" value="{{ old('bank_holder', $bank['holder']) }}" autocomplete="off">
+                <input type="text" name="bank_holder" class="input" maxlength="70" value="{{ old('bank_holder', $bank['holder']) }}" autocomplete="off" @readonly($bankLocked)>
                 <x-field-error name="bank_holder" />
             </label>
             <label class="label sm:col-span-3">
                 IBAN
-                <input type="text" name="bank_iban" class="input font-mono" maxlength="42" value="{{ old('bank_iban', $bank['iban']) }}" autocomplete="off" spellcheck="false">
+                <input type="text" name="bank_iban" class="input font-mono" maxlength="42" value="{{ old('bank_iban', $bank['iban']) }}" autocomplete="off" spellcheck="false" @readonly($bankLocked)>
                 <x-field-error name="bank_iban" />
             </label>
             <label class="label">
                 BIC (optional)
-                <input type="text" name="bank_bic" class="input font-mono" maxlength="15" value="{{ old('bank_bic', $bank['bic']) }}" autocomplete="off" spellcheck="false">
+                <input type="text" name="bank_bic" class="input font-mono" maxlength="15" value="{{ old('bank_bic', $bank['bic']) }}" autocomplete="off" spellcheck="false" @readonly($bankLocked)>
                 <x-field-error name="bank_bic" />
             </label>
             <label class="label sm:col-span-2">
