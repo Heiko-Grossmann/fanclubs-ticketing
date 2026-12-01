@@ -23,7 +23,7 @@ Die Anmeldung gilt für die ganze Seite: Zum Rollenwechsel abmelden oder je Roll
 | Rolle | Anmelden | Danach | 2FA |
 | --- | --- | --- | --- |
 | Plattform-Admin | `<basis>/plattform/anmelden` | `<basis>/plattform` (Fanclubs, Anfragen, Freischalten); Support-Team und Support-Sitzungen unter `<basis>/plattform/support` | ja |
-| Support | `<basis>/plattform/anmelden` (wird vom Plattform-Admin unter `<basis>/plattform/support` angelegt, nur mit Firmenadresse; Konten des Plattform-Teams sind nie Fanclub-Mitglied, dafür private Adresse nutzen) | `<basis>/plattform/support`: Support-Sitzung mit Anlass starten → Admin-Bereich des Fanclubs für 2 Stunden; für den Fanclub sichtbar, Aktionen als „Support“ protokolliert | ja |
+| Support | `<basis>/plattform/anmelden` (wird vom Plattform-Admin unter `<basis>/plattform/support` angelegt, nur mit Firmenadresse; Konten des Plattform-Teams sind nie Fanclub-Mitglied, dafür private Adresse nutzen) | `<basis>/plattform/support`: Support-Sitzung mit Anlass starten → Admin-Bereich des Fanclubs für 2 Stunden, dazu die Mitgliederansicht als Vorschau (nur ansehen, nicht buchen); für den Fanclub sichtbar, Aktionen als „Support“ protokolliert | ja |
 | Fanclub-Admin | `<basis>/<slug>/anmelden` | Startseite des Fanclubs, Button „Admin-Bereich“ → `<basis>/<slug>/admin` | ja, beim ersten Öffnen des Admin-Bereichs |
 | Mitglied (Adresse auf der Mitgliederliste) | `<basis>/<slug>/anmelden` | sofort freigeschaltet als „Mitglied“, sieht die Fahrten | nein |
 | Neue Person (Adresse nicht auf der Liste) | `<basis>/<slug>/anmelden` | Name angeben, wartet auf Freigabe durch den Fanclub-Admin (als Mitglied oder Nichtmitglied) | nein |

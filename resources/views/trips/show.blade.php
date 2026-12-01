@@ -66,7 +66,14 @@
         @include('trips.partials.order')
     @endif
 
-    @if ($booking)
+    @if ($supportPreview ?? false)
+        <p class="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Vorschau im Support: So sehen Mitglieder diese Fahrt. Buchen ist hier nicht möglich; Bestellungen findest du im Admin-Bereich.
+            @if ($phase !== BookingPhase::Draft)
+                <a href="{{ route('fanclub.admin.trips.orders', ['trip' => $trip]) }}" class="underline">Bestellungen dieser Fahrt</a>
+            @endif
+        </p>
+    @elseif ($booking)
         @include('trips.partials.booking-form')
     @else
         @php

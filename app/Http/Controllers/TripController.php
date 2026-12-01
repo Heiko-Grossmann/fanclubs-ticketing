@@ -29,6 +29,7 @@ class TripController extends Controller
         $membership = $request->attributes->get('membership');
         $user = $request->user();
         $isPreview = ! $trip->isVisibleToMembers();
+        $supportPreview = (bool) $request->attributes->get('support_preview');
 
         abort_if($isPreview && ! $membership->isActiveAdmin(), 404);
 
@@ -45,7 +46,7 @@ class TripController extends Controller
             'isPreview' => $isPreview,
             'occupancy' => $occupancy,
             'order' => $order,
-            'booking' => $isPreview ? null : $this->bookingOptions($trip, $phase, $membership, $user->first_name, $user->last_name, $user->email, $order, $occupancy),
+            'booking' => $isPreview || $supportPreview ? null : $this->bookingOptions($trip, $phase, $membership, $user->first_name, $user->last_name, $user->email, $order, $occupancy),
         ]);
     }
 

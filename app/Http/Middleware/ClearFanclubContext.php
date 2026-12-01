@@ -26,6 +26,7 @@ class ClearFanclubContext
         $this->support->setCurrent(null);
         View::share('fanclub', null);
         View::share('supportSession', null);
+        View::share('supportPreview', false);
 
         return $next($request);
     }

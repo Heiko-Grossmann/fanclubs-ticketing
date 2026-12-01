@@ -6,6 +6,7 @@ use App\Models\Fanclub;
 use App\Models\MemberListEntry;
 use App\Models\Membership;
 use App\Models\SupportSession;
+use App\Models\Trip;
 use App\Models\User;
 use App\Support\SupportAccess;
 use Illuminate\Support\Facades\Mail;
@@ -258,4 +259,38 @@ it('does not approve a fanclub request with a staff address as first admin', fun
         ->assertSessionHasErrors('admins');
 
     expect($request->fresh()->isActive())->toBeFalse();
+});
+
+it('shows the member view read-only during a support session', function () {
+    $trip = Trip::factory()->for($this->fanclub)->inMemberPhase()->withCategories([['Stehplatz', 5, 1800]])
+        ->create(['opponent' => 'FC Hafenstadt', 'match_date' => today()->addDays(5)]);
+
+    // without a session: only the hint card
+    actingWithTwoFactor($this->supporter)->get('/nordkurve')->assertSee('Support-Sitzung starten')->assertDontSee('FC Hafenstadt');
+    actingWithTwoFactor($this->supporter)->get("/nordkurve/fahrten/{$trip->id}")->assertRedirect('/nordkurve');
+
+    $test = startSupport($this->supporter, $this->fanclub);
+    $test->get('/nordkurve')->assertOk()->assertSee('Mitgliederansicht')->assertSee('FC Hafenstadt')->assertDontSee('Support-Sitzung starten');
+    $test->get("/nordkurve/fahrten/{$trip->id}")->assertOk()
+        ->assertSee('Vorschau im Support')
+        ->assertDontSee("/fahrten/{$trip->id}/buchen", false);
+
+    // booking is refused on the server, nothing is created
+    $test->post(bookingUrl($trip), bookingPayload($trip))->assertForbidden();
+    expect(itemsOf($trip))->toHaveCount(0)
+        ->and(Membership::acrossFanclubs()->where('user_id', $this->supporter->id)->exists())->toBeFalse();
+
+    // sanity check: a member in the same phase does get the form
+    actingWithTwoFactor(member($this->fanclub))->get("/nordkurve/fahrten/{$trip->id}")->assertSee("/fahrten/{$trip->id}/buchen", false);
+});
+
+it('does not affect members while a support session is running', function () {
+    $trip = Trip::factory()->for($this->fanclub)->inMemberPhase()->withCategories([['Stehplatz', 5, 1800]])
+        ->create(['match_date' => today()->addDays(5)]);
+    startSupport($this->supporter, $this->fanclub);
+
+    $member = member($this->fanclub);
+    $this->actingAs($member)->post(bookingUrl($trip), bookingPayload($trip))->assertSessionHasNoErrors();
+
+    expect(itemsOf($trip))->toHaveCount(1);
 });

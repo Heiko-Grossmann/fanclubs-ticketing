@@ -46,10 +46,17 @@
                     <b>Support-Sitzung</b> · Anlass: {{ $supportSession->reason }} · endet um {{ $supportSession->expires_at->format('H:i') }} Uhr ·
                     Aktionen werden als Support protokolliert
                 </span>
+                <span class="flex flex-wrap items-center gap-3">
+                @if ($supportPreview ?? false)
+                    <a href="{{ route('fanclub.admin.dashboard', ['fanclub' => $supportSession->fanclub->slug]) }}" class="underline">Admin-Bereich</a>
+                @else
+                    <a href="{{ route('fanclub.home', ['fanclub' => $supportSession->fanclub->slug]) }}" class="underline">Mitgliederansicht</a>
+                @endif
                 <form method="POST" action="{{ route('platform.support.end') }}">
                     @csrf
                     <button type="submit" class="cursor-pointer rounded-md border border-amber-400 bg-white px-3 py-1 font-medium hover:bg-amber-100">Sitzung beenden</button>
                 </form>
+                </span>
             </div>
         </div>
     @endif

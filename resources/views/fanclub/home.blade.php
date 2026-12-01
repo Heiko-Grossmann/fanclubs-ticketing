@@ -14,7 +14,7 @@
             <a href="{{ route('fanclub.login') }}" class="btn btn-primary mt-6">Anmelden oder registrieren</a>
         </section>
     @else
-        @if (auth()->user()->canProvideSupport())
+        @if (auth()->user()->canProvideSupport() && ! $supportPreview)
             <div class="card max-w-xl">
                 <h2 class="text-3xl">Du bist als {{ auth()->user()->is_platform_admin ? 'Plattform-Admin' : 'Support' }} angemeldet</h2>
                 <p class="mt-2 text-sm text-zinc-600">
@@ -53,6 +53,13 @@
             </div>
         @else
             <div class="flex flex-wrap items-end justify-between gap-3">
+                @if ($supportPreview)
+                <div>
+                    <h1 class="text-4xl">Mitgliederansicht</h1>
+                    <p class="mt-1 text-sm text-zinc-600">Vorschau im Support: so sehen aktive Mitglieder ohne Vorabberechtigung die Fahrten. Buchen ist nicht möglich.</p>
+                </div>
+                <a href="{{ route('fanclub.admin.dashboard') }}" class="btn btn-dark">Admin-Bereich</a>
+                @else
                 <div>
                     <h1 class="text-4xl">Hallo {{ auth()->user()->first_name }}</h1>
                     <p class="mt-1 text-sm text-zinc-600">
@@ -67,6 +74,7 @@
                 </div>
                 @if ($membership->isActiveAdmin())
                     <a href="{{ route('fanclub.admin.dashboard') }}" class="btn btn-dark">Admin-Bereich</a>
+                @endif
                 @endif
             </div>
 

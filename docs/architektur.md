@@ -11,6 +11,7 @@ flowchart LR
     M["Mitglied / Nichtmitglied<br/>Browser, mobil"]
     FA["Fanclub-Admin<br/>Browser + Authenticator-App"]
     PA["Plattform-Admin (CUADRUM)<br/>Browser + Authenticator-App"]
+    SU["Support (CUADRUM)<br/>Firmenkonto + Authenticator-App"]
     I["Interessent<br/>neuer Fanclub"]
 
     P(["Fanclubs-Ticketing<br/>fanclubs-ticketing.de"])
@@ -22,7 +23,8 @@ flowchart LR
 
     M -- "Anmelden per Mail-Code, buchen, Tickets abgeben" --> P
     FA -- "Fahrten, Bestellungen, Mitglieder, Zahlungen" --> P
-    PA -- "Fanclubs freischalten und verwalten" --> P
+    PA -- "Fanclubs freischalten und verwalten,<br/>Support-Team, Support-Sitzungen" --> P
+    SU -- "Support-Sitzung: Admin-Bereich eines<br/>Fanclubs, befristet, protokolliert" --> P
     I -- "Fanclub anfragen" --> P
     P -- "Login-Codes, Bestätigungen, Zahlungsaufforderungen" --> B
     B -- "Mails" --> M
@@ -34,6 +36,8 @@ flowchart LR
 ```
 
 Rollen nach DSGVO: Der **Fanclub** ist Verantwortlicher für die Daten seiner Mitglieder und Bestellungen, **CUADRUM** ist Auftragsverarbeiter, **webspace-verkauf.de** (Hosting) und **Brevo** (Mail) sind Unterauftragsverarbeiter. GitHub enthält nur Code, keine Personendaten.
+
+Konten des Plattform-Teams (Plattform-Admin, Support) sind Firmenkonten und nie Mitglied oder Admin eines Fanclubs. In den Admin-Bereich eines Fanclubs kommen sie nur über eine Support-Sitzung (siehe Abschnitt 2).
 
 ## 2. Komponenten der Anwendung
 
@@ -47,11 +51,13 @@ flowchart TB
         MEM["Mitgliederbereich /{slug}<br/>Fahrten, Buchen, Bestellungen"]
         ADM["Fanclub-Admin /{slug}/admin<br/>Fahrten, Bestellungen, Mitglieder,<br/>Einstellungen, Exporte"]
         PLT["Plattform /plattform<br/>Fanclubs, Anfragen, Nutzung"]
+        SPT["Support /plattform/support<br/>Support-Team, Sitzungen starten/beenden"]
     end
 
     subgraph MW["Middleware"]
         RF["ResolveFanclub<br/>setzt CurrentFanclub"]
-        GUARD["auth, fanclub.admin,<br/>platform.admin, two-factor"]
+        GUARD["auth, fanclub.admin,<br/>platform.admin, platform.support,<br/>two-factor"]
+        SA["SupportAccess<br/>aktive Support-Sitzung<br/>(Plattform-Team im Fanclub-Admin)"]
     end
 
     subgraph Domain["Fachlogik"]
@@ -73,6 +79,9 @@ flowchart TB
     MEM --> RF --> GUARD --> ACT
     ADM --> RF
     PLT --> GUARD
+    SPT --> GUARD
+    GUARD -- "fanclub.admin für Plattform-Team" --> SA
+    SA -- "support_session_id im Audit-Log" --> SUP
     ACT --> SUP
     ACT --> TEN --> DB
     SUP --> DB
@@ -97,6 +106,9 @@ erDiagram
     ORDER ||--o{ PAYMENT_REQUEST : "Zahlungsaufforderungen"
     PAYMENT_REQUEST ||--o{ ORDER_ITEM : umfasst
     FANCLUB ||--o{ AUDIT_LOG : protokolliert
+    FANCLUB ||--o{ SUPPORT_SESSION : "Support-Zugriffe"
+    USER ||--o{ SUPPORT_SESSION : "Plattform-Team"
+    SUPPORT_SESSION ||--o{ AUDIT_LOG : kennzeichnet
     FANCLUB ||--o{ FANCLUB_SLUG_REDIRECT : "alte Adressen"
     USER ||--o{ LOGIN_CODE : "Einmalcodes"
 ```
@@ -104,6 +116,31 @@ erDiagram
 - Beträge in Cent, Preise als Snapshot in `order_items`.
 - Buchungsphase wird nur berechnet (`Trip::phase()`), nie gespeichert.
 - Platzverändernde Aktionen laufen unter einer Sperre auf die Fanclub-Zeile (`BookingLock`), damit nichts überbucht wird.
+- `users.is_platform_admin` / `is_platform_support` kennzeichnen das Plattform-Team; diese Konten haben nie eine `MEMBERSHIP` (im Modell erzwungen).
+- `SUPPORT_SESSION` (wie `AUDIT_LOG` ohne Mandanten-Scope, immer nach `fanclub_id` filtern): Anlass, Start, Ablauf (Standard 120 Minuten), Ende; 1 Jahr aufbewahrt.
+
+### Ablauf: Support-Sitzung
+
+```mermaid
+sequenceDiagram
+    actor S as Support / Plattform-Admin
+    participant App as Plattform
+    participant DB as MariaDB
+    actor FA as Fanclub-Admin
+
+    S->>App: /plattform/anmelden (Mail-Code + 2FA)
+    S->>App: Sitzung starten (Fanclub, Anlass)
+    App->>DB: support_sessions anlegen, laufende eigene Sitzung beenden
+    App->>DB: Audit "support.session_started"
+    S->>App: /{slug}/admin (Hinweisbalken)
+    App->>App: EnsureFanclubAdmin prüft Sitzung (Benutzer, Fanclub, nicht abgelaufen)
+    S->>App: Admin-Aktion
+    App->>DB: Audit-Eintrag mit support_session_id
+    S->>App: /{slug} Mitgliederansicht (nur Vorschau, POST abgelehnt)
+    S->>App: Beenden / Abmelden / Ablauf
+    App->>DB: ended_at, Audit "support.session_ended"
+    FA->>App: Dashboard "Support-Zugriffe", Protokoll mit Kennzeichen "Support"
+```
 
 ### Ablauf: Buchung bis Zuweisung
 
@@ -222,6 +259,7 @@ flowchart TB
 - Server: SSH nur per Schlüssel, je Zweck eigener Schlüssel; Datenbank nur über localhost; Fail2Ban; Plesk mit MFA.
 - Geheimnisse nur in `shared/.env` auf dem Server (Rechte 600), nie im Repo.
 - Admin-Aktionen im Audit-Log; Löschfristen automatisch (Scheduler).
+- Zugriff des Plattform-Teams auf Fanclub-Daten nur über Support-Sitzungen (Anlass, befristet, an Fanclub gebunden, für den Fanclub sichtbar); Plattform-Konten sind nie Fanclub-Mitglieder. 2FA-Rücksetzung durch einen anderen Plattform-Admin.
 - Bekannte Schwachstellen: Staging und Produktion teilen den Systembenutzer `fct`; Inhalte der Plesk-Sicherungen und der Datenbank liegen unverschlüsselt auf dem Server; keine externe Sicherung.
 
 ## 4. Offene Architekturthemen

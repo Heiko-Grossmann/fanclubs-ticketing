@@ -2,7 +2,11 @@
 
 namespace App\Support;
 
+use App\Enums\AdvanceAccess;
+use App\Enums\MembershipRole;
+use App\Enums\MembershipStatus;
 use App\Models\Fanclub;
+use App\Models\Membership;
 use App\Models\SupportSession;
 use App\Models\User;
 use Illuminate\Contracts\Session\Session;
@@ -33,6 +37,24 @@ final class SupportAccess
     public function setCurrent(?SupportSession $session): void
     {
         $this->current = $session;
+    }
+
+    /**
+     * Stand-in for the member view during a support session: an active regular member
+     * without advance access. Never saved (Membership::booted() rejects staff accounts).
+     */
+    public static function previewMembership(User $user, Fanclub $fanclub): Membership
+    {
+        $membership = new Membership([
+            'role' => MembershipRole::Member,
+            'status' => MembershipStatus::Active,
+            'advance_access' => AdvanceAccess::None,
+            'is_club_member' => true,
+        ]);
+        $membership->user_id = $user->getKey();
+        $membership->fanclub_id = $fanclub->getKey();
+
+        return $membership;
     }
 
     public function start(User $user, Fanclub $fanclub, string $reason, Session $session): SupportSession

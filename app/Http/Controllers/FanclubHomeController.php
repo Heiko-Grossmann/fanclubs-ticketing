@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Actions\RequestMembership;
 use App\Models\Order;
 use App\Models\Trip;
+use App\Support\SupportAccess;
+use App\Tenancy\CurrentFanclub;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\View\View;
 
 class FanclubHomeController extends Controller
@@ -14,10 +17,23 @@ class FanclubHomeController extends Controller
     /**
      * Start page of a fanclub. Shows login, waiting state or the member area.
      */
-    public function show(Request $request): View
+    public function show(Request $request, CurrentFanclub $current, SupportAccess $support): View
     {
         $user = $request->user();
         $membership = $user?->memberships()->first();
+
+        // Platform staff: member view as read-only preview during a support session.
+        if ($user?->canProvideSupport()) {
+            $session = $support->resolve($user, $current->get(), $request->session());
+            $membership = null;
+
+            if ($session !== null) {
+                $support->setCurrent($session);
+                ViewFacade::share('supportSession', $session);
+                ViewFacade::share('supportPreview', true);
+                $membership = SupportAccess::previewMembership($user, $current->get());
+            }
+        }
 
         $trips = $membership?->isActive()
             ? Trip::query()->visibleToMembers()->with('categories')->orderBy('match_date')->orderBy('kickoff_time')->get()
