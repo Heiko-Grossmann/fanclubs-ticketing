@@ -122,6 +122,7 @@ Felder: Gegner, Datum, Anstoß, Heim/Auswärts, Treffpunkt/Abfahrt, Status, Verg
 - MVP: Admin sendet Zahlungsaufforderung (Betrag, Frist, Verwendungszweck = Bestellnummer, EPC-QR-Code/GiroCode); Admin markiert „bezahlt“, dann „zugewiesen“.
 - Phase 3: Kontoauszug-Import (CSV/camt.053) mit automatischem Abgleich. Später optional FinTS oder PSD2-Dienst.
 - Idee (offen): Umsätze zeitnah per FinTS abrufen (z. B. Hibiscus Payment-Server auf eigenem Banking-vServer) statt auf Kontoauszüge zu warten; vorher klären, ob das ein registrierungspflichtiger Kontoinformationsdienst (ZAG) ist. Details: `docs/idee-bankabruf.md`.
+- Idee (offen): Support-Benutzer mit protokollierten Support-Sitzungen in allen Fanclubs, 30 Tage Testphase mit anschließendem Abo, Abo-Stufen (Standard: manuell/Umsatz-Import, Rolle Kassierer; Premium: automatischer Abgleich über finAPI/Tink), Abrechnung der Abos. Details: `docs/idee-abo-und-support.md`.
 
 ## Admin-Bereich
 
