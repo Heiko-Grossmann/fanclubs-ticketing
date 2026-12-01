@@ -1,16 +1,24 @@
 name: Deploy (reusable)
 
 # Shared build and release steps for staging and production, called by
-# deploy-staging.yml and deploy-production.yml. Builds on the runner,
-# uploads a release via rsync and activates it with deploy/deploy.sh.
+# deploy-staging.yml and deploy-production.yml. Deploys only commits that are
+# on main and have a green "Tests" run on main (staging and production share
+# the system user, so untested code must not reach either). Builds on the
+# runner, uploads a release via rsync and activates it with deploy/deploy.sh.
+#
+# Note: this guards against accidental deploys only. A manual run uses the
+# workflow file of the chosen branch, and repository secrets are available to
+# every branch; real isolation needs protected environments or a separate
+# system user for staging.
 
 on:
   workflow_call:
     inputs:
       ref:
-        description: Commit to deploy
-        required: true
+        description: Commit to deploy (empty = current main)
+        required: false
         type: string
+        default: ''
     secrets:
       ssh_key:
         required: true
@@ -23,15 +31,46 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.verify.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Verify commit is on main with green tests
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_REF: ${{ inputs.ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha=$(git rev-parse --verify "${INPUT_REF:-origin/main}^{commit}") \
+            || { echo "::error::Unknown commit: $INPUT_REF"; exit 1; }
+          git merge-base --is-ancestor "$sha" origin/main \
+            || { echo "::error::$sha is not on main. Only main can be deployed."; exit 1; }
+          conclusion=$(gh api "repos/$REPO/actions/workflows/tests.yml/runs?head_sha=$sha&branch=main&event=push&status=completed" \
+            --jq '[.workflow_runs[].conclusion][0] // "none"')
+          [ "$conclusion" = "success" ] \
+            || { echo "::error::Tests for $sha on main: $conclusion"; exit 1; }
+          echo "Deploying $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
   deploy:
+    needs: verify
     runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ needs.verify.outputs.sha }}
 
       - uses: shivammathur/setup-php@v2
         with:

@@ -1,6 +1,8 @@
 name: Deploy staging
 
-# Runs after a green "Tests" run on main (or manually). Build and upload: deploy.yml.
+# Runs after a green "Tests" run on main (or manually: deploys current main).
+# Only commits on main with green tests are deployed (checked in deploy.yml);
+# a manual run on another branch fails. Build and upload: deploy.yml.
 #
 # Repository secrets (environments need a paid plan for private repositories):
 #   STAGING_SSH_KEY          private deploy key (public part in ~fct/.ssh/authorized_keys)
@@ -17,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: deploy-staging

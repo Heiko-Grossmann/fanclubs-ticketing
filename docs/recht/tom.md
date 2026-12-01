@@ -31,7 +31,7 @@ Verarbeitung: Betrieb der Plattform Fanclubs-Ticketing (`fanclubs-ticketing.de`)
 ### 1.4 Trennungskontrolle
 - Logische Trennung der Fanclubs (siehe 1.3).
 - Getrennte Umgebungen: Entwicklung (lokal, nur Testdaten), Staging (nur Testdaten, Mailversand nur an freigegebene Domains), Produktion (echte Daten); getrennte Datenbanken und Zugangsdaten.
-- Bekannte Einschränkung: Staging und Produktion laufen unter demselben Systembenutzer. `[Bewerten / vor weiteren Kunden trennen]`
+- Bekannte Einschränkung: Staging und Produktion laufen unter demselben Systembenutzer. Deshalb werden auch auf Staging nur geprüfte Versionen bereitgestellt (Stand von `main` mit erfolgreichen Tests). `[Bewerten / vor weiteren Kunden trennen]`
 
 ### 1.5 Pseudonymisierung und Datenminimierung
 - Es werden nur erforderliche Daten erhoben: keine Geburtsdaten, Anschriften, Ermäßigungsgründe, Gesundheits- oder Bankdaten der Mitglieder.
@@ -79,6 +79,6 @@ Verarbeitung: Betrieb der Plattform Fanclubs-Ticketing (`fanclubs-ticketing.de`)
 ## Bekannte Lücken (vor dem Produktivstart bewerten)
 - Inhalte der Plesk-Sicherungen und die Datenbank liegen unverschlüsselt auf dem Server (Verschlüsselung nur der Passwörter in den Sicherungen).
 - Keine Sicherung außerhalb des Servers.
-- Gemeinsamer Systembenutzer für Staging und Produktion.
+- Gemeinsamer Systembenutzer für Staging und Produktion. Die Deploy-Prüfung (nur `main` mit grünen Tests) schützt vor Versehen, nicht vor jemandem mit Schreibrechten im Repository; die Deploy-Schlüssel stehen als Repository-Secrets jedem Branch zur Verfügung.
 - OpenVZ-Container: gemeinsamer Kernel mit anderen Kunden des Hosters.
 - Löschkonzept und Sicherungen: Die Datenbank-Dumps vor Migrationen (`shared/backups`, 5 behalten) haben keine Zeitgrenze und können bei seltenen Deploys Monate alt werden, also länger als die Anonymisierungsfrist. Abhilfe: Dumps zusätzlich nach Alter löschen (z. B. nach 30 Tagen). Die Plesk-Sicherungen enthalten Daten bis zu ca. 5 Wochen über ihre Löschung hinaus (in der Datenschutzerklärung erwähnen).

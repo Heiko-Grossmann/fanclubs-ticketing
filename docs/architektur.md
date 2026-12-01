@@ -245,7 +245,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | Adresse | `localhost:8000` | `staging.fanclubs-ticketing.de` | `fanclubs-ticketing.de` |
 | Schutz | – | HTTP-Passwort | HTTP-Passwort bis Livegang |
-| Deploy | – | automatisch nach grünen Tests | manuell |
+| Deploy | – | automatisch nach grünen Tests (manuell nur `main`) | manuell, nur `main` mit grünen Tests |
 | Datenbank | Sail `mariadb:11.8` | `fct_staging` | `fct_production` |
 | Mail | Log-Datei | Brevo, nur erlaubte Domains | Brevo, alle Adressen |
 | Daten | Seeder | Testdaten | echte Daten, kein Seeder |

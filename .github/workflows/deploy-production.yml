@@ -2,7 +2,7 @@ name: Deploy production
 
 # Manual only (Actions → Deploy production → Run workflow). Deploys the given
 # commit (default: current main) if it is on main and its "Tests" run on main
-# succeeded. Build and upload: deploy.yml.
+# succeeded (checked in deploy.yml). Build and upload: deploy.yml.
 #
 # Repository secrets (environments need a paid plan for private repositories):
 #   PRODUCTION_SSH_KEY          private deploy key (public part in ~fct/.ssh/authorized_keys)
@@ -27,38 +27,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  check:
-    runs-on: ubuntu-24.04
-    outputs:
-      sha: ${{ steps.verify.outputs.sha }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-          fetch-depth: 0
-
-      - name: Verify commit is on main with green tests
-        id: verify
-        env:
-          GH_TOKEN: ${{ github.token }}
-          INPUT_SHA: ${{ inputs.sha }}
-        run: |
-          set -euo pipefail
-          sha=$(git rev-parse --verify "${INPUT_SHA:-origin/main}^{commit}")
-          git merge-base --is-ancestor "$sha" origin/main \
-            || { echo "::error::$sha is not on main"; exit 1; }
-          conclusion=$(gh api "repos/${{ github.repository }}/actions/workflows/tests.yml/runs?head_sha=$sha&branch=main&event=push&status=completed" \
-            --jq '[.workflow_runs[].conclusion][0] // "none"')
-          [ "$conclusion" = "success" ] \
-            || { echo "::error::Tests for $sha on main: $conclusion"; exit 1; }
-          echo "Deploying $sha"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-
   deploy:
-    needs: check
     uses: ./.github/workflows/deploy.yml
     with:
-      ref: ${{ needs.check.outputs.sha }}
+      ref: ${{ inputs.sha }}
     secrets:
       ssh_key: ${{ secrets.PRODUCTION_SSH_KEY }}
       ssh_known_hosts: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
