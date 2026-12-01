@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\RequestMembership;
 use App\Http\Controllers\Controller;
 use App\Mail\LoginCodeMail;
+use App\Models\Fanclub;
 use App\Models\MemberListEntry;
 use App\Models\User;
 use App\Services\LoginCodeService;
@@ -13,7 +14,9 @@ use App\Tenancy\CurrentFanclub;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -52,20 +55,35 @@ class LoginController extends Controller
             ['email' => 'E-Mail-Adresse'],
         );
         $email = User::normalizeEmail($data['email']);
+        $fanclub = $this->current->get();
+        $limits = config('platform.login_codes');
+
+        // Known: an account or an address on this fanclub's member list (no account before the first login).
+        $isKnown = User::where('email', $email)->exists()
+            || ($fanclub !== null && MemberListEntry::query()->where('email', $email)->exists());
+        $emailKey = hash('sha256', $email);
 
         $this->throttle(
             field: 'email',
             limits: [
-                'login-code:email:'.hash('sha256', $email) => [3, 600],
-                'login-code:ip:'.$request->ip() => [20, 3600],
+                "login-code:email:{$emailKey}" => [$limits['per_email_10_minutes'], 600],
+                "login-code:email-day:{$emailKey}" => [$limits['per_email_day'], 86400],
+                // Same visible limit for known and unknown addresses, so it reveals nothing about the address.
+                'login-code:ip:'.$request->ip() => [$limits['per_ip_hour'], 3600],
             ],
         );
 
         // Platform: only platform staff get a code, but the response looks the same (no enumeration).
-        $sendCode = $this->current->get() !== null
+        $sendCode = $fanclub !== null
             || User::where('email', $email)
                 ->where(fn ($q) => $q->where('is_platform_admin', true)->orWhere('is_platform_support', true))
                 ->exists();
+
+        // Codes to unknown addresses (registrations) are capped per fanclub and in total so that nobody can use up
+        // the mail quota or the sender reputation. When the cap is reached the response looks the same (no enumeration).
+        if ($sendCode && ! $isKnown && ! $this->allowNewAddressCode($fanclub, (string) $request->ip())) {
+            $sendCode = false;
+        }
 
         if ($sendCode) {
             $code = $this->codes->issue($email);
@@ -194,6 +212,38 @@ class LoginController extends Controller
     /**
      * @param  array<string, array{0: int, 1: int}>  $limits  key => [max attempts, decay seconds]
      */
+    /**
+     * Counts a code for an unknown address against the hourly caps (per IP, per fanclub, total);
+     * false (and one warning per hour and cap) when a cap is reached.
+     */
+    private function allowNewAddressCode(?Fanclub $fanclub, string $ip): bool
+    {
+        $limits = config('platform.login_codes');
+        $caps = [
+            "login-code:new:ip:{$ip}" => $limits['new_addresses_hour_per_ip'],
+            'login-code:new:all' => $limits['new_addresses_hour_total'],
+        ];
+        if ($fanclub !== null) {
+            $caps["login-code:new:fanclub:{$fanclub->id}"] = $limits['new_addresses_hour_per_fanclub'];
+        }
+
+        foreach ($caps as $key => $max) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                if (Cache::add("{$key}:warned", true, 3600)) {
+                    Log::warning('Login codes for new addresses capped', ['limit' => $key, 'max_per_hour' => $max, 'fanclub' => $fanclub?->slug]);
+                }
+
+                return false;
+            }
+        }
+
+        foreach (array_keys($caps) as $key) {
+            RateLimiter::hit($key, 3600);
+        }
+
+        return true;
+    }
+
     private function throttle(string $field, array $limits): void
     {
         foreach ($limits as $key => [$max]) {

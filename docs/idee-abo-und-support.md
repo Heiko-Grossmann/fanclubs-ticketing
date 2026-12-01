@@ -62,6 +62,28 @@ Umgesetzt wie vorgeschlagen, abweichend: Support ist ein zweiter Schalter am Kon
 - Vorab beim Anbieter klären: Vertragsmodell (CUADRUM als Kunde unter der Lizenz des Anbieters, damit keine eigene BaFin-Registrierung), Kosten je Konto/Monat und Mindestumsatz, Rolle im Datenschutz (Unterauftragsverarbeiter oder eigener Verantwortlicher) → Anlage 3 des AVV.
 - Preis der Stufe muss die Anbieterkosten je Konto decken.
 
+**Größenstufen und Mail-Kontingent (Entwurf 01.12.2026)**
+
+Beim Antrag wählt der Fanclub: kostenfreie Demo (30 Tage) oder bezahlte Stufe nach Mitgliederzahl. Der Plattform-Admin kann Mitglieder- und Mail-Grenzen je Fanclub von Hand anpassen.
+
+| Stufe | Mitglieder | Mails pro Monat (weiche Grenze) |
+| --- | --- | --- |
+| Demo, 30 Tage | 50 | 300 je 30 Tage, Einladungen zählen nicht (Nutzer-Vorgabe: 200, siehe unten) |
+| Bis 150 | 150 | 1.000 |
+| Bis 500 | 500 | 2.500 |
+| Bis 2000 | 2.000 | 6.000 |
+
+Rechnung dazu:
+- Je Bestellung rund 4–5 Mails (Bestätigung, Zahlungsaufforderung, Zahlungseingang, Login-Code, gelegentlich Nachrücken oder Absage). Die Bestellungen je Fahrt begrenzt der Bus (50–60 Plätze): normal 20–50, bei Top-Spielen kommen viele Anfragen dazu, die später abgesagt werden.
+- Mails je Fahrt: 150 Mitglieder ~100 (Top-Spiel ~200), 500 Mitglieder ~175 (~500), 2000 Mitglieder ~250 (~1.300).
+- Fahrten je Saison (etwa 10 Monate): 5 bei kleinen bis 23 bei sehr aktiven Fanclubs (17 Liga-Auswärtsspiele plus bis 6 Pokal/international), unabhängig von der Größe; im stärksten Monat 3–4.
+- Pro Saison: 150 Mitglieder ~600 bis ~2.800, 500 Mitglieder ~1.200 bis ~5.700, 2000 Mitglieder ~2.300 bis ~11.000. Stärkster Monat (4 Fahrten, davon 2 Top-Spiele): ~600 / ~1.350 / ~3.100. Die Monatsgrenzen liegen beim etwa Doppelten davon.
+- Einmalig je Mitglied eine Einladung beim Import, nicht in der Monatsgrenze.
+- Demo: 50 Einladungen plus eine Fahrt mit 20 Bestellungen ergeben schon ~150–190 Mails; mit 200 inkl. Einladungen wird es knapp, daher 300 oder Einladungen ausnehmen.
+- Gesamtbedarf: 30 gemischte Fanclubs eher 10.000–20.000 Mails im Monat, in Spitzenmonaten etwa das Doppelte. Brevo-Stufe nach den ersten echten Monaten wählen.
+
+Grenzen nur weich: Ab 80 % und 100 % benachrichtigt die Plattform den Plattform-Admin, Mails gehen weiter raus (sonst blockiert mitten im Monat die Zahlungsaufforderung oder der Login am Buchungsstart). Hart nur in der Demo und nur für Massenmails und Einladungen, nie für Login-Codes und Buchungsmails. Unabhängig davon schützen die Login-Code-Limits gegen Missbrauch (`config/platform.php`, `login_codes`).
+
 **Technik für Stufen**
 - `plan` als Schlüssel mit Funktionsliste in `config/platform.php` (z. B. `bank_import`, `bank_sync`), Abfrage über eine Methode wie `Fanclub::hasFeature()`; Preise nicht im Code.
 - Testphase mit vollem Funktionsumfang oder Standard? Entscheidung offen.

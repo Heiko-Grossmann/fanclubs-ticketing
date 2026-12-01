@@ -86,7 +86,7 @@ Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub
 ## Rollen und Anmeldung
 
 - Plattform-Admin, Support (Plattform-Ebene, nur über Support-Sitzungen in Fanclubs), Fanclub-Admin (mind. 2 empfohlen), Mitglied. Zusätzlich je Mitgliedschaft `vorab_berechtigung`: keine / Vorstand / VIP.
-- Login per E-Mail + 6-stelligem Einmalcode (10 Min. gültig, gehasht, max. 5 Versuche, Rate-Limit). Sitzung „Gerät merken“ 30 Tage. Admins zusätzlich TOTP (2FA).
+- Login per E-Mail + 6-stelligem Einmalcode (10 Min. gültig, gehasht, max. 5 Versuche, Rate-Limit). Code-Mails begrenzt (`config/platform.php` `login_codes`, per `.env` änderbar): je Adresse 3 in 10 Min. und 10 am Tag, je IP 60/Std. (sichtbar); an unbekannte Adressen (kein Konto, nicht auf der Mitgliederliste des Fanclubs) zusätzlich 5/Std. je IP, 30/Std. je Fanclub, 100/Std. gesamt, darüber still keine Mail (gleiche Antwort, Warnung im Log). Mitglieder am Buchungsstart sind von diesen Obergrenzen nie betroffen. Sitzung „Gerät merken“ 30 Tage. Admins zusätzlich TOTP (2FA).
 - Ein Konto je E-Mail, Mitgliedschaft je Fanclub mit Status (wartet / aktiv / abgelehnt / gesperrt).
 - Fanclubs fragen Zugang beim Plattform-Admin an; Mitglieder registrieren sich und werden vom Fanclub-Admin freigegeben.
 

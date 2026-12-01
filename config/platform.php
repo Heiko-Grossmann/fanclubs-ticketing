@@ -10,4 +10,18 @@ return [
     | Support sessions (platform staff in a fanclub's admin area) end automatically after this time.
     */
     'support_session_minutes' => (int) env('SUPPORT_SESSION_MINUTES', 120),
+
+    /*
+    | Limits for login code mails (abuse protection, not plan limits). "Known" = an account exists or the address
+    | is on the fanclub's member list; members at a booking start are never affected by the caps for new addresses.
+    | New addresses beyond the hourly caps get no mail (same response, warning in the log), so the caps reveal nothing.
+    */
+    'login_codes' => [
+        'per_email_10_minutes' => (int) env('LOGIN_CODES_PER_EMAIL_10_MINUTES', 3),
+        'per_email_day' => (int) env('LOGIN_CODES_PER_EMAIL_DAY', 10),
+        'per_ip_hour' => (int) env('LOGIN_CODES_PER_IP_HOUR', 60),
+        'new_addresses_hour_per_ip' => (int) env('LOGIN_CODES_NEW_PER_IP_HOUR', 5),
+        'new_addresses_hour_per_fanclub' => (int) env('LOGIN_CODES_NEW_PER_FANCLUB_HOUR', 30),
+        'new_addresses_hour_total' => (int) env('LOGIN_CODES_NEW_TOTAL_HOUR', 100),
+    ],
 ];
