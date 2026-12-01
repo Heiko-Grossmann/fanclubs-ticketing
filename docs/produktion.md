@@ -69,8 +69,27 @@ Erledigt am 30.11.2026.
 
 ### 4. Livegang
 
-- [ ] Rechtstexte final: Datenschutzerklärung geprüft, `LEGAL_PRIVACY_DRAFT=false`; AVV mit Hoster, Brevo und dem ersten Fanclub unterschrieben.
+- [ ] Rechtstexte final: Datenschutzerklärung geprüft, `LEGAL_PRIVACY_DRAFT=false`; AVV mit Hoster, Brevo und dem ersten Fanclub unterschrieben (Details: Abschnitt „Recht und Datenschutz“).
 - [ ] `_dmarc` ggf. von `p=none` auf `p=quarantine` anheben, wenn die Brevo-Berichte sauber sind.
 - [ ] Testdaten entfernen bzw. Datenbank neu aufsetzen (siehe Leitplanken).
 - [ ] HTTP-Passwort entfernen.
 - [ ] Erreichbarkeit überwachen (externer Uptime-Check, z. B. Brevo-unabhängig; keine Tracker auf den Seiten).
+
+## Recht und Datenschutz (Stand 01.12.2026, keine Rechtsberatung – vor dem Livegang fachlich prüfen lassen)
+
+Umgesetzt:
+- Impressum `/impressum` (CUADRUM GmbH, `config/legal.php`).
+- Datenschutzerklärung der Plattform `/datenschutz` und je Fanclub `/{slug}/datenschutz` (Fanclub als Verantwortlicher aus den Einstellungen); noch als Entwurf markiert (`LEGAL_PRIVACY_DRAFT`).
+- Nur technisch notwendige Cookies (kein Cookie-Banner nötig), Schriften lokal, keine Tracker.
+- Datenminimierung, Löschkonzept (Anonymisierung nach dem Spiel, Fristen für Login-Codes, Registrierungen, Audit-Log, Logs), Audit-Log der Admin-Aktionen.
+- Rollen: Fanclub = Verantwortlicher, CUADRUM = Auftragsverarbeiter, Hoster und Brevo = Unterauftragsverarbeiter.
+
+Offen:
+- [ ] Datenschutzerklärung fachlich prüfen lassen (Datenschutzberater/Anwalt), danach `LEGAL_PRIVACY_DRAFT=false`.
+- [ ] AVV-Vorlage CUADRUM ↔ Fanclub (Art. 28 DSGVO) mit Anlagen: TOM, Liste der Unterauftragsverarbeiter.
+- [ ] TOM-Dokument (Art. 32): Zugang per Schlüssel/2FA, TLS, Mandantentrennung, Backups (Hinweis: Inhalte der Plesk-Sicherungen unverschlüsselt), Löschfristen, Protokollierung, Umgang mit Datenpannen (Meldung an den Fanclub, Art. 33).
+- [ ] AVV mit webspace-verkauf.de abschließen und ablegen; Brevo-AVV (Teil der Nutzungsbedingungen) dokumentieren.
+- [ ] Verzeichnis der Verarbeitungstätigkeiten als Auftragsverarbeiter (Art. 30 Abs. 2) für CUADRUM.
+- [ ] Vertrag/Nutzungsbedingungen CUADRUM ↔ Fanclub (Leistung, Tarif, Laufzeit, Haftung, Verfügbarkeit) und kurze Nutzungsbedingungen für Mitglieder (Vertrag über Tickets kommt mit dem Fanclub zustande, nicht mit der Plattform).
+- [ ] Hinweis auf die Datenschutzerklärung bei Registrierung und Fanclub-Anfrage prüfen (Art. 13).
+- [ ] Barrierefreiheitsstärkungsgesetz (BFSG) prüfen: ob es für die Plattform gilt (Kleinstunternehmen-Ausnahme, B2C-Dienst des Fanclubs); unabhängig davon Ziel WCAG 2.1 AA.

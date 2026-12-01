@@ -1,0 +1,233 @@
+# Architektur
+
+Stand: 01.12.2026. Überblick über Nutzer, Komponenten und Infrastruktur der Plattform. Details zu Entscheidungen stehen in `CLAUDE.md`, zum Server in `~/code/server/SERVER.md`, zur Produktion in `docs/produktion.md`. Keine Passwörter oder Schlüssel in diese Datei schreiben.
+
+Die Diagramme sind Mermaid und werden auf GitHub direkt angezeigt.
+
+## 1. Kontext: Wer nutzt die Plattform, welche Dienste hängen daran?
+
+```mermaid
+flowchart LR
+    M["Mitglied / Nichtmitglied<br/>Browser, mobil"]
+    FA["Fanclub-Admin<br/>Browser + Authenticator-App"]
+    PA["Plattform-Admin (CUADRUM)<br/>Browser + Authenticator-App"]
+    I["Interessent<br/>neuer Fanclub"]
+
+    P(["Fanclubs-Ticketing<br/>fanclubs-ticketing.de"])
+
+    B["Brevo (EU)<br/>Mailversand per SMTP"]
+    BANK["Bank des Fanclubs<br/>Überweisung per GiroCode"]
+    GH["GitHub<br/>Code, CI, Deploy"]
+    V["Verein / Ticketstelle<br/>erhält CSV-Export"]
+
+    M -- "Anmelden per Mail-Code, buchen, Tickets abgeben" --> P
+    FA -- "Fahrten, Bestellungen, Mitglieder, Zahlungen" --> P
+    PA -- "Fanclubs freischalten und verwalten" --> P
+    I -- "Fanclub anfragen" --> P
+    P -- "Login-Codes, Bestätigungen, Zahlungsaufforderungen" --> B
+    B -- "Mails" --> M
+    B -- "Mails" --> FA
+    M -. "überweist direkt, nie über die Plattform" .-> BANK
+    FA -. "prüft Zahlungseingang, markiert bezahlt" .-> BANK
+    FA -. "Export Vorname;Nachname;E-Mail;Kategorie" .-> V
+    GH -- "Deploy per SSH/rsync" --> P
+```
+
+Rollen nach DSGVO: Der **Fanclub** ist Verantwortlicher für die Daten seiner Mitglieder und Bestellungen, **CUADRUM** ist Auftragsverarbeiter, **webspace-verkauf.de** (Hosting) und **Brevo** (Mail) sind Unterauftragsverarbeiter. GitHub enthält nur Code, keine Personendaten.
+
+## 2. Komponenten der Anwendung
+
+Eine Laravel-13-Anwendung (PHP 8.4) mit einer Datenbank für alle Fanclubs. Fanclubs werden über den Pfad getrennt (`/{slug}`), jede fanclubbezogene Tabelle hat `fanclub_id`.
+
+```mermaid
+flowchart TB
+    subgraph Web["Web (Blade, Livewire 4, Alpine, Tailwind 4)"]
+        PUB["Öffentlich<br/>Start, Fanclub anfragen,<br/>Impressum, Datenschutz"]
+        AUTH["Anmeldung<br/>Mail-Code, Gerät merken,<br/>2FA (TOTP) für Admins"]
+        MEM["Mitgliederbereich /{slug}<br/>Fahrten, Buchen, Bestellungen"]
+        ADM["Fanclub-Admin /{slug}/admin<br/>Fahrten, Bestellungen, Mitglieder,<br/>Einstellungen, Exporte"]
+        PLT["Plattform /plattform<br/>Fanclubs, Anfragen, Nutzung"]
+    end
+
+    subgraph MW["Middleware"]
+        RF["ResolveFanclub<br/>setzt CurrentFanclub"]
+        GUARD["auth, fanclub.admin,<br/>platform.admin, two-factor"]
+    end
+
+    subgraph Domain["Fachlogik"]
+        ACT["Actions<br/>PlaceOrder, ProcessOrders, SaveTrip,<br/>RequestMembership, ActivateListedMembers,<br/>AnonymizeTrip"]
+        SUP["Support<br/>BookingLock, TripSchedule, TripOccupancy,<br/>MemberMatcher, GiroCode, Csv, Money,<br/>ColorSchemes, Audit"]
+        TEN["Mandantentrennung<br/>BelongsToFanclub + FanclubScope<br/>(ohne Kontext: Fehler)"]
+    end
+
+    subgraph Async["Hintergrund"]
+        Q["Datenbank-Queue<br/>Mails außer Login-Code"]
+        SCH["Scheduler (minütlich per Cron)<br/>queue:work, model:prune,<br/>app:apply-retention, queue:prune-failed"]
+    end
+
+    DB[("MariaDB 11.8<br/>eine DB je Umgebung")]
+    MAIL["Mailer SMTP → Brevo<br/>Staging: nur erlaubte Domains"]
+
+    PUB --> RF
+    AUTH --> RF
+    MEM --> RF --> GUARD --> ACT
+    ADM --> RF
+    PLT --> GUARD
+    ACT --> SUP
+    ACT --> TEN --> DB
+    SUP --> DB
+    ACT -- "Login-Code sofort" --> MAIL
+    ACT -- "übrige Mails" --> Q --> MAIL
+    SCH --> Q
+    SCH --> DB
+```
+
+### Datenmodell (vereinfacht)
+
+```mermaid
+erDiagram
+    FANCLUB ||--o{ MEMBERSHIP : hat
+    USER ||--o{ MEMBERSHIP : hat
+    FANCLUB ||--o{ MEMBER_LIST_ENTRY : "Mitgliederliste"
+    FANCLUB ||--o{ TRIP : bietet
+    TRIP ||--o{ TRIP_CATEGORY : "Kategorien"
+    TRIP ||--o{ ORDER : erhält
+    USER ||--o{ ORDER : bestellt
+    ORDER ||--o{ ORDER_ITEM : enthält
+    ORDER ||--o{ PAYMENT_REQUEST : "Zahlungsaufforderungen"
+    PAYMENT_REQUEST ||--o{ ORDER_ITEM : umfasst
+    FANCLUB ||--o{ AUDIT_LOG : protokolliert
+    FANCLUB ||--o{ FANCLUB_SLUG_REDIRECT : "alte Adressen"
+    USER ||--o{ LOGIN_CODE : "Einmalcodes"
+```
+
+- Beträge in Cent, Preise als Snapshot in `order_items`.
+- Buchungsphase wird nur berechnet (`Trip::phase()`), nie gespeichert.
+- Platzverändernde Aktionen laufen unter einer Sperre auf die Fanclub-Zeile (`BookingLock`), damit nichts überbucht wird.
+
+### Ablauf: Buchung bis Zuweisung
+
+```mermaid
+sequenceDiagram
+    actor Mitglied
+    participant App as Plattform
+    participant DB as MariaDB
+    participant Brevo
+    actor Admin as Fanclub-Admin
+    participant Bank as Bank des Fanclubs
+
+    Mitglied->>App: Anmelden (E-Mail)
+    App->>Brevo: Login-Code (sofort)
+    Brevo-->>Mitglied: Mail mit Code
+    Mitglied->>App: Code eingeben, Fahrt buchen
+    App->>DB: BookingLock, Regeln prüfen (Phase, Limits, Kontingent), Bestellung speichern
+    App->>Brevo: Bestellbestätigung (Queue)
+    Admin->>App: Bestellung prüfen (Mitgliederliste), "gültig"
+    Admin->>App: Zahlungsaufforderung senden
+    App->>Brevo: Zahlungsaufforderung mit GiroCode (Queue)
+    Mitglied->>Bank: Überweisung (Verwendungszweck = Bestellnummer)
+    Admin->>Bank: Zahlungseingang prüfen
+    Admin->>App: "bezahlt", später "zugewiesen"
+    App->>Brevo: Zahlungseingang bestätigt (Queue)
+```
+
+## 3. Infrastruktur und Betrieb
+
+```mermaid
+flowchart TB
+    DEV["Entwickler-PC<br/>Windows 11 + WSL2 + Docker<br/>Laravel Sail (App, MariaDB 11.8)"]
+
+    subgraph GitHub
+        REPO["Privates Repo<br/>fanclubs-ticketing"]
+        CI["Actions: Tests<br/>Pest gegen MariaDB 11.8"]
+        DS["Actions: Deploy staging<br/>automatisch nach grünen Tests"]
+        DP["Actions: Deploy production<br/>nur manuell, nur grüne Commits"]
+    end
+
+    subgraph Hoster["webspace-verkauf.de (Deutschland)"]
+        DNS["DNS fanclubs-ticketing.de<br/>A, SPF, DKIM, DMARC"]
+        SNAP["Server-Sicherung täglich<br/>+ Snapshots"]
+        subgraph VS["vServer: AlmaLinux 9, Plesk Obsidian, OpenVZ-Container"]
+            NGX["nginx + Apache<br/>Let's Encrypt, HTTP-Passwort bis Livegang"]
+            FPM["PHP-FPM 8.4<br/>Systembenutzer fct"]
+            subgraph STG["Staging"]
+                S_APP["staging.fanclubs-ticketing.de<br/>releases/ current/ shared/"]
+                S_DB[("fct_staging")]
+            end
+            subgraph PRD["Produktion"]
+                P_APP["fanclubs-ticketing.de<br/>releases/ current/ shared/"]
+                P_DB[("fct_production")]
+            end
+            CRON["Plesk-Cron minütlich<br/>schedule:run je Umgebung"]
+            MDB["MariaDB 11.8 LTS<br/>nur localhost"]
+            PBK["Plesk-Sicherung täglich<br/>/var/lib/psa/dumps"]
+            DUMPS["DB-Dump vor jeder Migration<br/>shared/backups (5)"]
+        end
+    end
+
+    BREVO["Brevo (EU)<br/>SMTP smtp-relay.brevo.com:587<br/>Schlüssel je Umgebung"]
+    USERS["Nutzer"]
+
+    DEV -- "git push" --> REPO --> CI --> DS
+    CI -. "grün" .-> DP
+    DS -- "rsync + deploy.sh per SSH-Schlüssel" --> S_APP
+    DP -- "rsync + deploy.sh per SSH-Schlüssel" --> P_APP
+    USERS -- "HTTPS" --> NGX --> FPM
+    FPM --> S_APP
+    FPM --> P_APP
+    S_APP --> S_DB
+    P_APP --> P_DB
+    S_DB --- MDB
+    P_DB --- MDB
+    CRON --> S_APP
+    CRON --> P_APP
+    S_APP -- "SMTP, nur erlaubte Domains" --> BREVO
+    P_APP -- "SMTP" --> BREVO
+    DNS -.-> NGX
+    DNS -.-> BREVO
+```
+
+### Umgebungen
+
+| | Lokal | Staging | Produktion |
+| --- | --- | --- | --- |
+| Adresse | `localhost:8000` | `staging.fanclubs-ticketing.de` | `fanclubs-ticketing.de` |
+| Schutz | – | HTTP-Passwort | HTTP-Passwort bis Livegang |
+| Deploy | – | automatisch nach grünen Tests | manuell |
+| Datenbank | Sail `mariadb:11.8` | `fct_staging` | `fct_production` |
+| Mail | Log-Datei | Brevo, nur erlaubte Domains | Brevo, alle Adressen |
+| Daten | Seeder | Testdaten | echte Daten, kein Seeder |
+
+### Deploy-Ablauf (`deploy/deploy.sh`)
+
+1. GitHub baut auf dem Runner (`composer --no-dev`, `npm run build`) und lädt per rsync nach `releases/<zeit>-<sha>`.
+2. Auf dem Server: `.env` und `storage` aus `shared/` verlinken, DB-Dump nach `shared/backups/`, `migrate --force`, `optimize`.
+3. Symlink `current` umstellen (atomar), `queue:restart`, nur die letzten 3 Releases behalten.
+4. Rollback: `current` auf ein älteres Release zeigen lassen; Datenbank bei Bedarf aus dem Dump.
+
+### Sicherungen
+
+| Ebene | Was | Wie oft | Wo | Grenze |
+| --- | --- | --- | --- | --- |
+| Provider | ganzer vServer | täglich, Snapshots bei Bedarf | beim Hoster | Rücksicherung über den Hoster |
+| Plesk | Konfiguration, Dateien, Datenbanken | täglich inkrementell, wöchentlich vollständig, 4 behalten | auf demselben Server | hilft nicht bei Verlust des Servers; Inhalte unverschlüsselt |
+| Deploy | Datenbank der Umgebung | vor jeder Migration, 5 behalten | `shared/backups/` | nur Datenbank |
+| Offen | externe Kopie per SFTP | – | anderer Anbieter, verschlüsselt | noch einzurichten |
+
+### Sicherheit (Kurzfassung, Grundlage für die TOM)
+
+- HTTPS mit Let's Encrypt, HTTP leitet um; bis zum Livegang HTTP-Passwort vor der Produktion.
+- Anmeldung ohne Passwörter: Einmalcode per Mail (gehasht, 10 Minuten, 5 Versuche, Rate-Limit); Admins zusätzlich TOTP.
+- Mandantentrennung im Code erzwungen (fail closed), Tests dafür.
+- Server: SSH nur per Schlüssel, je Zweck eigener Schlüssel; Datenbank nur über localhost; Fail2Ban; Plesk mit MFA.
+- Geheimnisse nur in `shared/.env` auf dem Server (Rechte 600), nie im Repo.
+- Admin-Aktionen im Audit-Log; Löschfristen automatisch (Scheduler).
+- Bekannte Schwachstellen: Staging und Produktion teilen den Systembenutzer `fct`; Inhalte der Plesk-Sicherungen und der Datenbank liegen unverschlüsselt auf dem Server; keine externe Sicherung.
+
+## 4. Offene Architekturthemen
+
+- Externe Sicherung per SFTP (verschlüsselt, anderer Anbieter).
+- Mailversand-Kapazität vor dem Livegang (Brevo-Abo oder Mailserver des Providers), siehe `docs/produktion.md`.
+- Eigenes Plesk-Abonnement bzw. eigener Systembenutzer für Staging, sobald weitere Fanclubs dazukommen.
+- Zahlungsabgleich per FinTS auf eigenem Banking-Server (Idee, rechtlich offen), siehe `docs/idee-bankabruf.md`.
+- Externe Überwachung der Erreichbarkeit.
