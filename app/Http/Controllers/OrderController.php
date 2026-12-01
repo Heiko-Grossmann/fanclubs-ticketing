@@ -58,7 +58,7 @@ class OrderController extends Controller
 
         $message = match (true) {
             $hasRequests => "Deine Ticketanfrage ist notiert (Bestellnummer {$order->number}). Du erhältst eine Zu- oder Absage.",
-            $reserved === 0 => "Deine Bestellung ist eingegangen (Bestellnummer {$order->number}) und steht auf der Warteliste. Wird ein Platz frei, rückst du nach.",
+            $reserved === 0 => "Deine Bestellung ist eingegangen (Bestellnummer {$order->number}) und steht auf der Warteliste. Wird ein Platz frei, rückst du in der Reihenfolge der Bestellungen automatisch nach und bekommst eine E-Mail.",
             default => ($reserved === 1 ? 'Dein Platz ist' : "Deine {$reserved} Plätze sind")
                 ." vorgemerkt (Bestellnummer {$order->number}) und werden mit der Zahlungsaufforderung bestätigt.",
         };

@@ -77,6 +77,9 @@ final class PlaceOrder
                 $this->fail('Höchstens '.self::MAX_BUS_ONLY.' Busplätze ohne Ticket je Mitglied und Fahrt. Mehr nur über den Vorstand.');
             }
 
+            // Waiting tickets get free seats before new ones (normally already done when the seats became free).
+            app(PromoteWaitlist::class)->handle($trip);
+
             $occupancy = TripOccupancy::for($trip);
             $ticketStatuses = $this->ticketStatuses($trip, $phase, $occupancy, $tickets);
 

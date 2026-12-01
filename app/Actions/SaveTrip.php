@@ -59,6 +59,9 @@ final class SaveTrip
                 if ($tripChanges !== []) {
                     Audit::log('trip.updated', $trip, $tripChanges);
                 }
+
+                // A larger quota or a newly enabled waitlist may free seats for waiting tickets.
+                app(PromoteWaitlist::class)->handle($trip->load('categories'));
             }
 
             return $trip->load('categories');

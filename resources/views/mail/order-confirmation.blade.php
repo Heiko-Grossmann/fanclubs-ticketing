@@ -17,7 +17,7 @@ Deine Ticketanfrage ist notiert. Der Vorstand vergibt die Tickets; du erhältst 
 Vorgemerkte Plätze werden mit der Zahlungsaufforderung bestätigt.
 @endif
 @if ($hasWaitlist)
-{!! $hasReserved ? 'Einige Tickets stehen' : 'Deine Tickets stehen' !!} auf der Warteliste, weil nicht genug Plätze frei waren. Wird ein Platz frei, rückst du nach; sonst bekommst du eine Absage.
+{!! $hasReserved ? 'Einige Tickets stehen' : 'Deine Tickets stehen' !!} auf der Warteliste, weil nicht genug Plätze frei waren. Wird ein Platz frei, rückst du in der Reihenfolge der Bestellungen automatisch nach und bekommst eine E-Mail. Tickets, die du nur zusammen möchtest, rücken nur gemeinsam nach. Bekommst du keinen Platz, informiert dich der Vorstand.
 @endif
 Die Bestellung ist verbindlich und nicht stornierbar. Bitte noch nichts überweisen: Nach der Prüfung durch den Vorstand bekommst du eine Zahlungsaufforderung mit allen Angaben.
 

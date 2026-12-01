@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\ProcessOrders;
+use App\Actions\PromoteWaitlist;
 use App\Enums\AllocationMode;
 use App\Enums\MemberMatch;
 use App\Enums\OrderItemStatus;
@@ -118,8 +119,16 @@ class OrderController extends Controller
             $message .= " {$result['skipped']} übersprungen (".implode('; ', array_slice($result['notes'], 0, 5))
                 .(count($result['notes']) > 5 ? ' …' : '').').';
         }
+        $message .= self::promotedNote($result['promoted'] ?? 0);
 
         return back()->with('status', $message);
+    }
+
+    private static function promotedNote(int $promoted): string
+    {
+        return $promoted > 0
+            ? " {$promoted} ".($promoted === 1 ? 'Ticket ist' : 'Tickets sind').' von der Warteliste nachgerückt (Mail an die Besteller).'
+            : '';
     }
 
     public function updateItem(Request $request, Fanclub $fanclub, Trip $trip, OrderItem $item): RedirectResponse
@@ -151,7 +160,10 @@ class OrderController extends Controller
             ]);
             Audit::log("order_item.{$action}", $item, ['status' => ['from' => $from->value, 'to' => $to->value]]);
 
-            return "{$item->fullName()}: {$to->label()}.";
+            // A returned seat goes to the waitlist first.
+            $promoted = $action === 'confirm_return' ? app(PromoteWaitlist::class)->handle($trip) : 0;
+
+            return "{$item->fullName()}: {$to->label()}.".self::promotedNote($promoted);
         });
 
         return back()->with('status', $message);

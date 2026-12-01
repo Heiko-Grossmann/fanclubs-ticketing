@@ -37,7 +37,7 @@ final class ProcessOrders
     /**
      * @param  list<int>  $orderIds
      * @param  array{due_on?: CarbonInterface, subject?: string, body?: string}  $options
-     * @return array{done: int, skipped: int, notes: list<string>}
+     * @return array{done: int, skipped: int, notes: list<string>, promoted?: int}
      */
     public function handle(Fanclub $fanclub, Trip $trip, string $action, array $orderIds, array $options = []): array
     {
@@ -78,7 +78,10 @@ final class ProcessOrders
                 }
             }
 
-            return ['done' => $done, 'skipped' => count($notes), 'notes' => $notes];
+            // Returned seats go to the waitlist first.
+            $promoted = $action === 'confirm_returns' && $done > 0 ? app(PromoteWaitlist::class)->handle($trip) : 0;
+
+            return ['done' => $done, 'skipped' => count($notes), 'notes' => $notes, 'promoted' => $promoted];
         });
 
         foreach ($this->mails as $mail) {
