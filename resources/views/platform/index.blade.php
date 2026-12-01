@@ -2,8 +2,15 @@
 <x-layouts.app title="Plattformverwaltung">
     <div class="flex flex-wrap items-end justify-between gap-3">
         <h1 class="text-4xl">Fanclubs</h1>
-        <a href="{{ route('platform.fanclubs.create') }}" class="btn btn-primary">+ Fanclub anlegen</a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('platform.support.index') }}" class="btn">Support</a>
+            <a href="{{ route('platform.fanclubs.create') }}" class="btn btn-primary">+ Fanclub anlegen</a>
+        </div>
     </div>
+
+    @error('admins')
+        <p class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">{{ $message }}</p>
+    @enderror
 
     <div class="mt-6 grid gap-4">
         @forelse ($fanclubs as $club)
@@ -47,6 +54,7 @@
                         @else
                             @if ($club->isActive())
                                 <a href="{{ route('fanclub.home', ['fanclub' => $club->slug]) }}" class="btn btn-sm">Öffnen</a>
+                                <a href="{{ route('platform.support.index', ['fanclub' => $club->id]) }}" class="btn btn-sm">Support</a>
                             @endif
                             <form method="POST" action="{{ route('platform.fanclubs.status', ['fanclub' => $club]) }}">
                                 @csrf @method('PATCH')

@@ -23,7 +23,7 @@ und
 3. Eine Verarbeitung aufgrund gesetzlicher Pflicht teilt der Auftragsverarbeiter vorab mit, sofern das Gesetz dies nicht verbietet.
 
 ## § 3 Pflichten des Auftragsverarbeiters
-1. **Vertraulichkeit:** Nur Personen, die zur Vertraulichkeit verpflichtet sind, erhalten Zugang zu den Daten, und nur soweit für den Betrieb erforderlich.
+1. **Vertraulichkeit:** Nur Personen, die zur Vertraulichkeit verpflichtet sind, erhalten Zugang zu den Daten, und nur soweit für den Betrieb erforderlich. Zugriffe des Supports auf den Admin-Bereich des Verantwortlichen erfolgen nur anlassbezogen über protokollierte, zeitlich begrenzte Support-Sitzungen, die der Verantwortliche in der Plattform einsehen kann (Anlage 2).
 2. **Sicherheit:** Der Auftragsverarbeiter trifft die technischen und organisatorischen Maßnahmen nach Art. 32 DSGVO gemäß **Anlage 2**. Er darf sie weiterentwickeln, sofern das Schutzniveau nicht unterschritten wird.
 3. **Betroffenenrechte:** Der Auftragsverarbeiter unterstützt den Verantwortlichen bei Anträgen betroffener Personen (Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit, Widerspruch). Anträge, die direkt beim Auftragsverarbeiter eingehen, leitet er unverzüglich weiter.
 4. **Unterstützung nach Art. 32–36 DSGVO:** bei Sicherheit, Meldungen von Datenpannen, Datenschutz-Folgenabschätzung und vorheriger Konsultation, soweit ihm Informationen vorliegen.

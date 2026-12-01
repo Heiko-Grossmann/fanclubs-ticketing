@@ -22,7 +22,8 @@ Die Anmeldung gilt für die ganze Seite: Zum Rollenwechsel abmelden oder je Roll
 
 | Rolle | Anmelden | Danach | 2FA |
 | --- | --- | --- | --- |
-| Plattform-Admin | `<basis>/plattform/anmelden` | `<basis>/plattform` (Fanclubs, Anfragen, Freischalten) | ja |
+| Plattform-Admin | `<basis>/plattform/anmelden` | `<basis>/plattform` (Fanclubs, Anfragen, Freischalten); Support-Team und Support-Sitzungen unter `<basis>/plattform/support` | ja |
+| Support | `<basis>/plattform/anmelden` (wird vom Plattform-Admin unter `<basis>/plattform/support` angelegt, nur mit Firmenadresse; Konten des Plattform-Teams sind nie Fanclub-Mitglied, dafür private Adresse nutzen) | `<basis>/plattform/support`: Support-Sitzung mit Anlass starten → Admin-Bereich des Fanclubs für 2 Stunden; für den Fanclub sichtbar, Aktionen als „Support“ protokolliert | ja |
 | Fanclub-Admin | `<basis>/<slug>/anmelden` | Startseite des Fanclubs, Button „Admin-Bereich“ → `<basis>/<slug>/admin` | ja, beim ersten Öffnen des Admin-Bereichs |
 | Mitglied (Adresse auf der Mitgliederliste) | `<basis>/<slug>/anmelden` | sofort freigeschaltet als „Mitglied“, sieht die Fahrten | nein |
 | Neue Person (Adresse nicht auf der Liste) | `<basis>/<slug>/anmelden` | Name angeben, wartet auf Freigabe durch den Fanclub-Admin (als Mitglied oder Nichtmitglied) | nein |
@@ -38,6 +39,7 @@ Weitere öffentliche Seiten: `<basis>/impressum`, `<basis>/datenschutz`, `<basis
 | Konto | Rolle |
 | --- | --- |
 | `plattform@example.test` | Plattform-Admin |
+| `support@example.test` | Support |
 | `admin@example.test` | Fanclub-Admin `/nordtribuene` |
 | `vorstand@example.test`, `vip@example.test` | Mitglied mit Vorabbuchung |
 | `mitglied@example.test` | Mitglied |
@@ -67,7 +69,8 @@ Deploy nur manuell: GitHub → Actions → „Deploy production“ → „Run wo
 
 ## Hilfe bei Problemen
 
-- **2FA-App verloren:** Fanclub-Admins setzt der Plattform-Admin in der Fanclub-Detailseite zurück. Plattform-Admins nur per Konsole: `php artisan app:reset-two-factor <email>`.
+- **2FA-App verloren:** Fanclub-Admins setzt der Plattform-Admin in der Fanclub-Detailseite zurück. Support-Benutzer und andere Plattform-Admins unter `<basis>/plattform/support` (Support-Team → „2FA zurücksetzen“). Die eigene 2FA setzt ein anderer Plattform-Admin zurück; ohne zweiten Admin per Konsole: `php artisan app:reset-two-factor <email>`.
+- **Plattform-Admin im Admin-Bereich eines Fanclubs:** nur über eine Support-Sitzung (`<basis>/plattform/support`), nicht dauerhaft.
 - **Code „ungültig“ (2FA):** richtigen Eintrag in der Authenticator-App wählen; jeder Code gilt nur einmal, ggf. auf den nächsten warten.
 - **Keine Mail auf Staging:** Spam-Ordner prüfen; Empfänger muss auf `@cuadrum.de` oder `@gmx.de` enden. Versandprotokoll in Brevo unter „Transaktionale“ → „Logs“, Fehler in `shared/storage/logs/laravel-<Datum>.log` im Staging-Verzeichnis.
 - Konsole auf dem Server: als `fct` per SSH, PHP mit `/opt/plesk/php/8.4/bin/php`, im Verzeichnis `…/staging.fanclubs-ticketing.de/current` bzw. für Produktion `…/httpdocs/current`.

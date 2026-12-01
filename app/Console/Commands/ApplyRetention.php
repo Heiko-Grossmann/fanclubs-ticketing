@@ -19,7 +19,7 @@ class ApplyRetention extends Command
     public const AUDIT_DETAILS_DAYS = 90;
 
     /** Change log entries whose details may contain personal data (names, e-mails). */
-    public const PERSONAL_AUDIT_PREFIXES = ['order.', 'order_item.', 'membership.', 'member_list.', 'fanclub_admin.'];
+    public const PERSONAL_AUDIT_PREFIXES = ['order.', 'order_item.', 'membership.', 'member_list.', 'fanclub_admin.', 'support.', 'platform_support.'];
 
     protected $signature = 'app:apply-retention';
 

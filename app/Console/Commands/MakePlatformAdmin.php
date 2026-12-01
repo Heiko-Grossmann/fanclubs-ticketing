@@ -35,6 +35,12 @@ class MakePlatformAdmin extends Command
             $user = User::create(['email' => $email, 'first_name' => $first, 'last_name' => $last]);
         }
 
+        if ($user->hasAnyMembership()) {
+            $this->error('Dieses Konto ist Mitglied eines Fanclubs. Plattform-Admins nutzen eine eigene (Firmen-)Adresse.');
+
+            return self::FAILURE;
+        }
+
         $user->forceFill(['is_platform_admin' => true])->save();
         Audit::log('platform_admin.granted', $user, ['via' => 'console']);
 

@@ -16,7 +16,7 @@ use Illuminate\Notifications\Notifiable;
 /**
  * Passwordless account (login via email code). One account per email address.
  */
-#[Fillable(['first_name', 'last_name', 'email', 'email_verified_at', 'is_platform_admin', 'last_login_at'])]
+#[Fillable(['first_name', 'last_name', 'email', 'email_verified_at', 'is_platform_admin', 'is_platform_support', 'last_login_at'])]
 #[Hidden(['remember_token', 'two_factor_secret', 'two_factor_last_timestep'])]
 class User extends Authenticatable
 {
@@ -31,6 +31,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'is_platform_admin' => 'boolean',
+            'is_platform_support' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_confirmed_at' => 'datetime',
             'two_factor_last_timestep' => 'integer',
@@ -70,9 +71,24 @@ class User extends Authenticatable
             ->exists();
     }
 
+    /**
+     * Platform staff: may open support sessions in any active fanclub.
+     * Company accounts only; never fanclub members (see Membership::booted()).
+     */
+    public function canProvideSupport(): bool
+    {
+        return $this->is_platform_admin || $this->is_platform_support;
+    }
+
+    /** Membership in any fanclub (platform staff must have none). */
+    public function hasAnyMembership(): bool
+    {
+        return Membership::acrossFanclubs()->where('user_id', $this->getKey())->exists();
+    }
+
     public function requiresTwoFactor(): bool
     {
-        return $this->is_platform_admin || $this->isFanclubAdminAnywhere();
+        return $this->canProvideSupport() || $this->isFanclubAdminAnywhere();
     }
 
     public function hasTwoFactorEnabled(): bool

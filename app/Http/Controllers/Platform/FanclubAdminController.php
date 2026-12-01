@@ -38,6 +38,10 @@ class FanclubAdminController extends Controller
         $email = User::normalizeEmail($data['email']);
         $user = User::where('email', $email)->first();
 
+        if ($user?->canProvideSupport()) {
+            throw ValidationException::withMessages(['email' => 'Das ist ein Konto des Plattform-Teams. Als Fanclub-Admin bitte eine andere Adresse verwenden.']);
+        }
+
         if ($user === null && (($data['first_name'] ?? '') === '' || ($data['last_name'] ?? '') === '')) {
             throw ValidationException::withMessages(['first_name' => 'Für ein neues Konto bitte Vor- und Nachname angeben.']);
         }
@@ -102,7 +106,7 @@ class FanclubAdminController extends Controller
         $isAdmin = $this->context->runAs($fanclub, fn () => Membership::query()
             ->where('user_id', $user->id)->where('role', MembershipRole::Admin)->exists());
         abort_unless($isAdmin, 404);
-        abort_if($user->is_platform_admin, 403, 'Plattform-Admins nur per Konsole zurücksetzen.');
+        abort_if($user->is(auth()->user()), 403, 'Die eigene Zwei-Faktor-Anmeldung setzt ein anderer Plattform-Admin zurück.');
 
         $user->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'two_factor_last_timestep' => null])->save();
         Audit::log('two_factor.reset', $user, ['via' => 'platform'], $fanclub);

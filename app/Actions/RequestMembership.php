@@ -21,9 +21,16 @@ class RequestMembership
         private readonly ActivateListedMembers $listed,
     ) {}
 
-    public function handle(User $user): Membership
+    /**
+     * Returns null for platform staff: their company accounts never become fanclub members.
+     */
+    public function handle(User $user): ?Membership
     {
         $fanclub = $this->current->require();
+
+        if ($user->canProvideSupport()) {
+            return null;
+        }
 
         if (($membership = $this->listed->forUser($user)) !== null) {
             return $membership;

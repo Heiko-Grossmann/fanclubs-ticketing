@@ -26,6 +26,12 @@ class DatabaseSeeder extends Seeder
             'email' => 'plattform@example.test',
         ]);
 
+        User::factory()->platformSupport()->create([
+            'first_name' => 'Sven',
+            'last_name' => 'Support',
+            'email' => 'support@example.test',
+        ]);
+
         $fanclub = Fanclub::factory()->create([
             'name' => 'Fanclub Nordtribüne Musterstadt',
             'slug' => 'nordtribuene',

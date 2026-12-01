@@ -40,8 +40,8 @@ class FanclubHomeController extends Controller
      */
     public function requestMembership(Request $request, RequestMembership $requestMembership): RedirectResponse
     {
-        // Platform admins test with separate fanclub accounts; no pending memberships for them.
-        if ($request->user()->is_platform_admin && $request->user()->memberships()->doesntExist()) {
+        // Platform staff accounts are never fanclub members (private address for that).
+        if ($request->user()->canProvideSupport()) {
             return redirect()->route('fanclub.home');
         }
 

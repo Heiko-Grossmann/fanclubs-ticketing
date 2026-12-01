@@ -32,6 +32,11 @@ class UserFactory extends Factory
         return $this->state(fn () => ['is_platform_admin' => true]);
     }
 
+    public function platformSupport(): static
+    {
+        return $this->state(fn () => ['is_platform_support' => true]);
+    }
+
     public function withTwoFactor(?string $secret = null): static
     {
         return $this->afterMaking(function (User $user) use ($secret): void {

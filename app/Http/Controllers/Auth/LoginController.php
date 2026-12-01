@@ -8,6 +8,7 @@ use App\Mail\LoginCodeMail;
 use App\Models\MemberListEntry;
 use App\Models\User;
 use App\Services\LoginCodeService;
+use App\Support\SupportAccess;
 use App\Tenancy\CurrentFanclub;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ use Illuminate\View\View;
 /**
  * Login with email + one-time code. Used for both contexts:
  * - fanclub:  /{fanclub}/anmelden  (unknown addresses continue to registration)
- * - platform: /plattform/anmelden  (platform admins only)
+ * - platform: /plattform/anmelden  (platform admins and support users only)
  */
 class LoginController extends Controller
 {
@@ -31,6 +32,7 @@ class LoginController extends Controller
         private readonly CurrentFanclub $current,
         private readonly LoginCodeService $codes,
         private readonly RequestMembership $requestMembership,
+        private readonly SupportAccess $support,
     ) {}
 
     public function showEmailForm(Request $request): View|RedirectResponse
@@ -59,9 +61,11 @@ class LoginController extends Controller
             ],
         );
 
-        // Platform: only platform admins get a code, but the response looks the same (no enumeration).
+        // Platform: only platform staff get a code, but the response looks the same (no enumeration).
         $sendCode = $this->current->get() !== null
-            || User::where('email', $email)->where('is_platform_admin', true)->exists();
+            || User::where('email', $email)
+                ->where(fn ($q) => $q->where('is_platform_admin', true)->orWhere('is_platform_support', true))
+                ->exists();
 
         if ($sendCode) {
             $code = $this->codes->issue($email);
@@ -114,7 +118,7 @@ class LoginController extends Controller
         $fanclub = $this->current->get();
 
         if ($fanclub === null) {
-            if ($user === null || ! $user->is_platform_admin) {
+            if ($user === null || ! $user->canProvideSupport()) {
                 return redirect()->route('platform.login')->withErrors([
                     'email' => 'Für diese E-Mail-Adresse besteht kein Zugang zur Plattformverwaltung.',
                 ]);
@@ -122,7 +126,7 @@ class LoginController extends Controller
 
             $this->login($user, $remember);
 
-            return redirect()->intended(route('platform.index'));
+            return redirect()->intended(self::platformHome($user));
         }
 
         // Address on the fanclub's member list: account and membership without approval.
@@ -169,6 +173,7 @@ class LoginController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        $this->support->endFromSession($request->session());
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -235,6 +240,12 @@ class LoginController extends Controller
 
     private function homeUrl(): string
     {
-        return $this->current->get() !== null ? route('fanclub.home') : route('platform.index');
+        return $this->current->get() !== null ? route('fanclub.home') : self::platformHome(auth()->user());
+    }
+
+    /** Start page of the platform administration: support users only have the support area. */
+    public static function platformHome(?User $user): string
+    {
+        return $user?->is_platform_admin ? route('platform.index') : route('platform.support.index');
     }
 }

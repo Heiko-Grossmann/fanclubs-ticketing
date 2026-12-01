@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 /**
  * A user's access to one fanclub: role, approval status and early booking entitlement.
@@ -50,6 +51,19 @@ class Membership extends Model
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Platform staff (admins, support) use company accounts that are never fanclub members;
+     * a private address is used for membership. Safety net behind the friendly checks.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Membership $membership): void {
+            if (User::query()->whereKey($membership->user_id)->where(fn ($q) => $q->where('is_platform_admin', true)->orWhere('is_platform_support', true))->exists()) {
+                throw new LogicException('Platform staff accounts cannot have fanclub memberships.');
+            }
+        });
     }
 
     public function user(): BelongsTo
@@ -95,7 +109,7 @@ class Membership extends Model
     {
         $user = $this->user;
 
-        if ($user === null || $user->is_platform_admin) {
+        if ($user === null || $user->canProvideSupport()) {
             return;
         }
 

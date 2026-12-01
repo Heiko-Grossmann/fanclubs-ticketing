@@ -14,6 +14,8 @@ use App\Http\Controllers\FanclubRequestController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Platform\FanclubAdminController;
 use App\Http\Controllers\Platform\FanclubController;
+use App\Http\Controllers\Platform\SupportController;
+use App\Http\Controllers\Platform\SupportTeamController;
 use App\Http\Controllers\TripController;
 use Illuminate\Support\Facades\Route;
 
@@ -59,6 +61,16 @@ Route::prefix('plattform')->name('platform.')->group(function () {
         Route::post('/fanclubs/{fanclub}/freischalten', [FanclubController::class, 'approve'])->name('fanclubs.approve');
         Route::patch('/fanclubs/{fanclub}/status', [FanclubController::class, 'updateStatus'])->name('fanclubs.status');
         Route::delete('/fanclubs/{fanclub}', [FanclubController::class, 'destroy'])->name('fanclubs.destroy');
+        Route::post('/support/team', [SupportTeamController::class, 'store'])->name('support.team.store');
+        Route::delete('/support/team/{user}', [SupportTeamController::class, 'destroy'])->whereNumber('user')->name('support.team.destroy');
+        Route::post('/support/team/{user}/zwei-faktor', [SupportTeamController::class, 'resetTwoFactor'])->whereNumber('user')->name('support.team.reset-two-factor');
+    });
+
+    // Support sessions: platform admins and support users
+    Route::middleware(['auth', 'platform.support', 'two-factor'])->group(function () {
+        Route::get('/support', [SupportController::class, 'index'])->name('support.index');
+        Route::post('/support/sitzungen', [SupportController::class, 'start'])->name('support.start');
+        Route::post('/support/sitzungen/beenden', [SupportController::class, 'end'])->name('support.end');
     });
 });
 

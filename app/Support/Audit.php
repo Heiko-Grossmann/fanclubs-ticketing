@@ -19,6 +19,8 @@ final class Audit
         return AuditLog::create([
             'fanclub_id' => $fanclub?->getKey() ?? app(CurrentFanclub::class)->id(),
             'user_id' => auth()->id(),
+            // actions during a support session are marked as such
+            'support_session_id' => app(SupportAccess::class)->current()?->getKey(),
             'action' => $action,
             'subject_type' => $subject?->getMorphClass(),
             'subject_id' => $subject?->getKey(),

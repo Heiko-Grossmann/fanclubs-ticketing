@@ -6,12 +6,14 @@ use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Membership;
+use App\Models\SupportSession;
 use App\Models\Trip;
+use App\Tenancy\CurrentFanclub;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(CurrentFanclub $current): View
     {
         $counts = Membership::query()
             ->selectRaw('status, count(*) as total')
@@ -25,7 +27,16 @@ class DashboardController extends Controller
 
         $upcomingTripCount = Trip::query()->whereDate('match_date', '>=', today())->count();
 
+        // Platform-level records: filter by fanclub explicitly (no tenant scope).
+        $supportSessions = SupportSession::query()
+            ->where('fanclub_id', $current->id())
+            ->with('user')
+            ->latest('started_at')
+            ->limit(10)
+            ->get();
+
         return view('admin.dashboard', [
+            'supportSessions' => $supportSessions,
             'upcomingTripCount' => $upcomingTripCount,
             'pendingCount' => (int) ($counts[MembershipStatus::Pending->value] ?? 0),
             'activeCount' => (int) ($counts[MembershipStatus::Active->value] ?? 0),

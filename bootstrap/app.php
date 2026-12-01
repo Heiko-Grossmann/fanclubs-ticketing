@@ -4,6 +4,7 @@ use App\Http\Middleware\ClearFanclubContext;
 use App\Http\Middleware\EnsureFanclubAdmin;
 use App\Http\Middleware\EnsureFanclubMember;
 use App\Http\Middleware\EnsurePlatformAdmin;
+use App\Http\Middleware\EnsurePlatformSupport;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\ResolveFanclub;
 use Illuminate\Foundation\Application;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'fanclub.admin' => EnsureFanclubAdmin::class,
             'fanclub.member' => EnsureFanclubMember::class,
             'platform.admin' => EnsurePlatformAdmin::class,
+            'platform.support' => EnsurePlatformSupport::class,
             'two-factor' => RequireTwoFactor::class,
         ]);
 

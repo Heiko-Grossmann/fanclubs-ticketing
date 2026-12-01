@@ -39,6 +39,21 @@
         </div>
     </header>
 
+    @if ($supportSession ?? null)
+        <div class="border-b border-amber-300 bg-amber-50 text-sm text-amber-950" role="status">
+            <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2">
+                <span>
+                    <b>Support-Sitzung</b> · Anlass: {{ $supportSession->reason }} · endet um {{ $supportSession->expires_at->format('H:i') }} Uhr ·
+                    Aktionen werden als Support protokolliert
+                </span>
+                <form method="POST" action="{{ route('platform.support.end') }}">
+                    @csrf
+                    <button type="submit" class="cursor-pointer rounded-md border border-amber-400 bg-white px-3 py-1 font-medium hover:bg-amber-100">Sitzung beenden</button>
+                </form>
+            </div>
+        </div>
+    @endif
+
     <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
         @if (session('status'))
             <div class="mb-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900" role="status">

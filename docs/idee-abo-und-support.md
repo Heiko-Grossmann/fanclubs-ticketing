@@ -6,7 +6,9 @@
 - Rollen je Fanclub: `member` und `admin` (`MembershipRole`).
 - Tarif ist Freitext (`fanclubs.plan`, Vorschläge in `config/platform.php`), dazu `contract_ends_at`. Keine Testphase, keine Funktionssperren nach Tarif, keine Abrechnung.
 
-## 1. Support-Benutzer mit Zugriff auf alle Fanclubs
+## 1. Support-Benutzer mit Zugriff auf alle Fanclubs (umgesetzt 01.12.2026)
+
+Umgesetzt wie vorgeschlagen, abweichend: Support ist ein zweiter Schalter am Konto (`is_platform_support`) statt einer Plattform-Rolle. Keine Freigabe durch den Fanclub (Entscheidung 01.12.2026); Support-Konten nur mit Firmenadresse, nie zugleich Fanclub-Mitglied (Entscheidung 01.12.2026, technisch erzwungen); Transparenz über Anzeige und Protokoll. 2FA von Plattform-Admins und Support setzt ein Plattform-Admin in der Oberfläche zurück (nicht die eigene). Beschreibung in `CLAUDE.md` (Code-Konventionen) und `docs/zugaenge-und-rollen.md`.
 
 **Vorschlag**
 - Plattform-Rolle statt Schalter: `platform_role` = `admin` / `support` (null = keine). Plattform-Admins dürfen Support-Benutzer in der Oberfläche anlegen und entfernen (protokolliert). Plattform-Admins selbst weiter nur per Konsole.
@@ -14,7 +16,6 @@
 - Jede Aktion in der Sitzung ins Audit-Log mit Kennzeichen „Support“ und Anlass; der Fanclub-Admin sieht das im Änderungsprotokoll. Start und Ende der Sitzung ebenfalls protokollieren.
 - 2FA Pflicht für Support und Plattform-Admins (wie heute für Admin-Bereiche).
 - Kein „Anmelden als Mitglied“ (Impersonation). Wenn nötig, später nur lesend.
-- Optional: Einstellung im Fanclub „Support-Zugriff nur nach Freigabe“, falls ein Fanclub das verlangt.
 
 **Bewertung**
 - Datenschutzrechtlich zulässig: CUADRUM ist Auftragsverarbeiter, Support ist Teil der Leistung. Voraussetzung: Support-Mitarbeitende auf Vertraulichkeit verpflichtet, Zugriff protokolliert, im AVV (§ 3 Nr. 1) und in der TOM (1.3 Zugriffskontrolle) beschrieben.

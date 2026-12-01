@@ -14,14 +14,20 @@
             <a href="{{ route('fanclub.login') }}" class="btn btn-primary mt-6">Anmelden oder registrieren</a>
         </section>
     @else
-        @if ($membership === null && auth()->user()->is_platform_admin)
+        @if (auth()->user()->canProvideSupport())
             <div class="card max-w-xl">
-                <h2 class="text-3xl">Du bist als Plattform-Admin angemeldet</h2>
+                <h2 class="text-3xl">Du bist als {{ auth()->user()->is_platform_admin ? 'Plattform-Admin' : 'Support' }} angemeldet</h2>
                 <p class="mt-2 text-sm text-zinc-600">
-                    Dieses Konto hat keinen Zugang zu {{ $fanclub->name }}. Zum Testen als Mitglied oder Fanclub-Admin
-                    meldest du dich ab und mit einem Konto dieses Fanclubs wieder an.
+                    Konten des Plattform-Teams sind nie Mitglied eines Fanclubs. Den Admin-Bereich von {{ $fanclub->name }} öffnest du
+                    über eine Support-Sitzung (zeitlich begrenzt, für den Fanclub sichtbar protokolliert). Als Mitglied meldest du dich ab
+                    und mit deiner privaten Adresse wieder an.
                 </p>
-                <a href="{{ route('platform.fanclubs.show', ['fanclub' => $fanclub->slug]) }}" class="btn btn-dark mt-4">Fanclub in der Plattform-Verwaltung</a>
+                <div class="mt-4 flex flex-wrap gap-2">
+                    <a href="{{ route('platform.support.index', ['fanclub' => $fanclub->id]) }}" class="btn btn-dark">Support-Sitzung starten</a>
+                    @if (auth()->user()->is_platform_admin)
+                        <a href="{{ route('platform.fanclubs.show', ['fanclub' => $fanclub->slug]) }}" class="btn">Fanclub in der Plattform-Verwaltung</a>
+                    @endif
+                </div>
             </div>
         @elseif ($membership === null)
             <div class="card max-w-xl">

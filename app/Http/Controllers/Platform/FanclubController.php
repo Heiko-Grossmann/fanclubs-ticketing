@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -59,6 +60,8 @@ class FanclubController extends Controller
             'admin_first_name' => 'Vorname', 'admin_last_name' => 'Nachname', 'admin_email' => 'E-Mail-Adresse',
         ]);
 
+        $this->ensureNotStaff($data['admin_email'], 'admin_email');
+
         $fanclub = DB::transaction(function () use ($data): Fanclub {
             $fanclub = Fanclub::create([
                 'name' => $data['name'],
@@ -93,7 +96,8 @@ class FanclubController extends Controller
         $log = AuditLog::query()->forFanclub($fanclub)
             ->where(fn ($q) => $q->where('action', 'like', 'fanclub.%')
                 ->orWhere('action', 'like', 'fanclub_admin.%')
-                ->orWhere('action', 'like', 'two_factor.%'))
+                ->orWhere('action', 'like', 'two_factor.%')
+                ->orWhere('action', 'like', 'support.%'))
             ->with('user')->latest('id')->limit(30)->get();
 
         return view('platform.show', [
@@ -170,6 +174,7 @@ class FanclubController extends Controller
     public function approve(Fanclub $fanclub): RedirectResponse
     {
         abort_unless($fanclub->status === FanclubStatus::Requested && $fanclub->contact_email !== null, 409);
+        $this->ensureNotStaff($fanclub->contact_email, 'admins');
 
         DB::transaction(function () use ($fanclub): void {
             $fanclub->update(['status' => FanclubStatus::Active, 'approved_at' => now()]);
@@ -211,6 +216,16 @@ class FanclubController extends Controller
         $fanclub->delete();
 
         return back()->with('status', "Anfrage „{$fanclub->name}“ abgelehnt und gelöscht.");
+    }
+
+    /**
+     * Company accounts of the platform team never become fanclub admins or members.
+     */
+    private function ensureNotStaff(string $email, string $field): void
+    {
+        if (User::where('email', User::normalizeEmail($email))->first()?->canProvideSupport()) {
+            throw ValidationException::withMessages([$field => 'Das ist ein Konto des Plattform-Teams. Als Fanclub-Admin bitte eine andere Adresse verwenden.']);
+        }
     }
 
     private function addFirstAdmin(Fanclub $fanclub, string $email, string $firstName, string $lastName): void

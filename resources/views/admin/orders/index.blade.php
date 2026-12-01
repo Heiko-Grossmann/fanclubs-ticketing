@@ -319,7 +319,10 @@
                 @foreach ($log as $entry)
                     <div class="grid gap-1 py-2 sm:grid-cols-[9rem_12rem_minmax(0,1fr)]">
                         <span class="text-zinc-600">{{ $entry->created_at->isoFormat('DD.MM. HH:mm') }}</span>
-                        <span>{{ $entry->user?->full_name ?? 'System' }}</span>
+                        <span>
+                            {{ $entry->user?->full_name ?? 'System' }}
+                            @if ($entry->isSupport()) <span class="chip bg-amber-50 text-amber-900">Support</span> @endif
+                        </span>
                         <span>
                             <b>{{ $logLabels[$entry->action] ?? $entry->action }}</b>
                             @if (isset($entry->data['reference'])) · {{ $entry->data['reference'] }} @endif

@@ -16,6 +16,7 @@
             <a href="{{ route('platform.fanclubs.edit', ['fanclub' => $club]) }}" class="btn btn-dark">Bearbeiten</a>
             @if ($club->isActive())
                 <a href="{{ route('fanclub.home', ['fanclub' => $club->slug]) }}" class="btn">Öffnen</a>
+                <a href="{{ route('platform.support.index', ['fanclub' => $club->id]) }}" class="btn">Support-Sitzung</a>
             @endif
             <a href="{{ route('platform.index') }}" class="btn">Alle Fanclubs</a>
         </div>
@@ -66,7 +67,7 @@
                             </span>
                         </div>
                         <div class="flex flex-wrap gap-1">
-                            @if ($user->hasTwoFactorEnabled() && ! $user->is_platform_admin)
+                            @if ($user->hasTwoFactorEnabled() && ! $user->is(auth()->user()))
                                 <form method="POST" action="{{ route('platform.fanclubs.admins.reset-two-factor', ['fanclub' => $club, 'user' => $user]) }}"
                                       data-confirm="Zwei-Faktor-Anmeldung von {{ $user->full_name }} zurücksetzen? Nur tun, wenn die Person sicher identifiziert ist (z. B. telefonisch)."
                                       onsubmit="return confirm(this.dataset.confirm)">
@@ -141,6 +142,7 @@
                     <span>
                         <b>{{ $entry->action }}</b>
                         @if (isset($entry->data['email'])) · {{ $entry->data['email'] }} @endif
+                        @if (isset($entry->data['reason'])) · {{ $entry->data['reason'] }} @endif
                         @if ($entry->action === 'fanclub.updated')
                             · {{ collect($entry->data)->map(fn ($c, $k) => $k.': '.($c['from'] ?? '–').' → '.($c['to'] ?? '–'))->implode(', ') }}
                         @endif

@@ -139,11 +139,13 @@ it('resets the two-factor login of a fanclub admin, logged', function () {
         ->and(AuditLog::where('action', 'two_factor.reset')->sole()->fanclub_id)->toBe($this->fanclub->id);
 });
 
-it('never resets platform admins via the web', function () {
-    Membership::factory()->for($this->fanclub)->for($this->platformAdmin)->admin()->create();
+it('does not make platform staff accounts fanclub admins', function () {
+    $support = User::factory()->platformSupport()->create();
 
-    actingWithTwoFactor($this->platformAdmin)->post("{$this->url}/admins/{$this->platformAdmin->id}/zwei-faktor")->assertForbidden();
-    expect($this->platformAdmin->fresh()->hasTwoFactorEnabled())->toBeTrue();
+    actingWithTwoFactor($this->platformAdmin)->post("{$this->url}/admins", ['email' => $support->email])->assertSessionHasErrors('email');
+    actingWithTwoFactor($this->platformAdmin)->post("{$this->url}/admins", ['email' => $this->platformAdmin->email])->assertSessionHasErrors('email');
+
+    expect(Membership::acrossFanclubs()->whereIn('user_id', [$support->id, $this->platformAdmin->id])->exists())->toBeFalse();
 });
 
 it('counts usage per match month', function () {

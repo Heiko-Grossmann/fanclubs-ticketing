@@ -33,4 +33,23 @@
         <a href="{{ route('fanclub.admin.settings.edit') }}" class="btn">Einstellungen</a>
         <a href="{{ route('fanclub.home') }}" class="btn">Zur Mitgliederansicht</a>
     </div>
+
+    <details class="card mt-6" @if ($supportSessions->contains(fn ($s) => $s->isActive())) open @endif>
+        <summary class="cursor-pointer font-display text-2xl font-bold">Support-Zugriffe ({{ $supportSessions->count() }})</summary>
+        <p class="mt-2 text-sm text-zinc-600">
+            Der Support von {{ config('app.name') }} öffnet den Admin-Bereich nur mit Anlass und zeitlich begrenzt.
+            Aktionen in einer Support-Sitzung sind im Änderungsprotokoll als „Support“ gekennzeichnet.
+        </p>
+        <div class="mt-3 divide-y divide-zinc-200 text-sm">
+            @forelse ($supportSessions as $s)
+                <div class="grid gap-1 py-2 sm:grid-cols-[11rem_12rem_minmax(0,1fr)]">
+                    <span class="text-zinc-600">{{ $s->started_at->isoFormat('DD.MM.YY HH:mm') }}–{{ $s->endsAt()->format('H:i') }}</span>
+                    <span>{{ $s->user?->full_name ?? 'Support' }}</span>
+                    <span>{{ $s->reason }} @if ($s->isActive()) <span class="chip bg-amber-50 text-amber-900">aktiv</span> @endif</span>
+                </div>
+            @empty
+                <p class="py-2 text-zinc-600">Bisher keine Support-Zugriffe.</p>
+            @endforelse
+        </div>
+    </details>
 </x-layouts.app>

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Support\SupportAccess;
 use App\Tenancy\CurrentFanclub;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Auth\SessionGuard;
@@ -20,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(CurrentFanclub::class);
+        $this->app->scoped(SupportAccess::class);
     }
 
     public function boot(): void

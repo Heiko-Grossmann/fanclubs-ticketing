@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * Not tenant-scoped via BelongsToFanclub because platform actions have no fanclub.
  * Always filter with forFanclub() when showing entries to a fanclub admin.
  */
-#[Fillable(['fanclub_id', 'user_id', 'action', 'subject_type', 'subject_id', 'data'])]
+#[Fillable(['fanclub_id', 'user_id', 'support_session_id', 'action', 'subject_type', 'subject_id', 'data'])]
 class AuditLog extends Model
 {
     use MassPrunable;
@@ -38,6 +38,17 @@ class AuditLog extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function supportSession(): BelongsTo
+    {
+        return $this->belongsTo(SupportSession::class);
+    }
+
+    /** Done by platform staff during a support session. */
+    public function isSupport(): bool
+    {
+        return $this->support_session_id !== null;
     }
 
     public function subject(): MorphTo
