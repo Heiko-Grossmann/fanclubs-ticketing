@@ -26,7 +26,7 @@ flowchart LR
     PA -- "Fanclubs freischalten und verwalten,<br/>Support-Team, Support-Sitzungen" --> P
     SU -- "Support-Sitzung: Admin-Bereich eines<br/>Fanclubs, befristet, protokolliert" --> P
     I -- "Fanclub anfragen" --> P
-    P -- "Login-Codes, Bestätigungen, Zahlungsaufforderungen, Absagen" --> B
+    P -- "Login-Codes, Bestätigungen, Zahlungsaufforderungen,<br/>Absagen, Nachrücken, Bankänderung" --> B
     B -- "Mails" --> M
     B -- "Mails" --> FA
     M -. "überweist direkt, nie über die Plattform" .-> BANK
@@ -61,7 +61,7 @@ flowchart TB
     end
 
     subgraph Domain["Fachlogik"]
-        ACT["Actions<br/>PlaceOrder, ProcessOrders, SaveTrip,<br/>RequestMembership, ActivateListedMembers,<br/>AnonymizeTrip"]
+        ACT["Actions<br/>PlaceOrder, ProcessOrders, PromoteWaitlist,<br/>SaveTrip, RequestMembership,<br/>ActivateListedMembers, AnonymizeTrip"]
         SUP["Support<br/>BookingLock, TripSchedule, TripOccupancy,<br/>MemberMatcher, GiroCode, Csv, Money,<br/>ColorSchemes, Audit"]
         TEN["Mandantentrennung<br/>BelongsToFanclub + FanclubScope<br/>(ohne Kontext: Fehler)"]
     end
@@ -115,6 +115,7 @@ erDiagram
 
 - Beträge in Cent, Preise als Snapshot in `order_items`.
 - Vergabemodus: festes Kontingent, festes Kontingent mit Warteliste oder ohne Kontingent (Vergabe durch den Admin), gespeichert als `trips.allocation_mode` + `waitlist_enabled`. Wünscht der Besteller seine Tickets „nur zusammen“, kommen bei zu wenig freien Plätzen alle auf die Warteliste und tragen dieselbe `order_items.waitlist_group`.
+- Nachrücken von der Warteliste (`PromoteWaitlist`, nur festes Kontingent mit Warteliste, immer unter `BookingLock`): bei bestätigter Abgabe, mehr Kontingent beim Bearbeiten der Fahrt und vor jeder Neubuchung. Älteste Tickets zuerst, Gruppen nur vollständig; passt eine Gruppe nicht, rückt der Nächste nach. Nachgerückte Tickets sind „vorgemerkt“, der Besteller bekommt eine Mail (`WaitlistPromotedMail`).
 - Buchungsphase wird nur berechnet (`Trip::phase()`), nie gespeichert. Mitglieder ohne Vorabberechtigung sehen die Vorabphase nicht (`BookingPhase::shownTo()`: Status bleibt „Angekündigt“, kein Vorab-Schritt, volles Kontingent als frei bis zur Mitgliederphase).
 - Platzverändernde Aktionen laufen unter einer Sperre auf die Fanclub-Zeile (`BookingLock`), damit nichts überbucht wird. Plätze werden erst beim Absenden belegt; das offene Buchungsformular lädt die freien Plätze alle 15 Sekunden nach (`GET /{slug}/fahrten/{trip}/plaetze`, nur Anzeige, keine Reservierung).
 - `users.is_platform_admin` / `is_platform_support` kennzeichnen das Plattform-Team; diese Konten haben nie eine `MEMBERSHIP` (im Modell erzwungen).
@@ -165,6 +166,10 @@ sequenceDiagram
     Mitglied->>App: Buchung absenden
     App->>DB: BookingLock, Regeln prüfen (Phase, Limits, Kontingent), Bestellung speichern
     App->>Brevo: Bestellbestätigung (Queue): vorgemerkt / Warteliste / Anfrage notiert
+    opt Warteliste: Abgabe bestätigt oder Kontingent erhöht
+        App->>DB: PromoteWaitlist (älteste zuerst, Gruppen vollständig)
+        App->>Brevo: "Du bist nachgerückt" (Queue)
+    end
     opt Ohne Kontingent oder Warteliste
         Admin->>App: zuteilen oder "Absage senden"
         App->>Brevo: Absage an Besteller ohne Zuteilung (Queue)
@@ -264,12 +269,13 @@ flowchart TB
 ### Sicherheit (Kurzfassung, Grundlage für die TOM)
 
 - HTTPS mit Let's Encrypt, HTTP leitet um; bis zum Livegang HTTP-Passwort vor der Produktion.
-- Anmeldung ohne Passwörter: Einmalcode per Mail (gehasht, 10 Minuten, 5 Versuche, Rate-Limit); Admins zusätzlich TOTP. Rate-Limits auch für Buchungen (10/min) und die Freiplatz-Abfrage (30/min) je Konto.
+- Anmeldung ohne Passwörter: Einmalcode per Mail (gehasht, 10 Minuten, 5 Versuche); Admins zusätzlich TOTP. Code-Mails begrenzt je Adresse (3 in 10 Minuten, 10 am Tag) und je IP (60/Std.); an unbekannte Adressen zusätzlich still je IP, je Fanclub und insgesamt (`config/platform.php` `login_codes`), damit niemand den Mailversand missbraucht. Bekannte und gelistete Adressen sind davon nie betroffen. Rate-Limits auch für Buchungen (10/min) und die Freiplatz-Abfrage (30/min) je Konto.
 - Mandantentrennung im Code erzwungen (fail closed), Tests dafür.
 - Server: SSH nur per Schlüssel, je Zweck eigener Schlüssel; Datenbank nur über localhost; Fail2Ban; Plesk mit MFA.
 - Geheimnisse nur in `shared/.env` auf dem Server (Rechte 600), nie im Repo.
 - Admin-Aktionen im Audit-Log; Löschfristen automatisch (Scheduler).
 - Zugriff des Plattform-Teams auf Fanclub-Daten nur über Support-Sitzungen (Anlass, befristet, an Fanclub gebunden, für den Fanclub sichtbar); Plattform-Konten sind nie Fanclub-Mitglieder. 2FA-Rücksetzung durch einen anderen Plattform-Admin.
+- Bankverbindung des Fanclubs: Jede Änderung geht sofort per Mail (`BankAccountChangedMail`, IBAN maskiert) an alle aktiven Admins inkl. der ändernden Person sowie an Kontakt- und Rechtstexte-Adresse; in Support-Sitzungen nur lesbar (serverseitig geprüft).
 - Bekannte Schwachstellen: Staging und Produktion teilen den Systembenutzer `fct`; Inhalte der Plesk-Sicherungen und der Datenbank liegen unverschlüsselt auf dem Server; keine externe Sicherung.
 
 ## 4. Offene Architekturthemen
