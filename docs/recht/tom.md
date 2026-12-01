@@ -1,0 +1,82 @@
+# Technische und organisatorische Maßnahmen (TOM) nach Art. 32 DSGVO
+
+**Entwurf, Stand 01.12.2026 – rechtlich und fachlich noch nicht geprüft.** Grundlage: tatsächlicher Stand von Anwendung und Server (`docs/architektur.md`, `SERVER.md`). Anlage 2 zum Auftragsverarbeitungsvertrag (`docs/recht/avv-vorlage.md`). Platzhalter in `[eckigen Klammern]`.
+
+Auftragsverarbeiter: CUADRUM GmbH, Simonsgasse 7, 96489 Niederfüllbach
+Verarbeitung: Betrieb der Plattform Fanclubs-Ticketing (`fanclubs-ticketing.de`)
+
+## 1. Vertraulichkeit (Art. 32 Abs. 1 lit. b)
+
+### 1.1 Zutrittskontrolle (physisch)
+- Die Plattform läuft ausschließlich auf einem angemieteten virtuellen Server der Webspace-Verkauf.de ISP e.K. (Grub am Forst) in Deutschland. Physischer Zutritt, Strom, Brandschutz und Hardware liegen beim Hoster; Maßnahmen gemäß dessen TOM (Anhang 2 zu seinem AVV, Version 1.0: u. a. Alarmanlage, dokumentierte Schlüsselvergabe, Besucherprotokoll, Videoüberwachung, USV und Rauchmelder in Serverräumen, Datenträgervernichtung nach DIN 66399, Mitarbeiterzugang nur per VPN).
+- Offene Frage an den Hoster: In welchem Rechenzentrum steht der Server, und gibt es eine Zertifizierung (z. B. ISO 27001)? Die TOM des Hosters beschreiben vor allem Büro und eigene Serverräume. `[nachfragen]`
+- CUADRUM betreibt keine eigenen Server-Räume. Arbeitsplätze: `[Büro mit Schließsystem / Homeoffice-Regelung beschreiben]`.
+
+### 1.2 Zugangskontrolle (Systeme)
+- **Plattform:** Anmeldung ohne Passwörter per Einmalcode an die hinterlegte E-Mail-Adresse (6 Ziffern, 10 Minuten gültig, nur als Prüfwert gespeichert, höchstens 5 Versuche, Begrenzung der Anfragen je Adresse und IP).
+- **Admins** (Fanclub und Plattform) zusätzlich mit Zwei-Faktor-Anmeldung (TOTP), einmal je Sitzung; der TOTP-Schlüssel wird verschlüsselt gespeichert.
+- „Gerät merken“ höchstens 30 Tage; Sitzungs-Cookies nur über HTTPS.
+- **Server:** SSH ausschließlich per Schlüssel (kein Passwort-Login), je Person/Zweck eigener Schlüssel (Entwickler, Deploy Staging, Deploy Produktion); Fail2Ban sperrt wiederholte Fehlversuche; Server-Verwaltung (Plesk) mit Mehr-Faktor-Anmeldung.
+- Bis zum Produktivstart zusätzlich HTTP-Passwortschutz vor der gesamten Produktionsumgebung.
+
+### 1.3 Zugriffskontrolle (Berechtigungen)
+- Rollen: Mitglied, Fanclub-Admin, Plattform-Admin; Admin-Bereiche nur mit passender Rolle und Zwei-Faktor-Anmeldung.
+- **Mandantentrennung:** Jeder Datensatz eines Fanclubs trägt dessen Kennung; die Anwendung erzwingt die Trennung bei jeder Datenbankabfrage zentral. Fehlt der Fanclub-Kontext, wird die Abfrage verweigert („fail closed“). Automatisierte Tests prüfen die Trennung.
+- Datenbank nur lokal auf dem Server erreichbar (kein Zugriff aus dem Internet); je Umgebung eigener Datenbank-Benutzer mit Rechten nur auf die eigene Datenbank.
+- Zugangsdaten (Datenbank, Mailversand, Anwendungsschlüssel) nur in einer Konfigurationsdatei auf dem Server (Rechte nur für den Systembenutzer), nie im Quellcode-Repository.
+- Direkter Datenbankzugriff durch CUADRUM nur für Betrieb und Fehleranalyse, per SSH-Tunnel; Änderungen an Daten grundsätzlich über die Anwendung (damit protokolliert).
+
+### 1.4 Trennungskontrolle
+- Logische Trennung der Fanclubs (siehe 1.3).
+- Getrennte Umgebungen: Entwicklung (lokal, nur Testdaten), Staging (nur Testdaten, Mailversand nur an freigegebene Domains), Produktion (echte Daten); getrennte Datenbanken und Zugangsdaten.
+- Bekannte Einschränkung: Staging und Produktion laufen unter demselben Systembenutzer. `[Bewerten / vor weiteren Kunden trennen]`
+
+### 1.5 Pseudonymisierung und Datenminimierung
+- Es werden nur erforderliche Daten erhoben: keine Geburtsdaten, Anschriften, Ermäßigungsgründe, Gesundheits- oder Bankdaten der Mitglieder.
+- Ticket- und Bestelldaten werden nach Ablauf der vom Fanclub eingestellten Frist (Standard 3 Monate nach dem Spiel) automatisch anonymisiert; Bestellnummern und Beträge bleiben.
+
+## 2. Integrität (Art. 32 Abs. 1 lit. b)
+
+### 2.1 Weitergabekontrolle
+- Alle Verbindungen zur Plattform nur verschlüsselt (HTTPS mit TLS, Zertifikat Let's Encrypt; HTTP wird umgeleitet).
+- Mailversand über Brevo per SMTP mit TLS; Absender-Domain mit SPF, DKIM und DMARC abgesichert.
+- Übertragungen auf den Server (Deploy) nur per SSH.
+- Exporte (CSV für Verein, Busliste) nur für Fanclub-Admins, mit Schutz gegen Formel-Einschleusung.
+
+### 2.2 Eingabekontrolle
+- Änderungsprotokoll (Audit-Log) für Admin-Aktionen und Änderungen an Bestellungen mit Zeitpunkt und handelnder Person.
+- Bestellungen sind nach dem Absenden schreibgeschützt; Änderungen (z. B. Ticket-E-Mail) werden protokolliert und für Admins markiert.
+
+## 3. Verfügbarkeit und Belastbarkeit (Art. 32 Abs. 1 lit. b und c)
+
+- **Sicherungen:**
+  - Hoster: tägliche Sicherung des gesamten Servers, zusätzlich Snapshots bei Bedarf (z. B. vor Updates).
+  - Plesk: tägliche inkrementelle, wöchentlich vollständige Sicherung von Konfiguration, Dateien und Datenbanken; 4 vollständige Sicherungen; Benachrichtigung bei Fehlern.
+  - Vor jeder Datenbank-Änderung durch ein Update: automatischer Dump der Datenbank (5 behalten).
+  - Offen: zusätzliche Kopie außerhalb des Servers bei einem anderen Anbieter, verschlüsselt. `[Ziel festlegen]`
+- **Updates:** Bereitstellung neuer Versionen nur nach erfolgreichen automatisierten Tests; Produktion nur manuell; Umschaltung atomar mit Rückweg auf die vorherige Version.
+- Schutz vor Überlast und Missbrauch: Begrenzung der Anmeldeversuche; Sperren auf Datenbankebene verhindern Überbuchung bei gleichzeitigen Buchungen.
+- Server-Software (Betriebssystem, Plesk, PHP, Datenbank) wird aktuell gehalten; Datenbank MariaDB 11.8 LTS. `[Update-Rhythmus festlegen]`
+- `[Externe Überwachung der Erreichbarkeit – geplant]`
+
+## 4. Wiederherstellung (Art. 32 Abs. 1 lit. c)
+- Wiederherstellung aus Plesk-Sicherung, Datenbank-Dump oder Snapshot des Hosters.
+- `[Rücksicherung testen und Datum hier eintragen]`
+
+## 5. Verfahren zur regelmäßigen Überprüfung (Art. 32 Abs. 1 lit. d)
+- Automatisierte Tests bei jeder Änderung (u. a. Buchungsregeln, Mandantentrennung, Kontrast/Barrierefreiheit der Farbschemata).
+- Überprüfung dieser TOM mindestens jährlich und bei wesentlichen Änderungen der Architektur. `[Verantwortlich: …]`
+- Löschfristen werden täglich automatisch angewendet (abgelehnte Registrierungen 30 Tage, Einmalcodes 90 Tage, personenbezogene Details im Änderungsprotokoll 90 Tage, Protokolleinträge 1 Jahr, technische Logs 14 Tage).
+
+## 6. Auftragskontrolle und Organisation
+- Unterauftragsverarbeiter nur mit Vertrag nach Art. 28 DSGVO (Liste: Anlage 3 zum AVV).
+- Verarbeitung nur auf dokumentierte Weisung des Fanclubs (Funktionen der Plattform, Einstellungen des Fanclubs).
+- Mitarbeitende mit Zugriff sind auf Vertraulichkeit verpflichtet. `[Verpflichtungserklärungen ablegen]`
+- **Datenpannen:** Erkennung über Server- und Anwendungsprotokolle, Fehler-Benachrichtigungen; Meldung an betroffene Fanclubs unverzüglich (Ziel: innerhalb von 24 Stunden nach Kenntnis) mit den Angaben nach Art. 33 Abs. 3 DSGVO. `[Ablauf und Ansprechpartner festlegen]`
+
+## Bekannte Lücken (vor dem Produktivstart bewerten)
+- Inhalte der Plesk-Sicherungen und die Datenbank liegen unverschlüsselt auf dem Server (Verschlüsselung nur der Passwörter in den Sicherungen).
+- Keine Sicherung außerhalb des Servers.
+- Gemeinsamer Systembenutzer für Staging und Produktion.
+- OpenVZ-Container: gemeinsamer Kernel mit anderen Kunden des Hosters.
+- Löschkonzept und Sicherungen: Die Datenbank-Dumps vor Migrationen (`shared/backups`, 5 behalten) haben keine Zeitgrenze und können bei seltenen Deploys Monate alt werden, also länger als die Anonymisierungsfrist. Abhilfe: Dumps zusätzlich nach Alter löschen (z. B. nach 30 Tagen). Die Plesk-Sicherungen enthalten Daten bis zu ca. 5 Wochen über ihre Löschung hinaus (in der Datenschutzerklärung erwähnen).
