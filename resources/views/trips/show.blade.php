@@ -39,8 +39,8 @@
             @foreach ($trip->categories as $category)
                 <div class="flex justify-between gap-3 border-b border-zinc-200 py-1.5 text-sm">
                     <span>{{ $category->name }}<small class="block text-zinc-600">
-                        {{ $trip->allocation_mode === \App\Enums\AllocationMode::Quota && $phase !== BookingPhase::Draft && ! $hidesAdvance
-                            ? $occupancy->free($category).' von '.$category->quantity.' frei'
+                        {{ $trip->allocation_mode === \App\Enums\AllocationMode::Quota && $phase !== BookingPhase::Draft
+                            ? ($hidesAdvance ? $category->quantity : $occupancy->free($category)).' von '.$category->quantity.' frei'
                             : $category->quantity.' Tickets im Kontingent' }}
                     </small></span>
                     <b class="whitespace-nowrap tabular-nums">{{ Money::format($category->totalPriceCents($trip)) }}</b>

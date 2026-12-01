@@ -95,6 +95,9 @@ Route::prefix('{fanclub}')
 
         Route::middleware(['auth', 'fanclub.member'])->whereNumber(['trip', 'item'])->group(function () {
             Route::get('/fahrten/{trip}', [TripController::class, 'show'])->name('trips.show');
+            Route::get('/fahrten/{trip}/plaetze', [TripController::class, 'availability'])
+                ->middleware('throttle:availability')
+                ->name('trips.availability');
             Route::post('/fahrten/{trip}/buchen', [OrderController::class, 'store'])
                 ->middleware('throttle:booking')
                 ->name('trips.book');

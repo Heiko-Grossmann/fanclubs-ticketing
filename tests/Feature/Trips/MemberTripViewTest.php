@@ -87,7 +87,7 @@ it('hides the advance phase from members without advance access', function () {
         ->assertOk()
         ->assertSee('Angekündigt')
         ->assertSee('Mitgliederphase')
-        ->assertSee('30 Tickets im Kontingent')
+        ->assertSee('30 von 30 frei')
         ->assertDontSee('Vorab')
         ->assertDontSee('Vorstand und VIPs')
         ->assertDontSee('29 von 30 frei');
@@ -95,6 +95,11 @@ it('hides the advance phase from members without advance access', function () {
     // board members and VIPs still see it
     $this->actingAs($vip)->get("/{$this->fanclub->slug}/fahrten/{$trip->id}")
         ->assertSee('Vorstand und VIPs')->assertSee('29 von 30 frei');
+
+    // from the members phase on, everyone sees the actual free seats
+    $this->travelTo($trip->booking_from->addMinute());
+    $this->actingAs($this->member)->get("/{$this->fanclub->slug}/fahrten/{$trip->id}")
+        ->assertSee('29 von 30 frei')->assertDontSee('Vorstand und VIPs');
 });
 
 it('shows the booking form during the member phase', function () {

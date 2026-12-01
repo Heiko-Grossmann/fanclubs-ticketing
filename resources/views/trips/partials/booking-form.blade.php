@@ -21,7 +21,45 @@
              key: 0,
              contactEmail: @js(old('contact_email', $booking['contactEmail'])),
              contactPhone: @js(old('contact_phone', $booking['contactPhone'])),
+             closed: false,
+             timer: null,
+             // Free seats are only a hint; nothing is reserved until the booking is submitted.
+             async refresh() {
+                 if (document.hidden || this.closed) return;
+                 try {
+                     const res = await fetch(@js(route('fanclub.trips.availability', ['trip' => $trip])), { headers: { Accept: 'application/json' } });
+                     if (!res.ok) return;
+                     const data = await res.json();
+                     if (!data.open) { this.closed = true; clearInterval(this.timer); return; }
+                     data.categories.forEach(u => {
+                         const c = this.cfg.categories.find(x => x.id === u.id);
+                         if (c) { c.free = u.free; c.available = u.available; }
+                     });
+                     this.cfg.maxBus = data.maxBus;
+                 } catch (e) { /* offline: keep the last numbers */ }
+             },
+             get shortages() {
+                 const out = [];
+                 for (const c of this.cfg.categories) {
+                     const n = this.tickets.filter(r => Number(r.category_id) === c.id).length;
+                     if (c.free === null || n <= c.free) continue;
+                     const head = c.free === 0 ? `${c.name}: ausgebucht` : `${c.name}: nur noch ${c.free} frei`;
+                     out.push(this.cfg.canWaitlist
+                         ? `${head}, ${n - c.free} ${n - c.free === 1 ? 'Ticket kommt' : 'Tickets kommen'} auf die Warteliste.`
+                         : `${head}. Bitte passe deine Auswahl an.`);
+                 }
+                 if (this.bus.length > this.cfg.maxBus) {
+                     out.push(this.cfg.maxBus === 0
+                         ? 'Busplätze ohne Ticket: keine mehr frei. Bitte entferne sie.'
+                         : `Busplätze ohne Ticket: nur noch ${this.cfg.maxBus} möglich. Bitte passe deine Auswahl an.`);
+                 }
+                 return out;
+             },
              init() {
+                 if (!this.cfg.isRequest) {
+                     this.timer = setInterval(() => this.refresh(), 15000);
+                     document.addEventListener('visibilitychange', () => this.refresh());
+                 }
                  const oldTickets = @js(old('tickets'));
                  const oldBus = @js(old('bus'));
                  if (oldTickets || oldBus) {
@@ -201,6 +239,20 @@
                     Die Bestellung ist nach dem Absenden verbindlich und nicht stornierbar.
                 </span>
             </label>
+
+            <div aria-live="polite">
+                <template x-if="closed">
+                    <p class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+                        Die Buchung ist gerade nicht mehr möglich. Bitte lade die Seite neu.
+                    </p>
+                </template>
+                <template x-if="!closed && shortages.length">
+                    <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                        <b>Freie Plätze, aktueller Stand:</b>
+                        <template x-for="s in shortages" :key="s"><span class="block" x-text="s"></span></template>
+                    </div>
+                </template>
+            </div>
 
             <div class="flex flex-wrap gap-3">
                 <button type="submit" class="btn btn-primary" :disabled="tickets.length + bus.length === 0">
