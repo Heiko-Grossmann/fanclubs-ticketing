@@ -31,7 +31,7 @@ class TripController extends Controller
         $isPreview = ! $trip->isVisibleToMembers();
         $supportPreview = (bool) $request->attributes->get('support_preview');
 
-        abort_if($isPreview && ! $membership->isActiveAdmin(), 404);
+        abort_if($isPreview && ! $membership->isActiveAdmin() && ! $supportPreview, 404);
 
         $trip->load('categories');
         $phase = $trip->phase();

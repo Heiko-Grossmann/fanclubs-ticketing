@@ -284,6 +284,17 @@ it('shows the member view read-only during a support session', function () {
     actingWithTwoFactor(member($this->fanclub))->get("/nordkurve/fahrten/{$trip->id}")->assertSee("/fahrten/{$trip->id}/buchen", false);
 });
 
+it('shows draft trips in the member view during a support session, like for admins', function () {
+    $draft = Trip::factory()->for($this->fanclub)->draft()->withCategories([['Stehplatz', 5, 1800]])
+        ->create(['opponent' => 'FC Entwurf', 'match_date' => today()->addDays(5)]);
+
+    startSupport($this->supporter, $this->fanclub)
+        ->get("/nordkurve/fahrten/{$draft->id}")->assertOk()->assertSee('FC Entwurf');
+
+    // ordinary members still don't see drafts
+    actingWithTwoFactor(member($this->fanclub))->get("/nordkurve/fahrten/{$draft->id}")->assertNotFound();
+});
+
 it('does not affect members while a support session is running', function () {
     $trip = Trip::factory()->for($this->fanclub)->inMemberPhase()->withCategories([['Stehplatz', 5, 1800]])
         ->create(['match_date' => today()->addDays(5)]);
