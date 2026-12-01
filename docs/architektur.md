@@ -26,7 +26,7 @@ flowchart LR
     PA -- "Fanclubs freischalten und verwalten,<br/>Support-Team, Support-Sitzungen" --> P
     SU -- "Support-Sitzung: Admin-Bereich eines<br/>Fanclubs, befristet, protokolliert" --> P
     I -- "Fanclub anfragen" --> P
-    P -- "Login-Codes, Bestätigungen, Zahlungsaufforderungen" --> B
+    P -- "Login-Codes, Bestätigungen, Zahlungsaufforderungen, Absagen" --> B
     B -- "Mails" --> M
     B -- "Mails" --> FA
     M -. "überweist direkt, nie über die Plattform" .-> BANK
