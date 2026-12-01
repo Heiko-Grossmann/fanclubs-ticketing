@@ -13,6 +13,7 @@ Mandantenfähige Web-Plattform, über die Fußball-Fanclubs (zuerst ein FC-Bayer
 - Antworten, Commit-Messages und UI-Texte auf Deutsch; Code, Bezeichner, Kommentare im Code auf Englisch.
 - Nutzer ist erfahrener IT-Berater; direkt und knapp antworten, Annahmen kurz nennen, kritisch prüfen statt zustimmen.
 - Vor Änderungen auf dem Server (SSH, Plesk) immer kurz bestätigen lassen. Keine Passwörter eingeben oder in Dateien schreiben, die eingecheckt werden.
+- Nach Änderungen, die Komponenten, externe Dienste, Infrastruktur, Datenmodell oder Sicherheit betreffen, fragen, ob `docs/architektur.md` aktualisiert werden soll; der Nutzer entscheidet. Bei reinen UI-, Text- oder Bugfix-Änderungen nicht fragen.
 
 ## Technik
 
