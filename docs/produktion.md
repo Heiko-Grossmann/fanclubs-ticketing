@@ -59,7 +59,7 @@ Systembenutzer bleibt `fct` (gleiches Plesk-Abonnement). Folge: Staging und Prod
 
 - [x] `.env.production.example` (aus `.env.staging.example`: `APP_ENV=production`, `APP_URL`, DB `fct_production`, `LOG_LEVEL=warning`, `MAIL_ALLOWED_DOMAINS=` leer).
 - [x] `deploy-production.yml`: nur `workflow_dispatch` (optional mit Commit-SHA), prüft, dass der Commit auf `main` liegt und der „Tests“-Lauf dafür grün war; Secrets `PRODUCTION_SSH_KEY`, `PRODUCTION_SSH_KNOWN_HOSTS`, `PRODUCTION_SSH_TARGET`, `PRODUCTION_PATH`. Build und Upload für beide Umgebungen im wiederverwendbaren Workflow `deploy.yml`.
-- [x] `deploy/deploy.sh`: vor `migrate --force` DB-Dump nach `shared/backups/` (gzip, nur für `fct` lesbar, die letzten 5 behalten; Zugangsdaten über temporäre Optionsdatei). Schlägt der Dump fehl, bricht das Deploy vor der Migration ab. Gilt für Staging und Produktion.
+- [x] `deploy/deploy.sh`: vor `migrate --force` DB-Dump nach `shared/backups/` (gzip, nur für `fct` lesbar, die letzten 5 behalten; Zugangsdaten über temporäre Optionsdatei, gelesen über Laravels Konfiguration und escaped, beliebige Passwörter möglich). Schlägt der Dump fehl, bricht das Deploy vor der Migration ab. Gilt für Staging und Produktion.
 - [x] `CLAUDE.md` ergänzt; `docs/zugaenge-und-rollen.md` folgt mit der Einrichtung auf dem Server.
 
 ### 2. Server (jeder Schritt mit Bestätigung)

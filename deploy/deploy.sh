@@ -36,22 +36,20 @@ mkdir -p "$SHARED/storage/app/public" "$SHARED/storage/framework/cache/data" \
          "$SHARED/storage/framework/sessions" "$SHARED/storage/framework/views" "$SHARED/storage/logs"
 
 # Database dump before migrating (shared/backups, newest KEEP_DUMPS kept).
-# Credentials go through a temporary option file, never the command line.
-env_value() {
-    grep -E "^$1=" "$SHARED/.env" | tail -n 1 | cut -d= -f2- | sed -E "s/^\"(.*)\"\$/\\1/; s/^'(.*)'\$/\\1/"
-}
+# Credentials come from Laravel's own config (same .env parsing as the app) and go through a
+# temporary option file with escaped values, never the command line.
 BACKUP_DIR="$SHARED/backups"
 DUMP="$BACKUP_DIR/$(date +%Y%m%d-%H%M%S)-before-$RELEASE_NAME.sql.gz"
 DB_CNF=$(mktemp)
 trap 'rm -f "$DB_CNF"' EXIT
 chmod 600 "$DB_CNF"
-printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword="%s"\n' \
-    "$(env_value DB_HOST)" "$(env_value DB_PORT)" "$(env_value DB_USERNAME)" "$(env_value DB_PASSWORD)" > "$DB_CNF"
+"$PHP" "$RELEASE/deploy/db-credentials.php" option-file > "$DB_CNF"
+DB_NAME=$("$PHP" "$RELEASE/deploy/db-credentials.php" database)
 mkdir -p "$BACKUP_DIR" && chmod 700 "$BACKUP_DIR"
 # mariadb-dump: MariaDB 11+ no longer ships the mysqldump name
 DUMP_BIN=$(command -v mariadb-dump || command -v mysqldump)
 "$DUMP_BIN" --defaults-extra-file="$DB_CNF" --single-transaction --quick --no-tablespaces \
-    "$(env_value DB_DATABASE)" | gzip > "$DUMP"
+    "$DB_NAME" | gzip > "$DUMP"
 chmod 600 "$DUMP"
 rm -f "$DB_CNF"
 echo "Database dump: $DUMP"
