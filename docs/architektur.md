@@ -45,7 +45,7 @@ Eine Laravel-13-Anwendung (PHP 8.4) mit einer Datenbank für alle Fanclubs. Fanc
 
 ```mermaid
 flowchart TB
-    subgraph Web["Web (Blade, Livewire 4, Alpine, Tailwind 4)"]
+    subgraph Web["Web (Blade, Alpine.js, Tailwind 4)"]
         PUB["Öffentlich<br/>Start, Fanclub anfragen,<br/>Impressum, Datenschutz"]
         AUTH["Anmeldung<br/>Mail-Code, Gerät merken,<br/>2FA (TOTP) für Admins"]
         MEM["Mitgliederbereich /{slug}<br/>Fahrten, Buchen, Bestellungen"]
@@ -269,7 +269,7 @@ flowchart TB
 ### Sicherheit (Kurzfassung, Grundlage für die TOM)
 
 - HTTPS mit Let's Encrypt, HTTP leitet um; bis zum Livegang HTTP-Passwort vor der Produktion.
-- Security-Header über die globale Middleware `SecurityHeaders`: kein Einbetten in Frames (`X-Frame-Options`, CSP `frame-ancestors`), `nosniff`, `Referrer-Policy: same-origin`, `Permissions-Policy`; HSTS nur in Produktion. Volle CSP mit `script-src` offen (Livewire/Alpine).
+- Security-Header über die globale Middleware `SecurityHeaders`: kein Einbetten in Frames (`X-Frame-Options`, CSP `frame-ancestors`), `nosniff`, `Referrer-Policy: same-origin`, `Permissions-Policy`; HSTS nur in Produktion. Volle CSP mit `script-src` offen (Alpine braucht `unsafe-eval`; Alternative: CSP-Build `@alpinejs/csp`).
 - Anmeldung ohne Passwörter: Einmalcode per Mail (gehasht, 10 Minuten, 5 Versuche); Admins zusätzlich TOTP. Code-Mails begrenzt je Adresse (3 in 10 Minuten, 10 am Tag) und je IP (60/Std.); an unbekannte Adressen zusätzlich still je IP, je Fanclub und insgesamt (`config/platform.php` `login_codes`), damit niemand den Mailversand missbraucht. Bekannte und gelistete Adressen sind davon nie betroffen. Rate-Limits auch für Buchungen (10/min) und die Freiplatz-Abfrage (30/min) je Konto.
 - Mandantentrennung im Code erzwungen (fail closed), Tests dafür.
 - Server: SSH nur per Schlüssel, je Zweck eigener Schlüssel; Datenbank nur über localhost; Fail2Ban; Plesk mit MFA.

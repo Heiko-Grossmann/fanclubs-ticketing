@@ -20,7 +20,7 @@ Mandantenfähige Web-Plattform, über die Fußball-Fanclubs (zuerst ein FC-Bayer
 | Bereich | Entscheidung |
 | --- | --- |
 | Framework | Laravel 13, PHP 8.4 |
-| Frontend | Blade + Livewire 4 (Alpine.js ist enthalten), Tailwind CSS 4, Vite, mobile-first |
+| Frontend | Blade + Alpine.js 3 (per npm, in `resources/js/app.js`), Tailwind CSS 4, Vite, mobile-first. Livewire wurde am 02.12.2026 entfernt (keine Komponenten); bei Bedarf gezielt für Admin-Seiten wieder einführen, nie im Buchungsformular (Last am Buchungsstart). |
 | Datenbank | MariaDB 11.8 LTS (bis Juni 2028) auf dem Server (seit 30.11.2026, Upgrade über Plesk) und lokal/CI (Image `mariadb:11.8`); Snapshot-Isolation ist aktiv; Befehle `mariadb`/`mariadb-dump` statt `mysql*` verwenden |
 | Lokale Entwicklung | Windows 11 Pro + WSL2 + Docker, Laravel Sail |
 | Repository | Privates GitHub-Repository, Deployment per Git |

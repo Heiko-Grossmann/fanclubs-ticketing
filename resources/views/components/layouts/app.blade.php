@@ -13,7 +13,6 @@
     <title>{{ $title ? $title.' · ' : '' }}{{ $siteName }}</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @livewireStyles
     <style>
         :root { {{ \App\Support\ColorSchemes::cssVariables($fanclub?->colorSchemeKey()) }} }
     </style>
@@ -79,7 +78,5 @@
         </div>
     </footer>
 
-    {{-- Livewire ships Alpine.js (used for small interactive parts like the countdown). --}}
-    @livewireScripts
 </body>
 </html>
