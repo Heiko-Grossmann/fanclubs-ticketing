@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Mail\TwoFactorFailuresMail;
 use App\Models\Fanclub;
 use App\Models\Membership;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use PragmaRX\Google2FA\Google2FA;
 
 beforeEach(function () {
@@ -55,6 +58,60 @@ it('rejects a replayed TOTP code', function () {
 
     $this->flushSession();
     $this->actingAs($admin)->post('/zwei-faktor/bestaetigen', ['code' => $code])->assertSessionHasErrors('code');
+});
+
+it('limits wrong TOTP codes per hour and warns the user once', function () {
+    Mail::fake();
+    $secret = (new Google2FA)->generateSecretKey(32);
+    $admin = User::factory()->withTwoFactor($secret)->create();
+    Membership::factory()->for($this->fanclub)->for($admin)->admin()->create();
+    $this->actingAs($admin);
+
+    $wrong = function (int $times) {
+        for ($i = 0; $i < $times; $i++) {
+            $this->post('/zwei-faktor/bestaetigen', ['code' => '000000'])->assertSessionHasErrors('code');
+        }
+    };
+
+    $wrong(5);
+    $this->travel(2)->minutes();
+    $wrong(4);
+    Mail::assertNothingQueued();
+
+    $this->travel(2)->minutes();
+    $wrong(1);
+    Mail::assertQueued(TwoFactorFailuresMail::class, fn ($m) => $m->hasTo($admin->email)
+        && $m->failures === TwoFactorController::NOTIFY_AFTER_FAILURES
+        && str_contains($m->render(), 'E-Mail-Postfach'));
+
+    // the per-minute limit alone would allow more; the hourly one stops at 20
+    for ($i = 0; $i < 4; $i++) {
+        $this->travel(2)->minutes();
+        $wrong(TwoFactorController::MAX_PER_MINUTE);
+    }
+    $this->travel(2)->minutes();
+    $this->post('/zwei-faktor/bestaetigen', ['code' => (new Google2FA)->getCurrentOtp($secret)])
+        ->assertSessionHasErrors('code');
+    expect(session('errors')->first('code'))->toContain('Minuten');
+
+    Mail::assertQueuedCount(1);
+
+    // after the hour the correct code works and resets the counters
+    $this->travel(61)->minutes();
+    $this->post('/zwei-faktor/bestaetigen', ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertSessionHasNoErrors();
+    expect(RateLimiter::attempts('two-factor:hour:'.$admin->id))->toBe(0);
+});
+
+it('applies the TOTP limits to the setup as well', function () {
+    $admin = User::factory()->create();
+    Membership::factory()->for($this->fanclub)->for($admin)->admin()->create();
+    RateLimiter::increment('two-factor:hour:'.$admin->id, 3600, TwoFactorController::MAX_PER_HOUR);
+
+    $this->actingAs($admin)->get('/zwei-faktor/einrichten');
+    $code = (new Google2FA)->getCurrentOtp(session('two_factor_setup_secret'));
+
+    $this->post('/zwei-faktor/einrichten', ['code' => $code])->assertSessionHasErrors('code');
+    expect($admin->fresh()->hasTwoFactorEnabled())->toBeFalse();
 });
 
 it('does not require 2FA for the member area', function () {

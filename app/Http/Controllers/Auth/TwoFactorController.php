@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RequireTwoFactor;
+use App\Mail\TwoFactorFailuresMail;
 use App\Models\User;
 use App\Support\Audit;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
@@ -12,6 +13,9 @@ use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -23,6 +27,14 @@ use PragmaRX\Google2FA\Google2FA;
 class TwoFactorController extends Controller
 {
     private const SETUP_SECRET_KEY = 'two_factor_setup_secret';
+
+    /** Wrong codes per user: per minute against typos, per hour against guessing (at most 480 a day). */
+    public const MAX_PER_MINUTE = 5;
+
+    public const MAX_PER_HOUR = 20;
+
+    /** Wrong codes within an hour after which the user is warned by mail. */
+    public const NOTIFY_AFTER_FAILURES = 10;
 
     public function __construct(private readonly Google2FA $google2fa) {}
 
@@ -120,10 +132,17 @@ class TwoFactorController extends Controller
         $code = preg_replace('/\D/', '', (string) $request->input('code'));
 
         $key = 'two-factor:'.$user->getKey();
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages([
-                'code' => 'Zu viele Versuche. Bitte warte '.RateLimiter::availableIn($key).' Sekunden.',
-            ]);
+        $hourKey = 'two-factor:hour:'.$user->getKey();
+        foreach ([[$key, self::MAX_PER_MINUTE], [$hourKey, self::MAX_PER_HOUR]] as [$limitKey, $max]) {
+            if (RateLimiter::tooManyAttempts($limitKey, $max)) {
+                $wait = RateLimiter::availableIn($limitKey);
+
+                throw ValidationException::withMessages([
+                    'code' => $wait > 60
+                        ? 'Zu viele Versuche. Bitte warte '.(int) ceil($wait / 60).' Minuten.'
+                        : "Zu viele Versuche. Bitte warte {$wait} Sekunden.",
+                ]);
+            }
         }
 
         $timestep = strlen($code) === 6
@@ -132,12 +151,34 @@ class TwoFactorController extends Controller
 
         if ($timestep === false || $timestep === true) {
             RateLimiter::hit($key, 60);
+            $failures = RateLimiter::hit($hourKey, 3600);
+            $this->warnAboutFailures($user, $failures);
 
             throw ValidationException::withMessages(['code' => 'Der Code ist ungültig. Prüfe die Uhrzeit deines Smartphones.']);
         }
 
         RateLimiter::clear($key);
+        RateLimiter::clear($hourKey);
 
         return (int) $timestep;
+    }
+
+    /**
+     * Whoever reaches the TOTP step already used a login code from the user's mailbox, so repeated
+     * wrong codes are a strong sign of a compromised mailbox: tell the user (at most once per hour).
+     */
+    private function warnAboutFailures(User $user, int $failures): void
+    {
+        if ($failures < self::NOTIFY_AFTER_FAILURES || ! Cache::add('two-factor:notified:'.$user->getKey(), true, 3600)) {
+            return;
+        }
+
+        Log::warning('Repeated wrong TOTP codes', ['user_id' => $user->getKey(), 'failures' => $failures]);
+
+        Mail::to($user->email)->queue(new TwoFactorFailuresMail(
+            name: $user->first_name,
+            failures: $failures,
+            at: now()->isoFormat('DD.MM.YYYY, HH:mm'),
+        ));
     }
 }

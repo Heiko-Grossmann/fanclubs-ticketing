@@ -14,7 +14,7 @@ Verarbeitung: Betrieb der Plattform Fanclubs-Ticketing (`fanclubs-ticketing.de`)
 
 ### 1.2 Zugangskontrolle (Systeme)
 - **Plattform:** Anmeldung ohne Passwörter per Einmalcode an die hinterlegte E-Mail-Adresse (6 Ziffern, 10 Minuten gültig, nur als Prüfwert gespeichert, höchstens 5 Versuche, Begrenzung der Anfragen je Adresse (auch pro Tag) und IP; Code-Mails an noch unbekannte Adressen zusätzlich je Fanclub und insgesamt stündlich begrenzt, damit der Mailversand nicht missbraucht werden kann).
-- **Admins** (Fanclub und Plattform) zusätzlich mit Zwei-Faktor-Anmeldung (TOTP), einmal je Sitzung; der TOTP-Schlüssel wird verschlüsselt gespeichert.
+- **Admins** (Fanclub und Plattform) zusätzlich mit Zwei-Faktor-Anmeldung (TOTP), einmal je Sitzung; der TOTP-Schlüssel wird verschlüsselt gespeichert. Fehlversuche sind je Minute und je Stunde begrenzt; bei gehäuften Fehlversuchen bekommt die Person eine Warn-Mail (Hinweis auf ein möglicherweise übernommenes Postfach).
 - „Gerät merken“ höchstens 30 Tage; Sitzungs-Cookies nur über HTTPS.
 - **Server:** SSH ausschließlich per Schlüssel (kein Passwort-Login), je Person/Zweck eigener Schlüssel (Entwickler, Deploy Staging, Deploy Produktion); Fail2Ban sperrt wiederholte Fehlversuche; Server-Verwaltung (Plesk) mit Mehr-Faktor-Anmeldung.
 - Bis zum Produktivstart zusätzlich HTTP-Passwortschutz vor der gesamten Produktionsumgebung.
