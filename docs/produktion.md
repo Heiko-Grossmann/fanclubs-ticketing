@@ -23,7 +23,8 @@ Staging ist die Prüfstufe. Ein Commit geht erst auf Produktion, wenn er auf Sta
 6. **Geänderte Funktion:** das, was der Commit ändert, gezielt auf Staging durchspielen.
 7. **Fehler:** keine neuen Einträge der Stufe `ERROR` im Log, keine fehlgeschlagenen Jobs (Prüfung nur lesend als `fct`, Ubuntu):
    `ssh fct@server.fanclubs-ticketing.de 'cd /var/www/vhosts/fanclubs-ticketing.de/staging.fanclubs-ticketing.de/current && grep -c "\.ERROR" storage/logs/laravel-$(date +%F).log; /opt/plesk/php/8.4/bin/php artisan queue:failed'`
-8. Erst dann „Deploy production“ mit Häkchen starten.
+8. Zeitpunkt: nicht während oder kurz vor einem Buchungsstart. Enthält der Commit Migrationen, ist die Seite einige Sekunden im Wartungsmodus.
+9. Erst dann „Deploy production“ mit Häkchen starten.
 
 Bei einem dringenden Fix gilt dieselbe Liste in Kurzform: Punkte 1, 2, 6 und 7.
 

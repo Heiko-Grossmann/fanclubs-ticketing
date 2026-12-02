@@ -253,8 +253,8 @@ flowchart TB
 ### Deploy-Ablauf (`deploy/deploy.sh`)
 
 1. GitHub baut auf dem Runner (`composer --no-dev`, `npm run build`) und lädt per rsync nach `releases/<zeit>-<sha>`.
-2. Auf dem Server: `.env` und `storage` aus `shared/` verlinken, DB-Dump nach `shared/backups/`, `migrate --force`, `optimize`.
-3. Symlink `current` umstellen (atomar), `queue:restart`, nur die letzten 3 Releases behalten.
+2. Auf dem Server: `.env` und `storage` aus `shared/` verlinken, DB-Dump nach `shared/backups/`; nur wenn Migrationen anstehen: Wartungsmodus an (`errors/503`); `migrate --force`, `optimize`.
+3. Symlink `current` umstellen (atomar), Wartungsmodus aus, `queue:restart`, nur die letzten 3 Releases behalten. Scheitert ein Schritt, bleibt der Wartungsmodus an.
 4. Rollback: `current` auf ein älteres Release zeigen lassen; Datenbank bei Bedarf aus dem Dump.
 
 ### Sicherungen

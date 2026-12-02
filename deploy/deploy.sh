@@ -58,12 +58,31 @@ echo "Database dump: $DUMP"
 ls -1t "$BACKUP_DIR"/*.sql.gz | tail -n +$((KEEP_DUMPS + 1)) | xargs -r rm -f --
 
 cd "$RELEASE"
+
+# Pending migrations: maintenance mode from before the migration until the switch, so the old
+# code never serves requests against the new schema. storage/ is shared, so "down" from the new
+# release also applies to the running one. The page is pre-rendered (no assets, no database).
+# If anything fails, the site stays down on purpose: the schema may be half migrated.
+MAINTENANCE=0
+PENDING=$("$PHP" artisan migrate:status --pending --no-ansi)
+if grep -q 'Pending' <<< "$PENDING"; then
+    MAINTENANCE=1
+    trap 'rm -f "$DB_CNF"; if [ "$MAINTENANCE" = 1 ]; then echo "DEPLOY FAILED: site stays in maintenance mode. Check the schema (dump: $DUMP), then: $PHP $DEPLOY_PATH/current/artisan up" >&2; fi' EXIT
+    "$PHP" artisan down --render="errors::503" --retry=15
+    echo "Maintenance mode on (pending migrations)"
+fi
+
 "$PHP" artisan migrate --force --no-interaction
 "$PHP" artisan optimize
 
 # Switch atomically, then let running workers pick up the new code.
 ln -sfn "$RELEASE" "$DEPLOY_PATH/current.tmp"
 mv -Tf "$DEPLOY_PATH/current.tmp" "$DEPLOY_PATH/current"
+if [ "$MAINTENANCE" = 1 ]; then
+    "$PHP" "$DEPLOY_PATH/current/artisan" up
+    MAINTENANCE=0
+    echo "Maintenance mode off"
+fi
 "$PHP" "$DEPLOY_PATH/current/artisan" queue:restart
 
 # Keep the newest releases only.
