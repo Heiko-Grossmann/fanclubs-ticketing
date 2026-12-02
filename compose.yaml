@@ -28,7 +28,9 @@ services:
         # Same major version as the staging/production server
         image: 'mariadb:11.8'
         ports:
-            - '${FORWARD_DB_PORT:-3306}:3306'
+            # Only reachable from this machine (Docker Desktop is allowed through the
+            # Windows firewall even on public networks; root password is "password").
+            - '127.0.0.1:${FORWARD_DB_PORT:-3306}:3306'
         environment:
             MYSQL_ROOT_PASSWORD: '${DB_PASSWORD}'
             MYSQL_ROOT_HOST: '%'
