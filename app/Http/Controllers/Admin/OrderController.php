@@ -36,7 +36,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class OrderController extends Controller
 {
-    public const ITEM_ACTIONS = ['allocate', 'waitlist', 'reject', 'confirm_return', 'decline_return', 'set_member', 'set_non_member'];
+    public const ITEM_ACTIONS = ['allocate', 'waitlist', 'reject', 'confirm_return', 'decline_return', 'set_member', 'set_non_member', 'dissolve_group'];
 
     public function index(Request $request, Fanclub $fanclub, Trip $trip): View
     {
@@ -142,6 +142,13 @@ class OrderController extends Controller
 
             if (in_array($action, ['set_member', 'set_non_member'], true)) {
                 return $this->changeMemberFlag($trip, $item, $action === 'set_member');
+            }
+            if ($action === 'dissolve_group') {
+                return $this->dissolveGroup($item);
+            }
+            // "Only together": a waiting group is allocated as a whole or not at all.
+            if ($action === 'allocate' && $item->waitlist_group !== null && $item->status === OrderItemStatus::Waitlisted) {
+                return $this->allocateGroup($trip, $item);
             }
 
             $from = $item->status;
@@ -334,6 +341,61 @@ class OrderController extends Controller
         }
 
         return $trip->allocation_mode === AllocationMode::Request ? OrderItemStatus::Allocated : OrderItemStatus::Booked;
+    }
+
+    /**
+     * @return Collection<int, OrderItem>
+     */
+    private function waitingGroup(OrderItem $item): Collection
+    {
+        return OrderItem::query()->with('category')
+            ->where('order_id', $item->order_id)
+            ->where('waitlist_group', $item->waitlist_group)
+            ->where('status', OrderItemStatus::Waitlisted)
+            ->orderBy('id')
+            ->get();
+    }
+
+    private function allocateGroup(Trip $trip, OrderItem $item): string
+    {
+        $group = $this->waitingGroup($item);
+        $occupancy = TripOccupancy::for($trip);
+
+        foreach ($group->groupBy('trip_category_id') as $items) {
+            $category = $items->first()->category;
+            $free = $occupancy->free($category);
+            if ($free < $items->count()) {
+                $this->fail("Die Gruppe ({$group->count()} Tickets, nur zusammen) passt nicht: {$category->name} hat nur {$free} frei. "
+                    .'Sag die Gruppe ab oder löse sie nach Rücksprache mit dem Besteller auf.');
+            }
+        }
+
+        $to = $trip->allocation_mode === AllocationMode::Request ? OrderItemStatus::Allocated : OrderItemStatus::Booked;
+        foreach ($group as $member) {
+            $member->update(['status' => $to]);
+            Audit::log('order_item.allocate', $member, [
+                'status' => ['from' => OrderItemStatus::Waitlisted->value, 'to' => $to->value],
+                'group' => $group->count(),
+            ]);
+        }
+
+        return 'Gruppe zugeteilt ('.$group->count().' Tickets): '.$group->map->fullName()->join(', ').". {$to->label()}.";
+    }
+
+    /**
+     * After talking to the customer: the tickets may be allocated one by one.
+     */
+    private function dissolveGroup(OrderItem $item): string
+    {
+        if ($item->waitlist_group === null || $item->status !== OrderItemStatus::Waitlisted) {
+            $this->fail('Diese Position gehört zu keiner wartenden Gruppe.');
+        }
+
+        $group = $this->waitingGroup($item);
+        OrderItem::query()->whereKey($group->pluck('id'))->update(['waitlist_group' => null]);
+        Audit::log('order_item.group_dissolved', $item, ['items' => $group->count(), 'names' => $group->map->fullName()->all()]);
+
+        return "Gruppe aufgelöst ({$group->count()} Tickets): Die Tickets lassen sich jetzt einzeln zuteilen.";
     }
 
     /**

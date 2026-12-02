@@ -8,14 +8,14 @@
     /** @var \App\Models\Trip $trip */
     /** @var \App\Support\TripOccupancy $occupancy */
     $isRequestMode = $trip->allocation_mode === AllocationMode::Request;
-    $actionButton = fn (string $action, string $label, string $class = 'btn btn-sm') => ['action' => $action, 'label' => $label, 'class' => $class];
+    $actionButton = fn (string $action, string $label, string $class = 'btn btn-sm', ?string $confirm = null) => ['action' => $action, 'label' => $label, 'class' => $class, 'confirm' => $confirm];
     $filterUrl = fn (array $f) => route('fanclub.admin.trips.orders', ['trip' => $trip, ...$f]);
     $hasFilter = collect($filters)->filter(fn ($v) => $v !== '')->isNotEmpty();
     $logLabels = [
         'trip.created' => 'Fahrt angelegt', 'trip.updated' => 'Fahrt geändert', 'trip.opened_for_non_members' => 'Für Nichtmitglieder freigegeben',
         'trip.exported' => 'Export', 'order.validated' => 'Als gültig markiert', 'order.payment_requested' => 'Zahlungsaufforderung',
         'order.paid' => 'Bezahlt', 'order.assigned' => 'Zugewiesen', 'order.message_sent' => 'Nachricht gesendet', 'order.declined' => 'Absage gesendet',
-        'order_item.allocate' => 'Zugeteilt', 'order_item.waitlist' => 'Warteliste', 'order_item.reject' => 'Abgelehnt',
+        'order_item.allocate' => 'Zugeteilt', 'order_item.waitlist' => 'Warteliste', 'order_item.reject' => 'Abgelehnt', 'order_item.group_dissolved' => 'Gruppe aufgelöst',
         'order_item.confirm_return' => 'Abgabe bestätigt', 'order_item.decline_return' => 'Abgabe abgelehnt',
         'order_item.email_changed' => 'Ticket-E-Mail geändert', 'order_item.return_requested' => 'Abgabe beantragt',
         'order_item.withdrawn' => 'Anfrage zurückgezogen',
@@ -253,12 +253,21 @@
                     @foreach ($order->items as $item)
                         @php
                             $actions = [];
+                            $groupSize = $item->waitlist_group && $item->status === OrderItemStatus::Waitlisted
+                                ? $order->items->where('waitlist_group', $item->waitlist_group)->where('status', OrderItemStatus::Waitlisted)->count()
+                                : 0;
                             if (in_array($item->status, [OrderItemStatus::Requested, OrderItemStatus::Waitlisted], true)) {
-                                $actions[] = $actionButton('allocate', $isRequestMode ? 'Zuteilen' : 'Nachrücken', 'btn btn-dark btn-sm');
+                                $actions[] = $groupSize > 1
+                                    ? $actionButton('allocate', "Gruppe nachrücken ({$groupSize})", 'btn btn-dark btn-sm')
+                                    : $actionButton('allocate', $isRequestMode ? 'Zuteilen' : 'Nachrücken', 'btn btn-dark btn-sm');
                                 if ($item->status === OrderItemStatus::Requested) {
                                     $actions[] = $actionButton('waitlist', 'Warteliste');
                                 }
                                 $actions[] = $actionButton('reject', 'Ablehnen');
+                                if ($groupSize > 1) {
+                                    $actions[] = $actionButton('dissolve_group', 'Gruppe auflösen', 'cursor-pointer text-xs underline',
+                                        "Der Besteller wollte diese {$groupSize} Tickets nur zusammen. Gruppe nur nach Rücksprache auflösen – danach lassen sich die Tickets einzeln zuteilen. Auflösen?");
+                                }
                             }
                             if ($item->status === OrderItemStatus::ReturnRequested) {
                                 $actions[] = $actionButton('confirm_return', 'Abgabe bestätigen', 'btn btn-dark btn-sm');
@@ -289,14 +298,14 @@
                             <div class="flex items-center gap-2">
                                 <span class="tabular-nums" @if ($item->surcharge_cents > 0) title="inkl. {{ Money::format($item->surcharge_cents) }} Aufpreis Nichtmitglied" @endif>{{ Money::format($item->price_cents) }}</span>
                                 <span class="chip {{ $item->status->chipClass() }}">{{ $item->status->label() }}</span>
-                                @if ($item->waitlist_group && $item->status === \App\Enums\OrderItemStatus::Waitlisted)
-                                    @php $groupSize = $order->items->where('waitlist_group', $item->waitlist_group)->where('status', \App\Enums\OrderItemStatus::Waitlisted)->count(); @endphp
-                                    <span class="chip bg-amber-50 text-amber-900" title="Der Besteller möchte diese Tickets nur zusammen. Bitte alle {{ $groupSize }} gemeinsam zuteilen oder absagen.">nur zusammen ({{ $groupSize }})</span>
+                                @if ($groupSize > 1)
+                                    <span class="chip bg-amber-50 text-amber-900" title="Der Besteller möchte diese Tickets nur zusammen. „Gruppe nachrücken“ teilt alle {{ $groupSize }} gemeinsam zu, wenn genug frei ist.">nur zusammen ({{ $groupSize }})</span>
                                 @endif
                             </div>
                             <div class="flex flex-wrap gap-1 md:justify-end">
                                 @foreach ($actions as $a)
-                                    <form method="POST" action="{{ route('fanclub.admin.trips.items.update', ['trip' => $trip, 'item' => $item]) }}">
+                                    <form method="POST" action="{{ route('fanclub.admin.trips.items.update', ['trip' => $trip, 'item' => $item]) }}"
+                                          @if ($a['confirm']) onsubmit="return confirm(@js($a['confirm']))" @endif>
                                         @csrf @method('PATCH')
                                         <input type="hidden" name="action" value="{{ $a['action'] }}">
                                         <button type="submit" class="{{ $a['class'] }}">{{ $a['label'] }}</button>
