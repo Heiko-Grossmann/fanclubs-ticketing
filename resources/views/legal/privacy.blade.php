@@ -81,6 +81,7 @@
         <ul>
             <li>Ticket- und Bestelldaten (Namen, E-Mail-Adressen, Kontaktdaten) werden {{ $retentionMonths }} {{ $retentionMonths === 1 ? 'Monat' : 'Monate' }} nach dem Spiel anonymisiert. Bestellnummern und Beträge bleiben für die Buchhaltung des Fanclubs erhalten.</li>
             <li>Abgelehnte Registrierungen werden nach 30 Tagen gelöscht, Einmalcodes für die Anmeldung nach 90 Tagen.</li>
+            <li>Anfragen neuer Fanclubs, die nicht bearbeitet werden, werden nach 90 Tagen gelöscht (abgelehnte sofort).</li>
             <li>Personenbezogene Details im Änderungsprotokoll werden nach 90 Tagen entfernt, die Einträge selbst nach einem Jahr gelöscht.</li>
             <li>Technische Protokolldateien werden nach 14 Tagen gelöscht.</li>
             <li>Dein Konto und dein Zugang bestehen, bis du oder der Fanclub sie beendet. Einträge der Mitgliederliste pflegt und löscht der Fanclub.</li>

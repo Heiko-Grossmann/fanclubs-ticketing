@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\Schedule;
 | Deletion concept (CLAUDE.md, "Datenschutz"). On the server: Plesk cron runs
 | `php artisan schedule:run` every minute.
 |
-| - model:prune: rejected registrations after 30 days, login codes after 90 days,
-|   change log entries after one year.
+| - model:prune: rejected registrations after 30 days, unanswered fanclub requests and
+|   login codes after 90 days, change log entries after one year.
 | - app:apply-retention: ticket data N months after the match (default 3),
 |   personal details in the change log after 90 days.
 | - queue:prune-failed: failed jobs (may contain mail data) after 30 days.

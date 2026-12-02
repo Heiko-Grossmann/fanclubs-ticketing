@@ -3,14 +3,17 @@
 namespace App\Models;
 
 use App\Enums\FanclubStatus;
+use App\Support\Audit;
 use App\Support\ColorSchemes;
 use App\Support\Iban;
 use App\Support\TripSchedule;
 use Carbon\CarbonImmutable;
 use Database\Factories\FanclubFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Validation\Rule;
 
@@ -26,6 +29,11 @@ class Fanclub extends Model
 {
     /** @use HasFactory<FanclubFactory> */
     use HasFactory;
+
+    use Prunable;
+
+    /** Unanswered access requests (contact data, reserved slug) are deleted after this many days. */
+    public const REQUEST_RETENTION_DAYS = 90;
 
     /** Path segments that can never be a fanclub slug. */
     public const RESERVED_SLUGS = [
@@ -63,6 +71,29 @@ class Fanclub extends Model
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /**
+     * Access requests nobody answered (model:prune, daily). Active or suspended fanclubs are never affected.
+     */
+    public function prunable(): Builder
+    {
+        return static::query()
+            ->where('status', FanclubStatus::Requested)
+            ->where('created_at', '<=', now()->subDays(self::REQUEST_RETENTION_DAYS));
+    }
+
+    protected function pruning(): void
+    {
+        Audit::log('fanclub.request_expired', null, ['name' => $this->name, 'slug' => $this->slug]);
+    }
+
+    /** When an open request will be deleted automatically. */
+    public function requestExpiresAt(): ?CarbonImmutable
+    {
+        return $this->status === FanclubStatus::Requested && $this->created_at
+            ? CarbonImmutable::parse($this->created_at)->addDays(self::REQUEST_RETENTION_DAYS)
+            : null;
     }
 
     /**

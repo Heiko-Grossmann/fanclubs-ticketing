@@ -33,7 +33,8 @@
                         @if ($club->status === FanclubStatus::Requested)
                             <div class="mt-2 text-sm">
                                 Kontakt: {{ $club->contact_first_name }} {{ $club->contact_last_name }}, {{ $club->contact_email }}
-                                <span class="text-zinc-500">· angefragt {{ $club->created_at->format('d.m.Y H:i') }}</span>
+                                <span class="text-zinc-500">· angefragt {{ $club->created_at->format('d.m.Y H:i') }}
+                                    · wird ohne Bearbeitung am {{ $club->requestExpiresAt()->format('d.m.Y') }} gelöscht</span>
                             </div>
                             @if ($club->request_message)
                                 <p class="mt-1 text-sm whitespace-pre-line text-zinc-600">{{ $club->request_message }}</p>

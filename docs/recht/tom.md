@@ -69,7 +69,7 @@ Verarbeitung: Betrieb der Plattform Fanclubs-Ticketing (`fanclubs-ticketing.de`)
 ## 5. Verfahren zur regelmäßigen Überprüfung (Art. 32 Abs. 1 lit. d)
 - Automatisierte Tests bei jeder Änderung (u. a. Buchungsregeln, Mandantentrennung, Kontrast/Barrierefreiheit der Farbschemata).
 - Überprüfung dieser TOM mindestens jährlich und bei wesentlichen Änderungen der Architektur. `[Verantwortlich: …]`
-- Löschfristen werden täglich automatisch angewendet (abgelehnte Registrierungen 30 Tage, Einmalcodes 90 Tage, personenbezogene Details im Änderungsprotokoll 90 Tage, Protokolleinträge 1 Jahr, technische Logs 14 Tage).
+- Löschfristen werden täglich automatisch angewendet (abgelehnte Registrierungen 30 Tage, unbearbeitete Fanclub-Anfragen 90 Tage, Einmalcodes 90 Tage, personenbezogene Details im Änderungsprotokoll 90 Tage, Protokolleinträge 1 Jahr, technische Logs 14 Tage).
 
 ## 6. Auftragskontrolle und Organisation
 - Unterauftragsverarbeiter nur mit Vertrag nach Art. 28 DSGVO (Liste: Anlage 3 zum AVV).
