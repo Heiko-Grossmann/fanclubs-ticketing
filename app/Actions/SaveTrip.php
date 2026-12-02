@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\OrderItemStatus;
 use App\Enums\TripStatus;
 use App\Models\OrderItem;
 use App\Models\Trip;
@@ -98,6 +99,13 @@ final class SaveTrip
 
         if (($attributes['allocation_mode'] ?? $trip->allocation_mode->value) !== $trip->allocation_mode->value) {
             $errors['allocation_mode'] = 'Der Vergabemodus lässt sich nach den ersten Buchungen nicht mehr ändern.';
+        } elseif ($trip->waitlist_enabled && array_key_exists('waitlist_enabled', $attributes) && ! $attributes['waitlist_enabled']) {
+            // Without a waitlist nobody moves up any more: waiting tickets would be stuck.
+            $waiting = OrderItem::query()->where('trip_id', $trip->id)->where('status', OrderItemStatus::Waitlisted)->count();
+            if ($waiting > 0) {
+                $errors['allocation_mode'] = 'Auf der Warteliste '.($waiting === 1 ? 'steht noch 1 Ticket' : "stehen noch {$waiting} Tickets")
+                    .'. Teile sie zuerst zu oder sende ihnen eine Absage (Bestellübersicht → „Absage senden“), dann kannst du die Warteliste abschalten.';
+            }
         }
 
         $rowsById = collect($rows)->filter(fn ($r) => $r['id'] !== null)->keyBy('id');
