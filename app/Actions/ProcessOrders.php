@@ -34,14 +34,18 @@ final class ProcessOrders
     /** @var list<array{to: string, mail: Mailable}> */
     private array $mails = [];
 
+    /** Order numbers that were processed, but whose mail could not be sent (account deleted). @var list<string> */
+    private array $withoutMail = [];
+
     /**
      * @param  list<int>  $orderIds
      * @param  array{due_on?: CarbonInterface, subject?: string, body?: string}  $options
-     * @return array{done: int, skipped: int, notes: list<string>, promoted?: int}
+     * @return array{done: int, skipped: int, notes: list<string>, without_mail: list<string>, promoted?: int}
      */
     public function handle(Fanclub $fanclub, Trip $trip, string $action, array $orderIds, array $options = []): array
     {
         $this->mails = [];
+        $this->withoutMail = [];
 
         $bank = null;
         if ($action === 'request_payment') {
@@ -81,7 +85,7 @@ final class ProcessOrders
             // Returned seats go to the waitlist first.
             $promoted = $action === 'confirm_returns' && $done > 0 ? app(PromoteWaitlist::class)->handle($trip) : 0;
 
-            return ['done' => $done, 'skipped' => count($notes), 'notes' => $notes, 'promoted' => $promoted];
+            return ['done' => $done, 'skipped' => count($notes), 'notes' => $notes, 'without_mail' => $this->withoutMail, 'promoted' => $promoted];
         });
 
         foreach ($this->mails as $mail) {
@@ -137,7 +141,9 @@ final class ProcessOrders
             'items' => $items->count(),
         ]);
 
-        if ($order->user) {
+        if (! $order->user) {
+            $this->withoutMail[] = $order->number;
+        } else {
             $this->mails[] = ['to' => $order->user->email, 'mail' => new PaymentRequestMail(
                 fanclubName: $fanclub->name,
                 tripTitle: $trip->title(),
@@ -176,7 +182,9 @@ final class ProcessOrders
         $amount = (int) $items->sum('price_cents');
         Audit::log('order.paid', $order, ['amount_cents' => $amount, 'items' => $items->count()]);
 
-        if ($order->user) {
+        if (! $order->user) {
+            $this->withoutMail[] = $order->number;
+        } else {
             $this->mails[] = ['to' => $order->user->email, 'mail' => new PaymentReceivedMail(
                 fanclubName: $fanclub->name,
                 tripTitle: $trip->title(),
@@ -235,7 +243,9 @@ final class ProcessOrders
         Audit::log('order.declined', $order, ['items' => $items->count(), 'subject' => $subject]);
 
         if (! $order->user) {
-            return 'abgesagt, aber Konto gelöscht, keine E-Mail';
+            $this->withoutMail[] = $order->number;
+
+            return null;
         }
 
         $lines = $items->map(fn (OrderItem $i) => "- {$i->fullName()} – {$i->description()}")->implode("\n");

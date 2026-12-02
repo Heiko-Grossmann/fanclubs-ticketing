@@ -119,6 +119,9 @@ class OrderController extends Controller
             $message .= " {$result['skipped']} übersprungen (".implode('; ', array_slice($result['notes'], 0, 5))
                 .(count($result['notes']) > 5 ? ' …' : '').').';
         }
+        if ($result['without_mail'] !== []) {
+            $message .= ' Ohne E-Mail (Konto gelöscht): '.implode(', ', $result['without_mail']).'.';
+        }
         $message .= self::promotedNote($result['promoted'] ?? 0);
 
         return back()->with('status', $message);
