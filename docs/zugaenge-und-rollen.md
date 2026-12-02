@@ -65,7 +65,7 @@ Staging verschickt Mails nur an `@cuadrum.de` und `@gmx.de` (`MAIL_ALLOWED_DOMAI
 | `grossmann@cuadrum.de` | Plattform-Admin | angelegt per `php artisan app:platform-admin` |
 
 Keine Mail-Einschränkung: Mails gehen an jede Adresse. Bis zum Livegang nur mit Adressen testen, die dir oder den Fanclubs gehören.
-Deploy nur manuell: GitHub → Actions → „Deploy production“ → „Run workflow“ (nur Commits auf `main` mit grünen Tests).
+Deploy nur manuell: GitHub → Actions → „Deploy production“ → „Run workflow“ (nur Commits auf `main` mit grünen Tests, die schon auf Staging liefen; vorher Staging-Checkliste in `docs/produktion.md` abarbeiten und das Häkchen setzen).
 
 ## Hilfe bei Problemen
 

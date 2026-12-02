@@ -11,6 +11,22 @@ Keine Passwörter oder Schlüssel in diese Datei schreiben. Jede Änderung am Se
 - Vor dem Livegang Testdaten gezielt entfernen (Fanclubs, Fahrten, Bestellungen) oder die Datenbank einmal neu aufsetzen (`migrate:fresh` ohne `--seed`, danach `app:platform-admin`).
 - Deploy nur manuell und nur für Commits mit grünem „Tests“-Lauf auf `main`.
 
+## Vor jedem Produktions-Deploy: Staging-Checkliste
+
+Staging ist die Prüfstufe. Ein Commit geht erst auf Produktion, wenn er auf Staging lief und diese Liste abgehakt ist (etwa 10 Minuten). `deploy-production.yml` bricht ab, wenn derselbe Commit nicht erfolgreich auf Staging deployt wurde oder das Häkchen „Staging-Checkliste erledigt“ fehlt.
+
+1. Auf Staging läuft der Commit, der auf Produktion soll (GitHub → Actions → „Deploy staging“ grün für diesen SHA).
+2. **Mitglied:** Anmelden mit eigener Adresse (`@cuadrum.de` oder `@gmx.de`, nur diese Domains bekommen auf Staging Mail): Code-Mail kommt an.
+3. **Buchung:** Fahrt öffnen, freie Plätze werden angezeigt, Buchung absenden: Bestätigungsmail kommt an (prüft Queue und Cron).
+4. **Admin:** Anmeldung mit 2FA, Bestellübersicht der Fahrt lädt, eine Zahlungsaufforderung senden: Mail mit GiroCode kommt an.
+5. **Plattform:** `/plattform` mit 2FA, Fanclub-Liste und eine Detailseite laden.
+6. **Geänderte Funktion:** das, was der Commit ändert, gezielt auf Staging durchspielen.
+7. **Fehler:** keine neuen Einträge der Stufe `ERROR` im Log, keine fehlgeschlagenen Jobs (Prüfung nur lesend als `fct`, Ubuntu):
+   `ssh fct@server.fanclubs-ticketing.de 'cd /var/www/vhosts/fanclubs-ticketing.de/staging.fanclubs-ticketing.de/current && grep -c "\.ERROR" storage/logs/laravel-$(date +%F).log; /opt/plesk/php/8.4/bin/php artisan queue:failed'`
+8. Erst dann „Deploy production“ mit Häkchen starten.
+
+Bei einem dringenden Fix gilt dieselbe Liste in Kurzform: Punkte 1, 2, 6 und 7.
+
 ## Zielbild
 
 | | Staging | Produktion |
@@ -19,7 +35,7 @@ Keine Passwörter oder Schlüssel in diese Datei schreiben. Jede Änderung am Se
 | Verzeichnis | `…/staging.fanclubs-ticketing.de/{releases,shared,current}` | `…/httpdocs/{releases,shared,current}` |
 | Docroot | `…/current/public` | `…/httpdocs/current/public` |
 | Datenbank | `fct_staging` | `fct_production`, Benutzer `fct_production`, nur localhost |
-| Deploy | automatisch nach grünen Tests | `deploy-production.yml`, nur manuell (`workflow_dispatch`) |
+| Deploy | automatisch nach grünen Tests | `deploy-production.yml`, nur manuell (`workflow_dispatch`), nur nach erfolgreichem Staging-Deploy desselben Commits und abgehakter Checkliste |
 | Mail | Brevo, Schlüssel `staging`, nur erlaubte Domains | Brevo, Schlüssel `production`, keine Einschränkung |
 | Cron | minütlich `schedule:run` (Staging) | zusätzlich minütlich `schedule:run` (Produktion) |
 | `.env` | `APP_ENV=staging`, `LOG_LEVEL=debug` | `APP_ENV=production`, `LOG_LEVEL=warning`, `APP_DEBUG=false` |

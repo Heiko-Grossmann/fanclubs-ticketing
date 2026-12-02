@@ -1,8 +1,11 @@
 name: Deploy production
 
 # Manual only (Actions → Deploy production → Run workflow). Deploys the given
-# commit (default: current main) if it is on main and its "Tests" run on main
-# succeeded (checked in deploy.yml). Build and upload: deploy.yml.
+# commit (default: current main) if
+#   - it was deployed to staging successfully (staging is the test stage),
+#   - the staging checklist in docs/produktion.md was confirmed (checkbox),
+#   - it is on main with a green "Tests" run (checked in deploy.yml).
+# Build and upload: deploy.yml.
 #
 # Repository secrets (environments need a paid plan for private repositories):
 #   PRODUCTION_SSH_KEY          private deploy key (public part in ~fct/.ssh/authorized_keys)
@@ -17,6 +20,11 @@ on:
         description: Commit SHA (leer = aktueller Stand von main)
         required: false
         type: string
+      staging_checked:
+        description: Staging-Checkliste (docs/produktion.md) für diesen Commit erledigt
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,10 +35,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  staging-gate:
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Require staging checklist and a successful staging deploy
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_SHA: ${{ inputs.sha }}
+          CHECKED: ${{ inputs.staging_checked }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [ "$CHECKED" = "true" ] \
+            || { echo "::error::Staging-Checkliste nicht bestätigt (docs/produktion.md)."; exit 1; }
+          sha=$(git rev-parse --verify "${INPUT_SHA:-origin/main}^{commit}") \
+            || { echo "::error::Unknown commit: $INPUT_SHA"; exit 1; }
+          conclusion=$(gh api "repos/$REPO/actions/workflows/deploy-staging.yml/runs?head_sha=$sha&status=completed" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
+          [ "$conclusion" -gt 0 ] \
+            || { echo "::error::$sha wurde noch nicht erfolgreich auf Staging deployt."; exit 1; }
+          echo "Staging ok for $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
   deploy:
+    needs: staging-gate
     uses: ./.github/workflows/deploy.yml
     with:
-      ref: ${{ inputs.sha }}
+      ref: ${{ needs.staging-gate.outputs.sha }}
     secrets:
       ssh_key: ${{ secrets.PRODUCTION_SSH_KEY }}
       ssh_known_hosts: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
