@@ -82,17 +82,20 @@ it('uses the anonymization period of the fanclub', function () {
 
 it('removes personal details from the change log after 90 days and entries after one year', function () {
     $personal = AuditLog::create(['fanclub_id' => $this->fanclub->id, 'action' => 'member_list.added', 'data' => ['name' => 'Anna Berg']]);
-    $settings = AuditLog::create(['fanclub_id' => $this->fanclub->id, 'action' => 'settings.updated', 'data' => ['x' => 1]]);
+    $trip = AuditLog::create(['fanclub_id' => $this->fanclub->id, 'action' => 'trip.updated', 'data' => ['x' => 1]]);
+    $platform = collect(['settings.updated', 'fanclub.created', 'fanclub.updated', 'two_factor.reset'])
+        ->map(fn ($action) => AuditLog::create(['fanclub_id' => $this->fanclub->id, 'action' => $action, 'data' => ['email' => 'b@example.test']]));
     $fresh = AuditLog::create(['fanclub_id' => $this->fanclub->id, 'action' => 'fanclub_admin.added', 'data' => ['email' => 'a@example.test']]);
     $ancient = AuditLog::create(['fanclub_id' => $this->fanclub->id, 'action' => 'trip.created']);
-    AuditLog::whereKey([$personal->id, $settings->id])->update(['created_at' => now()->subDays(91)]);
+    AuditLog::whereKey([$personal->id, $trip->id, ...$platform->pluck('id')])->update(['created_at' => now()->subDays(91)]);
     AuditLog::whereKey($ancient->id)->update(['created_at' => now()->subDays(366)]);
 
     $this->artisan('app:apply-retention')->assertSuccessful();
     $this->artisan('model:prune', ['--model' => [AuditLog::class]])->assertSuccessful();
 
     expect($personal->fresh()->data)->toBeNull()
-        ->and($settings->fresh()->data)->toBe(['x' => 1])
+        ->and($trip->fresh()->data)->toBe(['x' => 1])
+        ->and($platform->map(fn ($log) => $log->fresh()->data)->filter()->all())->toBe([])
         ->and($fresh->fresh()->data)->toBe(['email' => 'a@example.test'])
         ->and(AuditLog::find($ancient->id))->toBeNull();
 });

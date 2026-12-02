@@ -2,6 +2,7 @@
 
 use App\Enums\MembershipRole;
 use App\Mail\BankAccountChangedMail;
+use App\Models\AuditLog;
 use App\Models\Fanclub;
 use App\Models\Membership;
 use App\Models\User;
@@ -60,6 +61,17 @@ it('mails all admins, including the one who changed it, and the contact addresse
             && $m->changedBy === $this->admin->full_name
             && ! str_contains($text, '0532013000') && str_contains($text, 'Warst du das nicht');
     });
+});
+
+it('keeps only masked IBANs in the change log', function () {
+    actingWithTwoFactor($this->admin)->put($this->url, bankPayload())->assertSessionHasNoErrors();
+
+    $log = AuditLog::where('action', 'settings.updated')->sole();
+
+    expect($log->data['bank']['from']['iban'])->toBe('DE89 •••• •••• •••• ••30 00')
+        ->and($log->data['bank']['to']['iban'])->toBe('DE02 •••• •••• •••• ••20 51')
+        ->and($log->data['bank']['to']['holder'])->toBe('Fanclub Neu e.V.')
+        ->and(json_encode($log->data))->not->toContain('0532013000');
 });
 
 it('sends nothing when the bank account stays the same', function () {

@@ -197,7 +197,9 @@ class SettingsController extends Controller
 
         $changes = collect($after)
             ->filter(fn ($value, $key) => $before[$key] !== $value)
-            ->map(fn ($value, $key) => ['from' => $before[$key], 'to' => $value])
+            ->map(fn ($value, $key) => $key === 'bank'
+                ? ['from' => $this->maskedBank($before[$key]), 'to' => $this->maskedBank($value)]
+                : ['from' => $before[$key], 'to' => $value])
             ->all();
         if ($scheme !== $oldScheme) {
             $changes['color_scheme'] = ['from' => $oldScheme, 'to' => $scheme];
@@ -248,6 +250,16 @@ class SettingsController extends Controller
         }
 
         return $recipients->count();
+    }
+
+    /**
+     * The change log keeps bank accounts masked only (the holder may be a private person).
+     *
+     * @param  array{holder: string, iban: string, bic: string|null}|null  $bank
+     */
+    private function maskedBank(?array $bank): ?array
+    {
+        return $bank === null ? null : [...$bank, 'iban' => Iban::mask($bank['iban'])];
     }
 
     /**

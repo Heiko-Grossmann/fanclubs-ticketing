@@ -18,8 +18,21 @@ class ApplyRetention extends Command
 {
     public const AUDIT_DETAILS_DAYS = 90;
 
-    /** Change log entries whose details may contain personal data (names, e-mails). */
-    public const PERSONAL_AUDIT_PREFIXES = ['order.', 'order_item.', 'membership.', 'member_list.', 'fanclub_admin.', 'support.', 'platform_support.'];
+    /**
+     * Change log entries whose details may contain personal data (names, e-mails, contact data,
+     * account holder). Every action must be listed here or in NON_PERSONAL_AUDIT_ACTIONS
+     * (enforced by tests/Feature/AuditRetentionCoverageTest.php).
+     */
+    public const PERSONAL_AUDIT_PREFIXES = [
+        'order.', 'order_item.', 'membership.', 'member_list.', 'fanclub_admin.', 'support.', 'platform_support.',
+        'fanclub.', 'two_factor.', 'settings.',
+    ];
+
+    /** Actions whose details never contain personal data; they keep their details for the full year. */
+    public const NON_PERSONAL_AUDIT_ACTIONS = [
+        'trip.anonymized', 'trip.created', 'trip.updated', 'trip.deleted', 'trip.exported', 'trip.opened_for_non_members',
+        'platform_admin.granted',
+    ];
 
     protected $signature = 'app:apply-retention';
 
