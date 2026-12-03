@@ -213,7 +213,7 @@ flowchart TB
             CRON["Plesk-Cron minütlich<br/>schedule:run je Umgebung"]
             MDB["MariaDB 11.8 LTS<br/>nur localhost"]
             PBK["Plesk-Sicherung täglich<br/>/var/lib/psa/dumps"]
-            DUMPS["DB-Dump vor jeder Migration<br/>shared/backups (5)"]
+            DUMPS["DB-Dump vor jeder Migration<br/>shared/backups (5, max. 30 Tage)"]
         end
     end
 
@@ -263,7 +263,7 @@ flowchart TB
 | --- | --- | --- | --- | --- |
 | Provider | ganzer vServer | täglich, Snapshots bei Bedarf | beim Hoster | Rücksicherung über den Hoster |
 | Plesk | Konfiguration, Dateien, Datenbanken | täglich inkrementell, wöchentlich vollständig, 4 behalten | auf demselben Server | hilft nicht bei Verlust des Servers; Inhalte unverschlüsselt |
-| Deploy | Datenbank der Umgebung | vor jeder Migration, 5 behalten | `shared/backups/` | nur Datenbank |
+| Deploy | Datenbank der Umgebung | vor jeder Migration, 5 behalten, nach 30 Tagen gelöscht (`app:apply-retention`) | `shared/backups/` | nur Datenbank; nach 30 Tagen ohne Deploy kein Dump mehr |
 | Offen | externe Kopie per SFTP | – | anderer Anbieter, verschlüsselt | noch einzurichten |
 
 ### Sicherheit (Kurzfassung, Grundlage für die TOM)

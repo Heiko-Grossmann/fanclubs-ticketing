@@ -55,7 +55,7 @@ Verarbeitung: Betrieb der Plattform Fanclubs-Ticketing (`fanclubs-ticketing.de`)
 - **Sicherungen:**
   - Hoster: tägliche Sicherung des gesamten Servers, zusätzlich Snapshots bei Bedarf (z. B. vor Updates).
   - Plesk: tägliche inkrementelle, wöchentlich vollständige Sicherung von Konfiguration, Dateien und Datenbanken; 4 vollständige Sicherungen; Benachrichtigung bei Fehlern.
-  - Vor jeder Datenbank-Änderung durch ein Update: automatischer Dump der Datenbank (5 behalten).
+  - Vor jeder Datenbank-Änderung durch ein Update: automatischer Dump der Datenbank (höchstens 5, täglich gelöscht nach 30 Tagen).
   - Offen: zusätzliche Kopie außerhalb des Servers bei einem anderen Anbieter, verschlüsselt. `[Ziel festlegen]`
 - **Updates:** Bereitstellung neuer Versionen nur nach erfolgreichen automatisierten Tests; Produktion nur manuell; Umschaltung atomar mit Rückweg auf die vorherige Version.
 - Schutz vor Überlast und Missbrauch: Begrenzung der Anmeldeversuche; Sperren auf Datenbankebene verhindern Überbuchung bei gleichzeitigen Buchungen.
@@ -82,4 +82,4 @@ Verarbeitung: Betrieb der Plattform Fanclubs-Ticketing (`fanclubs-ticketing.de`)
 - Keine Sicherung außerhalb des Servers.
 - Gemeinsamer Systembenutzer für Staging und Produktion. Die Deploy-Prüfung (nur `main` mit grünen Tests) schützt vor Versehen, nicht vor jemandem mit Schreibrechten im Repository; die Deploy-Schlüssel stehen als Repository-Secrets jedem Branch zur Verfügung.
 - OpenVZ-Container: gemeinsamer Kernel mit anderen Kunden des Hosters.
-- Löschkonzept und Sicherungen: Die Datenbank-Dumps vor Migrationen (`shared/backups`, 5 behalten) haben keine Zeitgrenze und können bei seltenen Deploys Monate alt werden, also länger als die Anonymisierungsfrist. Abhilfe: Dumps zusätzlich nach Alter löschen (z. B. nach 30 Tagen). Die Plesk-Sicherungen enthalten Daten bis zu ca. 5 Wochen über ihre Löschung hinaus (in der Datenschutzerklärung erwähnen).
+- Löschkonzept und Sicherungen: Die Datenbank-Dumps vor Updates (`shared/backups`) werden seit 03.12.2026 täglich nach 30 Tagen gelöscht (`app:apply-retention`), auch der neueste; sie überdauern die Anonymisierungsfrist also nicht mehr. Die Plesk-Sicherungen enthalten Daten bis zu ca. 5 Wochen über ihre Löschung hinaus (in der Datenschutzerklärung erwähnen).

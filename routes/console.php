@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\Schedule;
 | - model:prune: rejected registrations after 30 days, unanswered fanclub requests and
 |   login codes after 90 days, change log entries after one year.
 | - app:apply-retention: ticket data N months after the match (default 3),
-|   personal details in the change log after 90 days.
+|   personal details in the change log after 90 days, deploy database dumps
+|   (shared/backups) after 30 days.
 | - queue:prune-failed: failed jobs (may contain mail data) after 30 days.
 | - Laravel log files: daily channel, LOG_DAILY_DAYS=14 (.env).
 */

@@ -105,7 +105,7 @@ Offen:
 - [ ] Datenschutzerklärung fachlich prüfen lassen (Datenschutzberater/Anwalt), danach `LEGAL_PRIVACY_DRAFT=false`.
 - [ ] AVV-Vorlage CUADRUM ↔ Fanclub (Art. 28 DSGVO) mit Anlagen: Entwurf in `docs/recht/avv-vorlage.md` (Platzhalter füllen, prüfen lassen).
 - [ ] TOM-Dokument (Art. 32): Entwurf in `docs/recht/tom.md` (Platzhalter füllen, bekannte Lücken bewerten, prüfen lassen).
-- [ ] Deploy-Dumps zusätzlich nach Alter löschen (Löschkonzept, siehe TOM „Bekannte Lücken“).
+- [x] Deploy-Dumps zusätzlich nach Alter löschen: `app:apply-retention` löscht täglich Dumps in `shared/backups` nach 30 Tagen (`config/platform.php` `deploy_backups`, per `.env` `DEPLOY_BACKUP_DAYS`/`DEPLOY_BACKUP_PATH`).
 - [ ] AVV mit Webspace-Verkauf.de ISP e.K. für die Kundennummer von CUADRUM (Vertrag mit dem vServer) unterschreiben und ablegen (Vorlage des Hosters liegt vor, 14 Seiten, mit Anhang 1 Unterauftragnehmer v1.2 und Anhang 2 TOM v1.0); beim Hoster Rechenzentrum und Zertifizierung erfragen. Brevo-AVV (Teil der Nutzungsbedingungen) dokumentieren.
 - [ ] Verzeichnis der Verarbeitungstätigkeiten als Auftragsverarbeiter (Art. 30 Abs. 2) für CUADRUM.
 - [ ] Vertrag/Nutzungsbedingungen CUADRUM ↔ Fanclub (Leistung, Tarif, Laufzeit, Haftung, Verfügbarkeit) und kurze Nutzungsbedingungen für Mitglieder (Vertrag über Tickets kommt mit dem Fanclub zustande, nicht mit der Plattform).

@@ -24,4 +24,15 @@ return [
         'new_addresses_hour_per_fanclub' => (int) env('LOGIN_CODES_NEW_PER_FANCLUB_HOUR', 30),
         'new_addresses_hour_total' => (int) env('LOGIN_CODES_NEW_TOTAL_HOUR', 100),
     ],
+
+    /*
+    | Database dumps taken by deploy/deploy.sh before each migration (full copies incl. personal data).
+    | app:apply-retention deletes them after this many days, so they never outlive the anonymization period
+    | when deploys are rare. Default path: <DEPLOY_PATH>/shared/backups (base_path() is releases/<name>);
+    | locally the directory does not exist and nothing happens.
+    */
+    'deploy_backups' => [
+        'path' => env('DEPLOY_BACKUP_PATH', dirname(base_path(), 2).'/shared/backups'),
+        'days' => (int) env('DEPLOY_BACKUP_DAYS', 30),
+    ],
 ];

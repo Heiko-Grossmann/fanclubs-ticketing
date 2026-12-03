@@ -11,7 +11,8 @@ use Illuminate\Console\Command;
 /**
  * Deletion concept (runs daily via the scheduler):
  * - ticket data of past trips is anonymized N months after the match (fanclub setting, default 3),
- * - personal details in the change log are removed after 90 days (entries stay one year, see AuditLog::prunable()).
+ * - personal details in the change log are removed after 90 days (entries stay one year, see AuditLog::prunable()),
+ * - database dumps from deploys are deleted after 30 days (config platform.deploy_backups).
  * Rejected registrations and login codes are handled by model:prune.
  */
 class ApplyRetention extends Command
@@ -36,7 +37,7 @@ class ApplyRetention extends Command
 
     protected $signature = 'app:apply-retention';
 
-    protected $description = 'Anonymisiert Ticketdaten vergangener Fahrten und entfernt personenbezogene Details aus dem Änderungsprotokoll';
+    protected $description = 'Anonymisiert Ticketdaten vergangener Fahrten, entfernt personenbezogene Details aus dem Änderungsprotokoll und löscht alte Deploy-Dumps';
 
     public function handle(AnonymizeTrip $anonymize): int
     {
@@ -66,8 +67,35 @@ class ApplyRetention extends Command
             })
             ->update(['data' => null]);
 
-        $this->info("{$trips} Fahrten anonymisiert, Details von {$details} Protokolleinträgen entfernt.");
+        $dumps = $this->deleteOldDeployDumps();
+
+        $this->info("{$trips} Fahrten anonymisiert, Details von {$details} Protokolleinträgen entfernt, {$dumps} alte Deploy-Dumps gelöscht.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Deletes database dumps from deploy/deploy.sh older than platform.deploy_backups.days, including the newest one:
+     * they only serve a rollback right after a deploy, the Plesk backup covers everything else. Only files named
+     * like the dumps (<time>-before-<release>.sql.gz) directly in that directory are touched.
+     */
+    private function deleteOldDeployDumps(): int
+    {
+        $directory = (string) config('platform.deploy_backups.path');
+
+        if ($directory === '' || ! is_dir($directory)) {
+            return 0;
+        }
+
+        $cutoff = now()->subDays((int) config('platform.deploy_backups.days'))->getTimestamp();
+        $deleted = 0;
+
+        foreach (glob(rtrim($directory, '/').'/*-before-*.sql.gz') ?: [] as $file) {
+            if (is_file($file) && ! is_link($file) && filemtime($file) < $cutoff && unlink($file)) {
+                $deleted++;
+            }
+        }
+
+        return $deleted;
     }
 }
