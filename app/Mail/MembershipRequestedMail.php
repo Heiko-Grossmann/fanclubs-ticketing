@@ -28,6 +28,6 @@ class MembershipRequestedMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.membership-requested');
+        return new Content(view: 'mail.html.membership-requested', text: 'mail.membership-requested');
     }
 }

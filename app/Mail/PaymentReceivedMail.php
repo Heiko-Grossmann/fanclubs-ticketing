@@ -30,6 +30,6 @@ class PaymentReceivedMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.payment-received');
+        return new Content(view: 'mail.html.payment-received', text: 'mail.payment-received');
     }
 }

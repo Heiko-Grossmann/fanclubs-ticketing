@@ -42,7 +42,7 @@ class PaymentRequestMail extends Mailable implements ShouldQueue
     public function content(): Content
     {
         return new Content(
-            view: 'mail.payment-request',
+            view: 'mail.html.payment-request',
             text: 'mail.payment-request-text',
             with: [
                 'amount' => Money::format($this->amountCents),

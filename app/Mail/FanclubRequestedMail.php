@@ -25,6 +25,6 @@ class FanclubRequestedMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.fanclub-requested');
+        return new Content(view: 'mail.html.fanclub-requested', text: 'mail.fanclub-requested');
     }
 }

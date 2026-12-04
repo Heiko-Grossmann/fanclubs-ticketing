@@ -29,6 +29,6 @@ class FanclubRequestRejectedMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.fanclub-request-rejected');
+        return new Content(view: 'mail.html.fanclub-request-rejected', text: 'mail.fanclub-request-rejected');
     }
 }

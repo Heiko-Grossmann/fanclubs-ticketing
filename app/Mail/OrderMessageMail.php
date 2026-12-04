@@ -31,6 +31,6 @@ class OrderMessageMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.order-message');
+        return new Content(view: 'mail.html.order-message', text: 'mail.order-message');
     }
 }

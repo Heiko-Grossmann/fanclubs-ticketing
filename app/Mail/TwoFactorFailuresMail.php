@@ -29,6 +29,6 @@ class TwoFactorFailuresMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.two-factor-failures');
+        return new Content(view: 'mail.html.two-factor-failures', text: 'mail.two-factor-failures');
     }
 }

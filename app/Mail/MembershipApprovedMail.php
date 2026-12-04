@@ -24,6 +24,6 @@ class MembershipApprovedMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.membership-approved');
+        return new Content(view: 'mail.html.membership-approved', text: 'mail.membership-approved');
     }
 }

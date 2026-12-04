@@ -40,6 +40,6 @@ class OrderConfirmationMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.order-confirmation');
+        return new Content(view: 'mail.html.order-confirmation', text: 'mail.order-confirmation');
     }
 }

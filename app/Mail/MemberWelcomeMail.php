@@ -29,6 +29,6 @@ class MemberWelcomeMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.member-welcome');
+        return new Content(view: 'mail.html.member-welcome', text: 'mail.member-welcome');
     }
 }

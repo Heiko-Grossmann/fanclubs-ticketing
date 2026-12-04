@@ -33,6 +33,6 @@ class WaitlistPromotedMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.waitlist-promoted');
+        return new Content(view: 'mail.html.waitlist-promoted', text: 'mail.waitlist-promoted');
     }
 }

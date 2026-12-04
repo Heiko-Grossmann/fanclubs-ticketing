@@ -32,6 +32,6 @@ class BankAccountChangedMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.bank-account-changed');
+        return new Content(view: 'mail.html.bank-account-changed', text: 'mail.bank-account-changed');
     }
 }
