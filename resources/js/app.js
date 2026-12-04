@@ -1,6 +1,7 @@
 // Alpine.js for the small interactive parts (countdown, info tips, booking form, admin forms).
 // Bundled by Vite; no Livewire.
 import Alpine from 'alpinejs';
+import './confirm-dialog';
 
 window.Alpine = Alpine;
 Alpine.start();

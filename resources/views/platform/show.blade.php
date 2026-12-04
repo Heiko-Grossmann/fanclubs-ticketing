@@ -69,16 +69,16 @@
                         <div class="flex flex-wrap gap-1">
                             @if ($user->hasTwoFactorEnabled() && ! $user->is(auth()->user()))
                                 <form method="POST" action="{{ route('platform.fanclubs.admins.reset-two-factor', ['fanclub' => $club, 'user' => $user]) }}"
-                                      data-confirm="Zwei-Faktor-Anmeldung von {{ $user->full_name }} zurücksetzen? Nur tun, wenn die Person sicher identifiziert ist (z. B. telefonisch)."
-                                      onsubmit="return confirm(this.dataset.confirm)">
+                                      data-confirm="Zwei-Faktor-Anmeldung von {{ $user->full_name }} zurücksetzen? Nur tun, wenn die Person sicher identifiziert ist (z. B. telefonisch)." data-confirm-ok="2FA zurücksetzen" data-confirm-danger
+                                      >
                                     @csrf
                                     <button type="submit" class="btn btn-sm">2FA zurücksetzen</button>
                                 </form>
                             @endif
                             @if ($admins->count() > 1)
                                 <form method="POST" action="{{ route('platform.fanclubs.admins.destroy', ['fanclub' => $club, 'user' => $user]) }}"
-                                      data-confirm="{{ $user->full_name }} die Admin-Rechte entziehen? Die Person bleibt Mitglied."
-                                      onsubmit="return confirm(this.dataset.confirm)">
+                                      data-confirm="{{ $user->full_name }} die Admin-Rechte entziehen? Die Person bleibt Mitglied." data-confirm-ok="Admin entfernen" data-confirm-danger
+                                      >
                                     @csrf @method('DELETE')
                                     <button type="submit" class="btn btn-sm">Admin entfernen</button>
                                 </form>
@@ -170,7 +170,7 @@
                     <input type="text" name="confirm_name" required autocomplete="off" class="input">
                 </label>
                 <x-field-error name="confirm_name" />
-                <button type="submit" class="btn w-fit border-red-300 text-red-800 hover:border-red-500">Fanclub endgültig löschen</button>
+                <button type="submit" class="btn btn-danger w-fit">Fanclub endgültig löschen</button>
             </form>
         @else
             <p class="mt-2 text-sm text-zinc-700">

@@ -15,7 +15,7 @@
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <span>{{ $notWelcomed }} {{ $notWelcomed === 1 ? 'Adresse hat' : 'Adressen haben' }} noch keine Begrüßungsmail bekommen und {{ $notWelcomed === 1 ? 'nutzt' : 'nutzen' }} die Plattform noch nicht.</span>
             <form method="POST" action="{{ route('fanclub.admin.member-list.welcome') }}"
-                  data-confirm="Begrüßungsmail an {{ $notWelcomed }} {{ $notWelcomed === 1 ? 'Adresse' : 'Adressen' }} senden?" onsubmit="return confirm(this.dataset.confirm)">
+                  data-confirm="Begrüßungsmail an {{ $notWelcomed }} {{ $notWelcomed === 1 ? 'Adresse' : 'Adressen' }} senden?" data-confirm-ok="Senden">
                 @csrf
                 <button type="submit" class="btn btn-sm">Begrüßungsmail senden</button>
             </form>
@@ -109,7 +109,7 @@
                             @endif
                         </div>
                         <form method="POST" action="{{ route('fanclub.admin.member-list.destroy', ['entry' => $entry]) }}"
-                              data-confirm="{{ $entry->fullName() }} von der Liste entfernen?" onsubmit="return confirm(this.dataset.confirm)">
+                              data-confirm="{{ $entry->fullName() }} von der Liste entfernen?" data-confirm-ok="Entfernen" data-confirm-danger>
                             @csrf @method('DELETE')
                             <button type="submit" class="cursor-pointer text-sm text-red-700 underline">Entfernen</button>
                         </form>

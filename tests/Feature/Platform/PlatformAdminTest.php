@@ -161,8 +161,8 @@ it('asks for confirmation and offers a reason field before rejecting', function 
         ->assertOk()
         ->assertSee('Absagegrund (optional, steht in der E-Mail)')
         ->assertSee('name="reason"', false)
-        ->assertSee('onsubmit="return confirm(', false)
-        ->assertSee('wirklich ablehnen?', false);
+        ->assertSee('data-confirm="Anfrage „Fanclub Rückfrage“ wirklich ablehnen?', false)
+        ->assertSee('data-confirm-ok="Ablehnen"', false);
 });
 
 it('rejects overly long rejection reasons', function () {

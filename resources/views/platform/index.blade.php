@@ -52,7 +52,7 @@
                                 <button type="button" class="btn btn-sm" x-show="!open" @click="open = true">Ablehnen …</button>
                                 <form method="POST" action="{{ route('platform.fanclubs.destroy', ['fanclub' => $club]) }}"
                                       x-show="open" x-cloak class="grid w-72 max-w-full gap-2"
-                                      onsubmit="return confirm(@js('Anfrage „'.$club->name.'“ wirklich ablehnen? Die Anfrage wird gelöscht und '.$club->contact_email.' bekommt eine Absage per E-Mail.'))">
+                                      data-confirm="Anfrage „{{ $club->name }}“ wirklich ablehnen? Die Anfrage wird gelöscht und {{ $club->contact_email }} bekommt eine Absage per E-Mail." data-confirm-ok="Ablehnen" data-confirm-danger>
                                     @csrf @method('DELETE')
                                     <label class="label">
                                         Absagegrund (optional, steht in der E-Mail)

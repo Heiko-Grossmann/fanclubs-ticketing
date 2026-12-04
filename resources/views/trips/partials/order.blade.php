@@ -59,14 +59,14 @@
                 <div class="md:text-right">
                     @if ($canGiveBack && $item->status->canBeWithdrawn())
                         <form method="POST" action="{{ route('fanclub.trips.items.give-back', ['trip' => $trip, 'item' => $item]) }}"
-                              data-confirm="Anfrage für {{ $item->fullName() }} zurückziehen?" onsubmit="return confirm(this.dataset.confirm)">
+                              data-confirm="Anfrage für {{ $item->fullName() }} zurückziehen?" data-confirm-ok="Zurückziehen">
                             @csrf
                             <button type="submit" class="btn btn-sm">Zurückziehen</button>
                         </form>
                     @elseif ($canGiveBack && $item->status->canRequestReturn())
                         <form method="POST" action="{{ route('fanclub.trips.items.give-back', ['trip' => $trip, 'item' => $item]) }}"
-                              data-confirm="Ticket von {{ $item->fullName() }} wieder abgeben? Der Vorstand bestätigt die Abgabe und regelt eine Erstattung direkt mit dir."
-                              onsubmit="return confirm(this.dataset.confirm)">
+                              data-confirm="Ticket von {{ $item->fullName() }} wieder abgeben? Der Vorstand bestätigt die Abgabe und regelt eine Erstattung direkt mit dir." data-confirm-ok="Ticket abgeben"
+                              >
                             @csrf
                             <button type="submit" class="btn btn-sm">Wieder abgeben</button>
                         </form>

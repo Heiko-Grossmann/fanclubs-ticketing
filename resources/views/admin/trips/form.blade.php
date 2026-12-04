@@ -44,7 +44,7 @@
                 {{ $trip->members_only_until ? 'Automatische Freigabe für Nichtmitglieder am '.$trip->members_only_until->isoFormat('dd DD.MM. HH:mm').' Uhr.' : 'Keine automatische Freigabe für Nichtmitglieder eingestellt.' }}
             </p>
             <form method="POST" action="{{ route('fanclub.admin.trips.open-non-members', ['trip' => $trip]) }}"
-                  onsubmit="return confirm('Restplätze jetzt für Nichtmitglieder freigeben? Das lässt sich nicht rückgängig machen.')">
+                  data-confirm="Restplätze jetzt für Nichtmitglieder freigeben? Das lässt sich nicht rückgängig machen." data-confirm-ok="Freigeben">
                 @csrf
                 <button type="submit" class="btn btn-dark">Jetzt für Nichtmitglieder freigeben</button>
             </form>
@@ -211,7 +211,7 @@
 
     @if (! $isNew && $trip->status === TripStatus::Draft)
         <form method="POST" action="{{ route('fanclub.admin.trips.destroy', ['trip' => $trip]) }}" class="mt-8"
-              onsubmit="return confirm('Diesen Entwurf endgültig löschen?')">
+              data-confirm="Diesen Entwurf endgültig löschen?" data-confirm-ok="Löschen" data-confirm-danger>
             @csrf @method('DELETE')
             <button type="submit" class="cursor-pointer text-sm text-red-700 underline">Entwurf löschen</button>
         </form>

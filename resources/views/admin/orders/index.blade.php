@@ -305,7 +305,7 @@
                             <div class="flex flex-wrap gap-1 md:justify-end">
                                 @foreach ($actions as $a)
                                     <form method="POST" action="{{ route('fanclub.admin.trips.items.update', ['trip' => $trip, 'item' => $item]) }}"
-                                          @if ($a['confirm']) onsubmit="return confirm(@js($a['confirm']))" @endif>
+                                          @if ($a['confirm']) data-confirm="{{ $a['confirm'] }}" data-confirm-ok="{{ $a['label'] }}" @endif>
                                         @csrf @method('PATCH')
                                         <input type="hidden" name="action" value="{{ $a['action'] }}">
                                         <button type="submit" class="{{ $a['class'] }}">{{ $a['label'] }}</button>

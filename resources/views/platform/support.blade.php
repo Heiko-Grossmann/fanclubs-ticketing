@@ -71,16 +71,16 @@
                         <div class="flex flex-wrap gap-1">
                             @if ($member->hasTwoFactorEnabled() && ! $member->is(auth()->user()))
                                 <form method="POST" action="{{ route('platform.support.team.reset-two-factor', ['user' => $member]) }}"
-                                      data-confirm="Zwei-Faktor-Anmeldung von {{ $member->full_name }} zurücksetzen? Nur tun, wenn die Person sicher identifiziert ist (z. B. telefonisch)."
-                                      onsubmit="return confirm(this.dataset.confirm)">
+                                      data-confirm="Zwei-Faktor-Anmeldung von {{ $member->full_name }} zurücksetzen? Nur tun, wenn die Person sicher identifiziert ist (z. B. telefonisch)." data-confirm-ok="2FA zurücksetzen" data-confirm-danger
+                                      >
                                     @csrf
                                     <button type="submit" class="btn btn-sm">2FA zurücksetzen</button>
                                 </form>
                             @endif
                             @if (! $member->is_platform_admin)
                                 <form method="POST" action="{{ route('platform.support.team.destroy', ['user' => $member]) }}"
-                                      data-confirm="{{ $member->full_name }} aus dem Support-Team entfernen? Offene Sitzungen werden beendet."
-                                      onsubmit="return confirm(this.dataset.confirm)">
+                                      data-confirm="{{ $member->full_name }} aus dem Support-Team entfernen? Offene Sitzungen werden beendet." data-confirm-ok="Entfernen" data-confirm-danger
+                                      >
                                     @csrf @method('DELETE')
                                     <button type="submit" class="btn btn-sm">Entfernen</button>
                                 </form>

@@ -78,5 +78,6 @@
         </div>
     </footer>
 
+    <x-confirm-dialog />
 </body>
 </html>
