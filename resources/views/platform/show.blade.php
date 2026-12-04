@@ -153,4 +153,30 @@
             @endforelse
         </div>
     </details>
+
+    <section class="card mt-6 border-red-200" aria-labelledby="delete-title">
+        <h2 id="delete-title" class="text-2xl">Fanclub löschen</h2>
+        @if ($club->status === FanclubStatus::Suspended)
+            <p class="mt-2 text-sm text-zinc-700">
+                Löscht <b>{{ $club->name }}</b> mit allen Daten endgültig: Fahrten, Bestellungen, Zahlungsaufforderungen,
+                Mitgliedschaften, Mitgliederliste, Support-Sitzungen und Änderungsprotokoll. Konten, die danach in keinem
+                Fanclub mehr sind, werden ebenfalls gelöscht. Das lässt sich nicht rückgängig machen; Deploy-Dumps und
+                Server-Sicherungen enthalten die Daten noch bis zu etwa 5 Wochen.
+            </p>
+            <form method="POST" action="{{ route('platform.fanclubs.purge', ['fanclub' => $club]) }}" class="mt-4 grid max-w-md gap-3">
+                @csrf @method('DELETE')
+                <label class="label">
+                    Zur Bestätigung den Namen des Fanclubs eintippen: <b class="text-zinc-900">{{ $club->name }}</b>
+                    <input type="text" name="confirm_name" required autocomplete="off" class="input">
+                </label>
+                <x-field-error name="confirm_name" />
+                <button type="submit" class="btn w-fit border-red-300 text-red-800 hover:border-red-500">Fanclub endgültig löschen</button>
+            </form>
+        @else
+            <p class="mt-2 text-sm text-zinc-700">
+                Löschen ist nur bei gesperrten Fanclubs möglich. Sperre den Fanclub zuerst; seine Mitglieder und Admins
+                kommen dann nicht mehr hinein, die Daten bleiben bis zum Löschen erhalten.
+            </p>
+        @endif
+    </section>
 </x-layouts.app>

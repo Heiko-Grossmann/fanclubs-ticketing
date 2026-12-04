@@ -32,7 +32,7 @@ class ApplyRetention extends Command
     /** Actions whose details never contain personal data; they keep their details for the full year. */
     public const NON_PERSONAL_AUDIT_ACTIONS = [
         'trip.anonymized', 'trip.created', 'trip.updated', 'trip.deleted', 'trip.exported', 'trip.opened_for_non_members',
-        'platform_admin.granted',
+        'platform_admin.granted', 'platform.fanclub_deleted',
     ];
 
     protected $signature = 'app:apply-retention';

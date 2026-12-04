@@ -70,6 +70,7 @@ Verarbeitung: Betrieb der Plattform Fanclubs-Ticketing (`fanclubs-ticketing.de`)
 - Automatisierte Tests bei jeder Änderung (u. a. Buchungsregeln, Mandantentrennung, Kontrast/Barrierefreiheit der Farbschemata).
 - Überprüfung dieser TOM mindestens jährlich und bei wesentlichen Änderungen der Architektur. `[Verantwortlich: …]`
 - Löschfristen werden täglich automatisch angewendet (abgelehnte Registrierungen 30 Tage, unbearbeitete Fanclub-Anfragen 90 Tage, Einmalcodes 90 Tage, personenbezogene Details im Änderungsprotokoll 90 Tage, Protokolleinträge 1 Jahr, technische Logs 14 Tage).
+- Vertragsende: Der Plattform-Admin löscht einen gesperrten Fanclub mit allen Daten (Fahrten, Bestellungen, Zahlungsaufforderungen, Mitgliedschaften, Mitgliederliste, Support-Sitzungen, Änderungsprotokoll) und den Konten, die danach keinem Fanclub mehr angehören; Bestätigung durch Eintippen des Namens, Nachweis im Plattform-Protokoll ohne personenbezogene Daten. Sicherungen laufen regulär aus (AVV § 6 Abs. 3).
 
 ## 6. Auftragskontrolle und Organisation
 - Unterauftragsverarbeiter nur mit Vertrag nach Art. 28 DSGVO (Liste: Anlage 3 zum AVV).

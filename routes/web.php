@@ -61,6 +61,7 @@ Route::prefix('plattform')->name('platform.')->group(function () {
         Route::post('/fanclubs/{fanclub}/freischalten', [FanclubController::class, 'approve'])->name('fanclubs.approve');
         Route::patch('/fanclubs/{fanclub}/status', [FanclubController::class, 'updateStatus'])->name('fanclubs.status');
         Route::delete('/fanclubs/{fanclub}', [FanclubController::class, 'destroy'])->name('fanclubs.destroy');
+        Route::delete('/fanclubs/{fanclub}/endgueltig', [FanclubController::class, 'purge'])->name('fanclubs.purge');
         Route::post('/support/team', [SupportTeamController::class, 'store'])->name('support.team.store');
         Route::delete('/support/team/{user}', [SupportTeamController::class, 'destroy'])->whereNumber('user')->name('support.team.destroy');
         Route::post('/support/team/{user}/zwei-faktor', [SupportTeamController::class, 'resetTwoFactor'])->whereNumber('user')->name('support.team.reset-two-factor');

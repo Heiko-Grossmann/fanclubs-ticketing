@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Actions\DeleteFanclub;
 use App\Enums\FanclubStatus;
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
@@ -232,6 +233,30 @@ class FanclubController extends Controller
         $mailNote = $fanclub->contact_email !== null ? ' Absage an '.$fanclub->contact_email.' gesendet.' : '';
 
         return back()->with('status', "Anfrage „{$fanclub->name}“ abgelehnt und gelöscht.{$mailNote}");
+    }
+
+    /**
+     * Delete a suspended fanclub with all its data (contract end). The platform admin confirms by typing its name.
+     */
+    public function purge(Request $request, Fanclub $fanclub, DeleteFanclub $delete): RedirectResponse
+    {
+        abort_if($fanclub->status === FanclubStatus::Requested, 404);
+
+        if ($fanclub->status !== FanclubStatus::Suspended) {
+            throw ValidationException::withMessages(['confirm_name' => 'Nur gesperrte Fanclubs können gelöscht werden.']);
+        }
+
+        $typed = trim((string) $request->input('confirm_name'));
+        if ($typed !== $fanclub->name) {
+            throw ValidationException::withMessages(['confirm_name' => 'Der eingetippte Name stimmt nicht mit dem Namen des Fanclubs überein.']);
+        }
+
+        $counts = $delete->handle($fanclub);
+
+        return redirect()->route('platform.index')->with('status', sprintf(
+            '„%s“ endgültig gelöscht: %d Fahrten, %d Bestellungen, %d Mitgliedschaften, %d Konten ohne weiteren Fanclub.',
+            $fanclub->name, $counts['trips'], $counts['orders'], $counts['memberships'], $counts['users'],
+        ));
     }
 
     /**
