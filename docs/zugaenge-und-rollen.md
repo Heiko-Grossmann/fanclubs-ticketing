@@ -56,7 +56,7 @@ Lokale Konten nicht mit dem Handy für 2FA scannen; der Schlüssel ändert sich 
 | `grossmann+fanclub@cuadrum.de` | Fanclub-Admin `/test-fanclub` (Test-Fanclub Nordkurve) | nur zum Testen, 2FA-Eintrag später löschen |
 
 Weitere Testkonten mit Plus-Adressen anlegen (`grossmann+mitglied@…`, `grossmann+gast@…`).
-Staging verschickt Mails nur an `@cuadrum.de` und `@gmx.de` (`MAIL_ALLOWED_DOMAINS`); Mails an andere Adressen werden nicht verschickt (Hinweis im Log). Testkonten deshalb nur mit diesen Domains anlegen.
+Staging verschickt Mails nur an `@cuadrum.de`, `@gmx.de` und `@gmail.com` (`MAIL_ALLOWED_DOMAINS`); Mails an andere Adressen werden nicht verschickt (Hinweis im Log). Testkonten deshalb nur mit diesen Domains anlegen.
 
 ### Produktion
 
