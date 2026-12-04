@@ -48,10 +48,22 @@
                                 @csrf
                                 <button type="submit" class="btn btn-dark btn-sm">Freischalten</button>
                             </form>
-                            <form method="POST" action="{{ route('platform.fanclubs.destroy', ['fanclub' => $club]) }}">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="btn btn-sm">Ablehnen und löschen</button>
-                            </form>
+                            <div x-data="{ open: false }">
+                                <button type="button" class="btn btn-sm" x-show="!open" @click="open = true">Ablehnen …</button>
+                                <form method="POST" action="{{ route('platform.fanclubs.destroy', ['fanclub' => $club]) }}"
+                                      x-show="open" x-cloak class="grid w-72 max-w-full gap-2"
+                                      onsubmit="return confirm(@js('Anfrage „'.$club->name.'“ wirklich ablehnen? Die Anfrage wird gelöscht und '.$club->contact_email.' bekommt eine Absage per E-Mail.'))">
+                                    @csrf @method('DELETE')
+                                    <label class="label">
+                                        Absagegrund (optional, steht in der E-Mail)
+                                        <textarea name="reason" rows="3" maxlength="2000" class="input"></textarea>
+                                    </label>
+                                    <div class="flex gap-2">
+                                        <button type="submit" class="btn btn-sm border-red-300 text-red-800">Ablehnen und Absage senden</button>
+                                        <button type="button" class="btn btn-sm" @click="open = false">Abbrechen</button>
+                                    </div>
+                                </form>
+                            </div>
                         @else
                             @if ($club->isActive())
                                 <a href="{{ route('fanclub.home', ['fanclub' => $club->slug]) }}" class="btn btn-sm">Öffnen</a>

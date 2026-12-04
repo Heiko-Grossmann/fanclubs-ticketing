@@ -5,6 +5,7 @@ use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
 use App\Mail\FanclubActivatedMail;
 use App\Mail\FanclubRequestedMail;
+use App\Mail\FanclubRequestRejectedMail;
 use App\Models\AuditLog;
 use App\Models\Fanclub;
 use App\Models\Membership;
@@ -118,6 +119,61 @@ it('deletes rejected access requests', function () {
     actingWithTwoFactor($this->platformAdmin)->delete("/plattform/fanclubs/{$fanclub->slug}")->assertRedirect();
 
     expect(Fanclub::count())->toBe(0);
+});
+
+it('sends the contact person a rejection mail with the reason', function () {
+    $fanclub = Fanclub::factory()->requested()->create([
+        'name' => 'Fanclub Abgelehnt',
+        'contact_first_name' => 'Petra',
+        'contact_email' => 'petra@example.test',
+    ]);
+
+    actingWithTwoFactor($this->platformAdmin)
+        ->delete("/plattform/fanclubs/{$fanclub->slug}", ['reason' => '  Kein Fußball-Fanclub.  '])
+        ->assertSessionHas('status', 'Anfrage „Fanclub Abgelehnt“ abgelehnt und gelöscht. Absage an petra@example.test gesendet.');
+
+    Mail::assertQueued(FanclubRequestRejectedMail::class, function (FanclubRequestRejectedMail $mail) {
+        $text = $mail->render();
+
+        return $mail->hasTo('petra@example.test')
+            && $mail->reason === 'Kein Fußball-Fanclub.'
+            && str_contains($text, 'Hallo Petra')
+            && str_contains($text, 'Begründung:')
+            && str_contains($text, 'Kein Fußball-Fanclub.');
+    });
+    expect(AuditLog::where('action', 'fanclub.request_rejected')->sole()->data)
+        ->toMatchArray(['name' => 'Fanclub Abgelehnt', 'reason' => 'Kein Fußball-Fanclub.']);
+});
+
+it('sends a rejection mail without reason section when no reason is given', function () {
+    $fanclub = Fanclub::factory()->requested()->create(['contact_email' => 'petra@example.test']);
+
+    actingWithTwoFactor($this->platformAdmin)->delete("/plattform/fanclubs/{$fanclub->slug}", ['reason' => ''])->assertRedirect();
+
+    Mail::assertQueued(FanclubRequestRejectedMail::class, fn (FanclubRequestRejectedMail $mail) => $mail->reason === null
+        && ! str_contains($mail->render(), 'Begründung:'));
+});
+
+it('asks for confirmation and offers a reason field before rejecting', function () {
+    $fanclub = Fanclub::factory()->requested()->create(['name' => 'Fanclub Rückfrage', 'contact_email' => 'petra@example.test']);
+
+    actingWithTwoFactor($this->platformAdmin)->get('/plattform')
+        ->assertOk()
+        ->assertSee('Absagegrund (optional, steht in der E-Mail)')
+        ->assertSee('name="reason"', false)
+        ->assertSee('onsubmit="return confirm(', false)
+        ->assertSee('wirklich ablehnen?', false);
+});
+
+it('rejects overly long rejection reasons', function () {
+    $fanclub = Fanclub::factory()->requested()->create();
+
+    actingWithTwoFactor($this->platformAdmin)
+        ->delete("/plattform/fanclubs/{$fanclub->slug}", ['reason' => str_repeat('x', 2001)])
+        ->assertSessionHasErrors('reason');
+
+    expect(Fanclub::count())->toBe(1);
+    Mail::assertNothingQueued();
 });
 
 it('lists fanclubs with membership counts', function () {

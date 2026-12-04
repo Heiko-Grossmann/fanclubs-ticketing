@@ -7,6 +7,7 @@ use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
 use App\Http\Controllers\Controller;
 use App\Mail\FanclubActivatedMail;
+use App\Mail\FanclubRequestRejectedMail;
 use App\Models\AuditLog;
 use App\Models\Fanclub;
 use App\Models\FanclubSlugRedirect;
@@ -206,16 +207,31 @@ class FanclubController extends Controller
     }
 
     /**
-     * Reject an access request: the request and its contact data are deleted.
+     * Reject an access request: the contact person gets a rejection mail (with the optional reason),
+     * then the request and its contact data are deleted.
      */
-    public function destroy(Fanclub $fanclub): RedirectResponse
+    public function destroy(Request $request, Fanclub $fanclub): RedirectResponse
     {
         abort_unless($fanclub->status === FanclubStatus::Requested, 409);
 
-        Audit::log('fanclub.request_rejected', null, ['name' => $fanclub->name, 'slug' => $fanclub->slug]);
+        $reason = $request->validate(['reason' => ['nullable', 'string', 'max:2000']])['reason'] ?? null;
+        $reason = filled($reason) ? trim($reason) : null;
+
+        Audit::log('fanclub.request_rejected', null, ['name' => $fanclub->name, 'slug' => $fanclub->slug, 'reason' => $reason]);
+
+        if ($fanclub->contact_email !== null) {
+            Mail::to($fanclub->contact_email)->queue(new FanclubRequestRejectedMail(
+                fanclubName: $fanclub->name,
+                firstName: (string) $fanclub->contact_first_name,
+                reason: $reason,
+            ));
+        }
+
         $fanclub->delete();
 
-        return back()->with('status', "Anfrage „{$fanclub->name}“ abgelehnt und gelöscht.");
+        $mailNote = $fanclub->contact_email !== null ? ' Absage an '.$fanclub->contact_email.' gesendet.' : '';
+
+        return back()->with('status', "Anfrage „{$fanclub->name}“ abgelehnt und gelöscht.{$mailNote}");
     }
 
     /**
