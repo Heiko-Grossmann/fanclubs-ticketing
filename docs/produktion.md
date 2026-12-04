@@ -90,6 +90,7 @@ Erledigt am 30.11.2026.
 - [ ] `_dmarc` ggf. von `p=none` auf `p=quarantine` anheben, wenn die Brevo-Berichte sauber sind.
 - [ ] Testdaten entfernen bzw. Datenbank neu aufsetzen (siehe Leitplanken).
 - [ ] Technik-Header abschalten (Staging und Produktion): `x-powered-by: PHP/8.4.x` über `expose_php = Off` in den PHP-Einstellungen der Domain, `x-powered-by: PleskLin` in den Apache-/nginx-Einstellungen der Domain. Keine Lücke, verrät aber die genaue Version (gefunden 04.12.2026). Danach prüfen (Ubuntu): `curl -sI -u vorab https://fanclubs-ticketing.de/impressum`.
+- [ ] Suchmaschinen: Das Layout setzt auf allen Seiten `<meta name="robots" content="noindex">`. Für Startseite, Impressum und Datenschutz (Plattform) auf indexierbar umstellen, Fanclub-, Admin- und Plattformseiten bleiben `noindex`; dazu `robots.txt` prüfen. Umsetzung im Code, gefunden 04.12.2026.
 - [ ] HTTP-Passwort entfernen.
 - [ ] Erreichbarkeit überwachen (externer Uptime-Check, z. B. Brevo-unabhängig; keine Tracker auf den Seiten).
 
