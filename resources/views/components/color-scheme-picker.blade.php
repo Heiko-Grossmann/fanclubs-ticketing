@@ -1,21 +1,30 @@
 @props(['selected'])
-{{-- Radio cards with a small preview of each scheme (header bar + primary button). --}}
-<fieldset class="grid gap-2">
-    <legend class="text-sm text-zinc-600">Farbschema</legend>
-    <div class="grid gap-2 sm:grid-cols-2">
-        @foreach (\App\Support\ColorSchemes::all() as $key => $scheme)
-            <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-zinc-300 p-2 has-checked:border-zinc-900 has-checked:ring-1 has-checked:ring-zinc-900">
-                <input type="radio" name="color_scheme" value="{{ $key }}" @checked(old('color_scheme', $selected) === $key) class="size-4">
-                <span class="grid flex-1 gap-1">
-                    <span class="text-sm font-semibold text-zinc-900">{{ $scheme['label'] }}</span>
-                    <span class="flex items-center gap-1.5" aria-hidden="true">
-                        <span class="h-6 w-14 rounded" style="background: {{ $scheme['primary'] }}"></span>
-                        <span class="rounded px-2 py-0.5 text-xs font-semibold" style="background: {{ $scheme['accent'] }}; color: {{ $scheme['on_accent'] }}">Buchen</span>
-                        <span class="text-xs font-bold" style="color: {{ $scheme['accent_ink'] }}">Akzent</span>
-                    </span>
-                </span>
-            </label>
-        @endforeach
+@php
+    $schemes = \App\Support\ColorSchemes::all();
+    $current = old('color_scheme', $selected);
+    if (! array_key_exists($current, $schemes)) {
+        $current = \App\Support\ColorSchemes::defaultKey();
+    }
+    $preview = fn (string $key) => \Illuminate\Support\Arr::only($schemes[$key], ['primary', 'accent', 'on_accent', 'accent_ink']);
+@endphp
+{{-- Native select (works well on phones) plus a live preview of the chosen scheme. --}}
+<div class="grid max-w-md gap-2" x-data="{ key: @js($current), schemes: @js(collect($schemes)->keys()->mapWithKeys(fn ($k) => [$k => $preview($k)])) }">
+    <label class="label">
+        Farbschema
+        <select name="color_scheme" class="input" x-model="key">
+            @foreach ($schemes as $key => $scheme)
+                <option value="{{ $key }}" @selected($current === $key)>{{ $scheme['label'] }}</option>
+            @endforeach
+        </select>
+    </label>
+    @php $s = $preview($current); @endphp
+    <div class="overflow-hidden rounded-lg border border-zinc-300" aria-hidden="true">
+        <div class="px-3 py-2 text-sm font-semibold text-white" style="background: {{ $s['primary'] }}" :style="{ background: schemes[key].primary }">Vorschau Kopfzeile</div>
+        <div class="flex flex-wrap items-center gap-3 bg-white px-3 py-2">
+            <span class="rounded px-3 py-1 text-sm font-semibold" style="background: {{ $s['accent'] }}; color: {{ $s['on_accent'] }}"
+                  :style="{ background: schemes[key].accent, color: schemes[key].on_accent }">Buchen</span>
+            <span class="text-sm font-bold" style="color: {{ $s['accent_ink'] }}" :style="{ color: schemes[key].accent_ink }">Akzent als Text</span>
+        </div>
     </div>
     <x-field-error name="color_scheme" />
-</fieldset>
+</div>

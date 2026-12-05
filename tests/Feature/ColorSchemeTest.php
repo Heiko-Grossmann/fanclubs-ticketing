@@ -47,8 +47,12 @@ it('renders the chosen scheme into the layout', function () {
 it('lets the platform admin choose the scheme, logged', function () {
     $platformAdmin = User::factory()->platformAdmin()->withTwoFactor()->create();
 
+    // dropdown with the current scheme preselected, no radio cards
     actingWithTwoFactor($platformAdmin)->get('/plattform/fanclubs/nordkurve/bearbeiten')
-        ->assertOk()->assertSee('Schwarz-Gelb');
+        ->assertOk()->assertSee('Schwarz-Gelb')
+        ->assertSee('<select name="color_scheme"', false)
+        ->assertSee('<option value="red-white" selected>', false)
+        ->assertDontSee('type="radio" name="color_scheme"', false);
 
     actingWithTwoFactor($platformAdmin)->put('/plattform/fanclubs/nordkurve', [
         'name' => $this->fanclub->name, 'slug' => 'nordkurve', 'color_scheme' => 'blue-white',
