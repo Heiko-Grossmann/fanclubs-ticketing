@@ -31,7 +31,7 @@
                     <li>Den 6-stelligen Code aus der E-Mail eingeben. Er ist 10 Minuten gültig. Kommt keine Mail, schau im Spam-Ordner nach oder fordere über „Andere E-Mail-Adresse oder neuen Code anfordern“ einen neuen an.</li>
                     <li>„Gerät 30 Tage merken“ ist vorausgewählt: Dann bleibst du auf diesem Gerät 30 Tage angemeldet. Nur auf deinem eigenen Gerät verwenden.</li>
                 </ol>
-                <p><b>Zum ersten Mal hier?</b> Steht deine Adresse auf der Mitgliederliste des Fanclubs, bist du nach der Anmeldung sofort freigeschaltet. Sonst gibst du Vor- und Nachnamen an („Registrierung absenden“); ein Admin des Fanclubs prüft die Registrierung, und du bekommst eine E-Mail, sobald du freigeschaltet bist.</p>
+                <p><b>Zum ersten Mal hier?</b> Steht deine Adresse auf der Mitgliederliste des Fanclubs, bist du nach der Anmeldung sofort freigeschaltet. Sonst gibst du Vor- und Nachnamen an („Registrierung absenden“); ein Admin des Fanclubs prüft die Registrierung, und du bekommst eine E-Mail, sobald du freigeschaltet bist. Meldet die Seite, dass der Fanclub keine freien Zugänge hat, wende dich an den Vorstand deines Fanclubs.</p>
                 <p><b>Tipp für den Buchungsstart:</b> Melde dich schon vorher an. Mit „Gerät merken“ musst du im entscheidenden Moment keinen Code abwarten.</p>
                 <p><b>Wer bin ich gerade?</b> Oben rechts unter „Menü“ siehst du, mit welcher E-Mail-Adresse und in welcher Rolle du angemeldet bist. „Über mich“ zeigt alle deine Fanclubs, deine angemeldeten Geräte und „Auf allen anderen Geräten abmelden“ (z. B. nach dem Anmelden an einem fremden Rechner).</p>
                 <p>Für Admins und Kassenwarte gibt es zusätzlich einen Code aus einer Authenticator-App (Zwei-Faktor-Anmeldung), einmal je Sitzung. Bei Verlust der App setzt der Plattform-Betreiber sie zurück.</p>
@@ -131,6 +131,7 @@
                 <ul class="ml-5 list-disc space-y-1">
                     <li><b>Mitgliederliste (Abgleich):</b> Namen und optional E-Mail-Adressen eurer Mitglieder, als CSV aus Excel oder eingefügt. Wer sich mit einer Adresse von der Liste anmeldet, ist sofort als Mitglied freigeschaltet; optional geht eine Begrüßungsmail raus. Mit den Namen werden außerdem die Mitglieder-Tickets geprüft.</li>
                     <li><b>Mitglieder verwalten:</b> offene Registrierungen „als Mitglied“ oder „als Nichtmitglied“ freigeben oder ablehnen. Je Zugang die Rollen Admin und Kassenwart, „Mitglied“ Ja/Nein und die Vorabbuchung (Vorstand/VIP) setzen; „Zugang sperren“ bei Bedarf.</li>
+                    <li><b>Tarif und Zugänge:</b> Das Admin-Dashboard zeigt euren Tarif, bei der Demo das Enddatum, und wie viele Zugänge belegt sind. Es zählen alle aktiven und wartenden Zugänge (Mitglieder, Nichtmitglieder, Admins); gesperrte und abgelehnte nicht. Ist die Größe erreicht, kann sich niemand Neues mehr registrieren, bestehende Zugänge funktionieren weiter. Bei 90 % und 100 % bekommt ihr eine E-Mail. Mehr Zugänge gibt es beim Plattform-Betreiber; Platz schafft auch das Sperren nicht mehr aktiver Zugänge.</li>
                 </ul>
 
                 <h3 class="text-lg font-semibold">Fahrten anlegen</h3>

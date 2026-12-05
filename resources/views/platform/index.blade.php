@@ -27,7 +27,7 @@
                         </span>
                         <div class="text-sm text-zinc-600">
                             <span class="font-mono">/{{ $club->slug }}</span> · {{ $club->memberships_count }} Mitgliedschaften
-                            @if ($club->plan) · Tarif {{ $club->plan }} @endif
+                            @if ($club->tariffLabel()) · Tarif {{ $club->tariffLabel() }} @endif
                             @if ($club->contract_ends_at) · Vertrag bis {{ $club->contract_ends_at->isoFormat('DD.MM.YYYY') }} @endif
                         </div>
                         @if ($club->status === FanclubStatus::Requested)

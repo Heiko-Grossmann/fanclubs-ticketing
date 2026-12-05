@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\RequestMembership;
+use App\Exceptions\MemberLimitReached;
 use App\Http\Controllers\Controller;
 use App\Mail\LoginCodeMail;
 use App\Models\Fanclub;
 use App\Models\MemberListEntry;
 use App\Models\User;
 use App\Services\LoginCodeService;
+use App\Support\MemberLimit;
 use App\Support\SupportAccess;
 use App\Tenancy\CurrentFanclub;
 use Illuminate\Http\RedirectResponse;
@@ -151,17 +153,21 @@ class LoginController extends Controller
         $listedEntry = MemberListEntry::query()->where('email', $pending['email'])->first();
 
         if ($user === null && $listedEntry !== null) {
-            $user = DB::transaction(function () use ($pending, $listedEntry): User {
-                $user = User::create([
-                    'first_name' => $listedEntry->first_name,
-                    'last_name' => $listedEntry->last_name,
-                    'email' => $pending['email'],
-                    'email_verified_at' => now(),
-                ]);
-                $this->requestMembership->handle($user);
+            try {
+                $user = DB::transaction(function () use ($pending, $listedEntry): User {
+                    $user = User::create([
+                        'first_name' => $listedEntry->first_name,
+                        'last_name' => $listedEntry->last_name,
+                        'email' => $pending['email'],
+                        'email_verified_at' => now(),
+                    ]);
+                    $this->requestMembership->handle($user);
 
-                return $user;
-            });
+                    return $user;
+                });
+            } catch (MemberLimitReached $e) {
+                return redirect()->route('fanclub.login')->withErrors(['email' => $e->userMessage($fanclub->name)]);
+            }
             $this->login($user, $remember);
 
             return redirect()->route('fanclub.home')
@@ -169,6 +175,9 @@ class LoginController extends Controller
         }
 
         if ($user === null) {
+            if (MemberLimit::isFull($fanclub)) {
+                return redirect()->route('fanclub.login')->withErrors(['email' => (new MemberLimitReached)->userMessage($fanclub->name)]);
+            }
             $request->session()->put(RegistrationController::SESSION_KEY, [
                 'email' => $pending['email'],
                 'fanclub_id' => $fanclub->getKey(),
@@ -183,7 +192,11 @@ class LoginController extends Controller
 
         if ($listedEntry !== null) {
             // e.g. pending registration or account of another fanclub, listed meanwhile
-            $this->requestMembership->handle($user);
+            try {
+                $this->requestMembership->handle($user);
+            } catch (MemberLimitReached $e) {
+                return redirect()->route('fanclub.home')->with('status', $e->userMessage($fanclub->name));
+            }
         }
 
         return redirect()->intended(route('fanclub.home'));

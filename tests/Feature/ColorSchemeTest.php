@@ -46,6 +46,7 @@ it('renders the chosen scheme into the layout', function () {
 
 it('lets the platform admin choose the scheme, logged', function () {
     $platformAdmin = User::factory()->platformAdmin()->withTwoFactor()->create();
+    $this->fanclub->update(['plan' => 'basic', 'member_limit' => 500]);
 
     // dropdown with the current scheme preselected, no radio cards
     actingWithTwoFactor($platformAdmin)->get('/plattform/fanclubs/nordkurve/bearbeiten')
@@ -55,7 +56,7 @@ it('lets the platform admin choose the scheme, logged', function () {
         ->assertDontSee('type="radio" name="color_scheme"', false);
 
     actingWithTwoFactor($platformAdmin)->put('/plattform/fanclubs/nordkurve', [
-        'name' => $this->fanclub->name, 'slug' => 'nordkurve', 'color_scheme' => 'blue-white',
+        'name' => $this->fanclub->name, 'slug' => 'nordkurve', 'plan' => 'basic', 'size' => '500', 'color_scheme' => 'blue-white',
     ])->assertSessionHasNoErrors();
 
     expect($this->fanclub->fresh()->colorSchemeKey())->toBe('blue-white')
@@ -63,7 +64,7 @@ it('lets the platform admin choose the scheme, logged', function () {
         ->toBe(['color_scheme' => ['from' => 'red-white', 'to' => 'blue-white']]);
 
     actingWithTwoFactor($platformAdmin)->put('/plattform/fanclubs/nordkurve', [
-        'name' => $this->fanclub->name, 'slug' => 'nordkurve', 'color_scheme' => '#ff0000',
+        'name' => $this->fanclub->name, 'slug' => 'nordkurve', 'plan' => 'basic', 'size' => '500', 'color_scheme' => '#ff0000',
     ])->assertSessionHasErrors('color_scheme');
 });
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\RequestMembership;
+use App\Exceptions\MemberLimitReached;
 use App\Models\Order;
 use App\Models\Trip;
 use App\Support\SupportAccess;
@@ -61,7 +62,11 @@ class FanclubHomeController extends Controller
             return redirect()->route('fanclub.home');
         }
 
-        $requestMembership->handle($request->user());
+        try {
+            $requestMembership->handle($request->user());
+        } catch (MemberLimitReached $e) {
+            return redirect()->route('fanclub.home')->with('status', $e->userMessage(app(CurrentFanclub::class)->require()->name));
+        }
 
         return redirect()->route('fanclub.home')
             ->with('status', 'Deine Anfrage ist eingegangen. Ein Admin des Fanclubs gibt dich frei.');

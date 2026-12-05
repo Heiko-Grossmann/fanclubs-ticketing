@@ -10,7 +10,9 @@ use App\Mail\MembershipApprovedMail;
 use App\Models\Fanclub;
 use App\Models\Membership;
 use App\Support\Audit;
+use App\Support\MemberLimit;
 use App\Support\MemberMatcher;
+use App\Tenancy\CurrentFanclub;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -102,6 +104,13 @@ class MemberController extends Controller
             && ($newStatus !== $before['status'] || $newRole !== $before['role']);
         if ($changesOwnAccess) {
             throw ValidationException::withMessages(['membership' => 'Deine eigene Rolle und deinen Status kann nur ein anderer Admin ändern.']);
+        }
+
+        // Re-activating a blocked or rejected access takes a place in the tariff again.
+        $freed = [MembershipStatus::Blocked, MembershipStatus::Rejected];
+        if (in_array($before['status'], $freed, true) && ! in_array($newStatus, $freed, true)
+            && MemberLimit::isFull(app(CurrentFanclub::class)->require())) {
+            throw ValidationException::withMessages(['membership' => 'Alle Zugänge eures Tarifs sind belegt. Sperre zuerst einen anderen Zugang oder erweitere den Tarif beim Plattform-Betreiber.']);
         }
 
         DB::transaction(function () use ($membership, $data, $newStatus, $newRole, $before, $actor): void {

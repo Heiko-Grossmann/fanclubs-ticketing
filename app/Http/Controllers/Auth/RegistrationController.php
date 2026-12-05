@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\RequestMembership;
+use App\Exceptions\MemberLimitReached;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Tenancy\CurrentFanclub;
@@ -54,16 +55,23 @@ class RegistrationController extends Controller
             'last_name' => ['required', 'string', 'max:100'],
         ], [], ['first_name' => 'Vorname', 'last_name' => 'Nachname']);
 
-        $user = DB::transaction(function () use ($pending, $data, $requestMembership): User {
-            $user = User::firstOrCreate(
-                ['email' => $pending['email']],
-                ['first_name' => trim($data['first_name']), 'last_name' => trim($data['last_name']), 'email_verified_at' => now()],
-            );
+        try {
+            $user = DB::transaction(function () use ($pending, $data, $requestMembership): User {
+                $user = User::firstOrCreate(
+                    ['email' => $pending['email']],
+                    ['first_name' => trim($data['first_name']), 'last_name' => trim($data['last_name']), 'email_verified_at' => now()],
+                );
 
-            $requestMembership->handle($user);
+                $requestMembership->handle($user);
 
-            return $user;
-        });
+                return $user;
+            });
+        } catch (MemberLimitReached $e) {
+            $request->session()->forget(self::SESSION_KEY);
+            $fanclub = app(CurrentFanclub::class)->require();
+
+            return redirect()->route('fanclub.login')->withErrors(['email' => $e->userMessage($fanclub->name)]);
+        }
 
         $request->session()->forget(self::SESSION_KEY);
         LoginController::login($user, (bool) $pending['remember']);

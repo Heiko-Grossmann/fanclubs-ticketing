@@ -24,20 +24,48 @@
                 Teile die neue Adresse trotzdem dem Fanclub mit (z. B. für die Vereinsseite).
             </p>
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            @php
+                $currentSize = $club->member_limit === null ? '' : (in_array($club->member_limit, $sizes, true) ? (string) $club->member_limit : 'custom');
+            @endphp
+            <div class="grid gap-4 sm:grid-cols-2" x-data="{ size: @js(old('size', $currentSize)) }">
                 <label class="label">
                     Tarif
-                    <input type="text" name="plan" value="{{ old('plan', $club->plan) }}" maxlength="50" class="input" list="plans">
-                    <datalist id="plans">
-                        @foreach ($plans as $plan) <option value="{{ $plan }}"> @endforeach
-                    </datalist>
+                    <select name="plan" class="input" required>
+                        <option value="">Bitte wählen</option>
+                        @foreach (\App\Enums\FanclubPlan::cases() as $plan)
+                            <option value="{{ $plan->value }}" @selected(old('plan', $club->plan) === $plan->value) @disabled(! $plan->isAvailable())>
+                                {{ $plan->label() }}{{ $plan->isAvailable() ? '' : ' (ab Banking-Anbindung)' }}
+                            </option>
+                        @endforeach
+                    </select>
                     <x-field-error name="plan" />
                 </label>
                 <label class="label">
+                    Größe (Zugänge, Mitglieder und Nichtmitglieder)
+                    <select name="size" class="input" x-model="size" required>
+                        <option value="">Bitte wählen</option>
+                        @foreach ($sizes as $size)
+                            <option value="{{ $size }}">{{ number_format($size, 0, ',', '.') }}</option>
+                        @endforeach
+                        <option value="custom">individuell</option>
+                    </select>
+                    <x-field-error name="size" />
+                </label>
+                <label class="label sm:col-start-2" x-show="size === 'custom'" x-cloak>
+                    Anzahl Zugänge
+                    <input type="number" name="member_limit_custom" min="1" step="1" inputmode="numeric" class="input"
+                           value="{{ old('member_limit_custom', $currentSize === 'custom' ? $club->member_limit : '') }}">
+                    <x-field-error name="member_limit_custom" />
+                </label>
+                <label class="label sm:col-start-1">
                     Vertragsende (leer = unbefristet)
                     <input type="date" name="contract_ends_at" value="{{ old('contract_ends_at', $club->contract_ends_at?->toDateString()) }}" class="input">
+                    <span class="text-xs">Bei Wechsel auf Demo ohne Datum: heute + 30 Tage.</span>
                     <x-field-error name="contract_ends_at" />
                 </label>
+                <p class="self-end text-sm text-zinc-600">
+                    Belegt: {{ \App\Support\MemberLimit::used($club) }} Zugänge (aktiv und wartend). Ist die Größe erreicht, sind neue Registrierungen gesperrt.
+                </p>
             </div>
 
             <x-color-scheme-picker :selected="$club->colorSchemeKey()" />

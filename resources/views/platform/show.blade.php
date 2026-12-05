@@ -29,7 +29,13 @@
     <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="card">
             <div class="text-sm text-zinc-600">Tarif</div>
-            <div class="mt-1 font-display text-3xl font-bold">{{ $club->plan ?? '–' }}</div>
+            <div class="mt-1 font-display text-3xl font-bold">{{ $club->planType()?->label() ?? '–' }}</div>
+            @if ($club->member_limit !== null)
+                @php $used = \App\Support\MemberLimit::used($club); @endphp
+                <div @class(['text-xs', 'font-semibold text-accent-ink' => $used * 100 >= $club->member_limit * \App\Support\MemberLimit::WARN_PERCENT, 'text-zinc-600' => $used * 100 < $club->member_limit * \App\Support\MemberLimit::WARN_PERCENT])>
+                    {{ $used }} von {{ number_format($club->member_limit, 0, ',', '.') }} Zugängen belegt
+                </div>
+            @endif
         </div>
         <div class="card">
             <div class="text-sm text-zinc-600">Vertragsende</div>

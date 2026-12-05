@@ -2,9 +2,10 @@
 
 return [
     /*
-    | Suggestions for the plan field of a fanclub (free text; billing is manual for now).
+    | Sizes of a fanclub's tariff (maximum number of accesses, members and non-members); "individuell" allows any number.
+    | Plans: App\Enums\FanclubPlan. New fanclubs start with the demo and the smallest size.
     */
-    'plans' => ['Testphase', 'Basis', 'Standard', 'Premium'],
+    'plan_sizes' => [200, 500, 2000],
 
     /*
     | Support sessions (platform staff in a fanclub's admin area) end automatically after this time.

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\FanclubPlan;
 use App\Enums\FanclubStatus;
 use App\Support\Audit;
 use App\Support\ColorSchemes;
@@ -23,7 +24,7 @@ use Illuminate\Validation\Rule;
 #[Fillable([
     'name', 'slug', 'status',
     'contact_first_name', 'contact_last_name', 'contact_email', 'request_message',
-    'branding', 'settings', 'plan', 'contract_ends_at', 'approved_at',
+    'branding', 'settings', 'plan', 'member_limit', 'contract_ends_at', 'approved_at',
 ])]
 class Fanclub extends Model
 {
@@ -65,7 +66,38 @@ class Fanclub extends Model
             'settings' => 'array',
             'contract_ends_at' => 'date',
             'approved_at' => 'datetime',
+            'member_limit' => 'integer',
         ];
+    }
+
+    /**
+     * Tariff of a newly activated fanclub: demo for 30 days with the smallest size.
+     *
+     * @return array{plan: string, member_limit: int, contract_ends_at: string}
+     */
+    public static function demoTariff(): array
+    {
+        return [
+            'plan' => FanclubPlan::Demo->value,
+            'member_limit' => (int) min(config('platform.plan_sizes')),
+            'contract_ends_at' => today()->addDays(FanclubPlan::DEMO_DAYS)->toDateString(),
+        ];
+    }
+
+    public function planType(): ?FanclubPlan
+    {
+        return FanclubPlan::tryFrom((string) $this->plan);
+    }
+
+    /** E.g. "Basis · 500 Zugänge"; null without plan and size. */
+    public function tariffLabel(): ?string
+    {
+        $parts = array_filter([
+            $this->planType()?->label(),
+            $this->member_limit !== null ? number_format($this->member_limit, 0, ',', '.').' Zugänge' : null,
+        ]);
+
+        return $parts === [] ? null : implode(' · ', $parts);
     }
 
     public function getRouteKeyName(): string

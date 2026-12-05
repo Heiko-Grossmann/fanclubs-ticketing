@@ -4,7 +4,7 @@
 
 - Plattform-Admin ist ein Schalter am Konto (`users.is_platform_admin`), nur per Konsole vergeben. Er verwaltet Fanclubs unter `/plattform`, kommt aber **nicht** in den Admin-Bereich eines Fanclubs (`EnsureFanclubAdmin` verlangt eine Admin-Mitgliedschaft im Fanclub).
 - Rollen je Fanclub: `member` und `admin` (`MembershipRole`).
-- Tarif ist Freitext (`fanclubs.plan`, Vorschläge in `config/platform.php`), dazu `contract_ends_at`. Keine Testphase, keine Funktionssperren nach Tarif, keine Abrechnung.
+- Tarif ist seit 05.12.2026 ein Schlüssel (`fanclubs.plan`, `App\Enums\FanclubPlan`: demo/basic/premium/free) mit Größe `fanclubs.member_limit` (Obergrenze der Zugänge), dazu `contract_ends_at` (bei Demo = Ende der 30 Tage). Demo-Ende nur als Hinweis an die Plattform-Admins. Noch keine Funktionssperren nach Tarif, keine Abrechnung.
 
 ## 1. Support-Benutzer mit Zugriff auf alle Fanclubs (umgesetzt 01.12.2026)
 

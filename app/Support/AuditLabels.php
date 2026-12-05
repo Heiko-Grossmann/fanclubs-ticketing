@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\AdvanceAccess;
+use App\Enums\FanclubPlan;
 use App\Enums\FanclubStatus;
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
@@ -75,7 +76,7 @@ final class AuditLabels
 
     /** Field names in "from → to" details. */
     private const FIELDS = [
-        'name' => 'Name', 'slug' => 'Adresse', 'plan' => 'Tarif', 'contract_ends_at' => 'Vertragsende',
+        'name' => 'Name', 'slug' => 'Adresse', 'plan' => 'Tarif', 'member_limit' => 'Größe (Zugänge)', 'contract_ends_at' => 'Vertragsende',
         'color_scheme' => 'Farbschema', 'status' => 'Status', 'role' => 'Rolle', 'is_treasurer' => 'Kassenwart',
         'advance_access' => 'Vorabbuchung', 'is_club_member' => 'Mitglied',
         // fanclub settings
@@ -144,6 +145,7 @@ final class AuditLabels
             $field === 'role' => MembershipRole::tryFrom((string) $value)?->label() ?? (string) $value,
             $field === 'status' => (MembershipStatus::tryFrom((string) $value) ?? FanclubStatus::tryFrom((string) $value))?->label() ?? (string) $value,
             $field === 'advance_access' => AdvanceAccess::tryFrom((string) $value)?->label() ?? (string) $value,
+            $field === 'plan' => FanclubPlan::tryFrom((string) $value)?->label() ?? (string) $value,
             $field === 'non_member_surcharge_cents' && is_numeric($value) => Money::format((int) $value),
             $field === 'bank' && is_array($value) => trim(($value['holder'] ?? '').' '.($value['iban'] ?? '')),
             $value === true => 'ja',

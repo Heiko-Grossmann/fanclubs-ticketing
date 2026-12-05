@@ -28,12 +28,12 @@ function adminRoles(Fanclub $fanclub): array
 }
 
 it('shows the fanclub with admins, usage and contract data', function () {
-    $this->fanclub->update(['plan' => 'Standard', 'contract_ends_at' => '2027-06-30']);
+    $this->fanclub->update(['plan' => 'basic', 'member_limit' => 500, 'contract_ends_at' => '2027-06-30']);
     member($this->fanclub);
 
     actingWithTwoFactor($this->platformAdmin)->get($this->url)
         ->assertOk()
-        ->assertSee('Standard')->assertSee('30.06.2027')
+        ->assertSee('Basis')->assertSee('von 500 Zugängen belegt')->assertSee('30.06.2027')
         ->assertSee($this->admin->email)
         ->assertSee('Nutzung je Spielmonat');
 });
@@ -44,23 +44,24 @@ it('is only reachable for platform admins', function () {
 
 it('edits name, plan and contract end, logged', function () {
     actingWithTwoFactor($this->platformAdmin)->put($this->url, [
-        'name' => 'Fanclub Nordkurve e.V.', 'slug' => 'nordkurve', 'plan' => 'Basis', 'contract_ends_at' => '2027-12-31',
+        'name' => 'Fanclub Nordkurve e.V.', 'slug' => 'nordkurve', 'plan' => 'basic', 'size' => '500', 'contract_ends_at' => '2027-12-31',
     ])->assertRedirect($this->url)->assertSessionHasNoErrors();
 
     $fanclub = $this->fanclub->fresh();
     expect($fanclub->name)->toBe('Fanclub Nordkurve e.V.')
-        ->and($fanclub->plan)->toBe('Basis')
+        ->and($fanclub->plan)->toBe('basic')
+        ->and($fanclub->member_limit)->toBe(500)
         ->and($fanclub->contract_ends_at->toDateString())->toBe('2027-12-31');
 
     $log = AuditLog::where('action', 'fanclub.updated')->sole();
-    expect($log->data)->toHaveKeys(['name', 'plan', 'contract_ends_at'])
+    expect($log->data)->toHaveKeys(['name', 'plan', 'member_limit', 'contract_ends_at'])
         ->and($log->data['contract_ends_at'])->toBe(['from' => null, 'to' => '2027-12-31']);
 });
 
 it('changes the address and redirects old links', function () {
     $trip = Trip::factory()->for($this->fanclub)->inMemberPhase()->withCategories([['Stehplatz', 5, 1800]])->create();
 
-    actingWithTwoFactor($this->platformAdmin)->put($this->url, ['name' => $this->fanclub->name, 'slug' => 'nordkurve-ev'])
+    actingWithTwoFactor($this->platformAdmin)->put($this->url, ['name' => $this->fanclub->name, 'slug' => 'nordkurve-ev', 'plan' => 'basic', 'size' => '500'])
         ->assertRedirect('/plattform/fanclubs/nordkurve-ev');
 
     expect($this->fanclub->fresh()->slug)->toBe('nordkurve-ev');
@@ -75,7 +76,7 @@ it('changes the address and redirects old links', function () {
     ])->assertSessionHasErrors('slug');
 
     // ... but the fanclub itself may go back to it
-    actingWithTwoFactor($this->platformAdmin)->put('/plattform/fanclubs/nordkurve-ev', ['name' => $this->fanclub->name, 'slug' => 'nordkurve'])
+    actingWithTwoFactor($this->platformAdmin)->put('/plattform/fanclubs/nordkurve-ev', ['name' => $this->fanclub->name, 'slug' => 'nordkurve', 'plan' => 'basic', 'size' => '500'])
         ->assertSessionHasNoErrors();
     expect(FanclubSlugRedirect::pluck('slug')->all())->toBe(['nordkurve-ev']);
     $this->get('/nordkurve')->assertOk();

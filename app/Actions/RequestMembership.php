@@ -4,9 +4,11 @@ namespace App\Actions;
 
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
+use App\Exceptions\MemberLimitReached;
 use App\Mail\MembershipRequestedMail;
 use App\Models\Membership;
 use App\Models\User;
+use App\Support\MemberLimit;
 use App\Tenancy\CurrentFanclub;
 use Illuminate\Support\Facades\Mail;
 
@@ -23,6 +25,8 @@ class RequestMembership
 
     /**
      * Returns null for platform staff: their company accounts never become fanclub members.
+     *
+     * @throws MemberLimitReached when a new access would exceed the fanclub's tariff
      */
     public function handle(User $user): ?Membership
     {
@@ -32,11 +36,20 @@ class RequestMembership
             return null;
         }
 
+        // A new access needs room in the fanclub's tariff; existing ones are never affected.
+        $existing = $user->memberships()->first();
+        if ($existing === null) {
+            MemberLimit::ensureRoom($fanclub);
+        }
+
         if (($membership = $this->listed->forUser($user)) !== null) {
+            if ($existing === null) {
+                MemberLimit::notify($fanclub);
+            }
+
             return $membership;
         }
 
-        $existing = $user->memberships()->first();
         if ($existing !== null) {
             return $existing;
         }
@@ -61,6 +74,8 @@ class RequestMembership
                 adminUrl: route('fanclub.admin.members.index', ['fanclub' => $fanclub->slug, 'status' => 'pending']),
             ));
         }
+
+        MemberLimit::notify($fanclub);
 
         return $membership;
     }

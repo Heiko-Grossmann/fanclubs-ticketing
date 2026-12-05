@@ -24,3 +24,4 @@ Schedule::command('queue:work', ['--stop-when-empty', '--max-time' => 50, '--tri
 Schedule::command('model:prune')->dailyAt('03:15');
 Schedule::command('app:apply-retention')->dailyAt('03:30');
 Schedule::command('queue:prune-failed', ['--hours' => 720])->dailyAt('03:45');
+Schedule::command('app:check-demo-plans')->dailyAt('08:00');

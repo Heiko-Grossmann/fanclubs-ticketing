@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Actions\DeleteFanclub;
+use App\Enums\FanclubPlan;
 use App\Enums\FanclubStatus;
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
@@ -70,6 +71,7 @@ class FanclubController extends Controller
                 'slug' => $data['slug'],
                 'status' => FanclubStatus::Active,
                 'approved_at' => now(),
+                ...Fanclub::demoTariff(),
             ]);
 
             $this->addFirstAdmin($fanclub, $data['admin_email'], $data['admin_first_name'], $data['admin_last_name']);
@@ -114,7 +116,7 @@ class FanclubController extends Controller
     {
         abort_if($fanclub->status === FanclubStatus::Requested, 404);
 
-        return view('platform.edit', ['club' => $fanclub, 'plans' => config('platform.plans')]);
+        return view('platform.edit', ['club' => $fanclub, 'sizes' => config('platform.plan_sizes')]);
     }
 
     public function update(Request $request, Fanclub $fanclub): RedirectResponse
@@ -124,12 +126,22 @@ class FanclubController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'slug' => Fanclub::slugRules($fanclub),
-            'plan' => ['nullable', 'string', 'max:50'],
+            'plan' => ['required', Rule::in(collect(FanclubPlan::cases())->filter->isAvailable()->map->value->all())],
+            'size' => ['required', Rule::in([...array_map('strval', config('platform.plan_sizes')), 'custom'])],
+            'member_limit_custom' => ['nullable', 'required_if:size,custom', 'integer', 'min:1', 'max:1000000'],
             'contract_ends_at' => ['nullable', 'date_format:Y-m-d'],
             'color_scheme' => ['nullable', Rule::in(array_keys(ColorSchemes::all()))],
-        ], [], ['name' => 'Name', 'slug' => 'Adresse (Slug)', 'plan' => 'Tarif', 'contract_ends_at' => 'Vertragsende', 'color_scheme' => 'Farbschema']);
+        ], [], [
+            'name' => 'Name', 'slug' => 'Adresse (Slug)', 'plan' => 'Tarif', 'size' => 'Größe', 'member_limit_custom' => 'Anzahl Zugänge',
+            'contract_ends_at' => 'Vertragsende', 'color_scheme' => 'Farbschema',
+        ]);
 
-        $data['plan'] = ($data['plan'] ?? '') !== '' ? trim($data['plan']) : null;
+        $data['member_limit'] = $data['size'] === 'custom' ? (int) $data['member_limit_custom'] : (int) $data['size'];
+        unset($data['size'], $data['member_limit_custom']);
+        // Switching to the demo without an end date: the demo runs 30 days from today.
+        if ($data['plan'] === FanclubPlan::Demo->value && $fanclub->plan !== FanclubPlan::Demo->value && ($data['contract_ends_at'] ?? null) === null) {
+            $data['contract_ends_at'] = today()->addDays(FanclubPlan::DEMO_DAYS)->toDateString();
+        }
         $scheme = $data['color_scheme'] ?? null;
         unset($data['color_scheme']);
         $oldSlug = $fanclub->slug;
@@ -179,7 +191,7 @@ class FanclubController extends Controller
         $this->ensureNotStaff($fanclub->contact_email, 'admins');
 
         DB::transaction(function () use ($fanclub): void {
-            $fanclub->update(['status' => FanclubStatus::Active, 'approved_at' => now()]);
+            $fanclub->update(['status' => FanclubStatus::Active, 'approved_at' => now(), ...($fanclub->plan === null ? Fanclub::demoTariff() : [])]);
             $this->addFirstAdmin($fanclub, $fanclub->contact_email, (string) $fanclub->contact_first_name, (string) $fanclub->contact_last_name);
             Audit::log('fanclub.approved', $fanclub, [], $fanclub);
         });
