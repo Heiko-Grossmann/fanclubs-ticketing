@@ -40,7 +40,7 @@ class Trip extends Model
     use HasFactory;
 
     protected $attributes = [
-        'venue' => 'away',
+        'venue' => 'home',
         'status' => 'draft',
         'allocation_mode' => 'quota',
         'bus_mode' => 'bus_required',

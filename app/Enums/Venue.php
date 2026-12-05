@@ -2,10 +2,11 @@
 
 namespace App\Enums;
 
+/** Order of the cases is the order in the trip form; Home is the default (fanclubs mostly travel to home games). */
 enum Venue: string
 {
-    case Away = 'away';
     case Home = 'home';
+    case Away = 'away';
 
     public function label(): string
     {

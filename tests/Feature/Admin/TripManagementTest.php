@@ -255,3 +255,9 @@ it('keeps the trip context strict for categories', function () {
 
     expect(app(CurrentFanclub::class)->runAs($this->fanclub, fn () => $trip->categories()->count()))->toBe(3);
 });
+
+it('preselects a home game for new trips, listed first', function () {
+    actingWithTwoFactor($this->admin)->get("{$this->base}/fahrten/neu")
+        ->assertOk()
+        ->assertSeeInOrder(['<option value="home" selected', '<option value="away"'], false);
+});

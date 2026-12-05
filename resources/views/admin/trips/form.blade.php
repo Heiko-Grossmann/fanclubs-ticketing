@@ -90,7 +90,7 @@
                 Spielort
                 <select name="venue" class="input">
                     @foreach (Venue::cases() as $venue)
-                        <option value="{{ $venue->value }}" @selected(old('venue', $trip->venue?->value ?? Venue::Away->value) === $venue->value)>{{ $venue->label() }}</option>
+                        <option value="{{ $venue->value }}" @selected(old('venue', $trip->venue?->value ?? Venue::Home->value) === $venue->value)>{{ $venue->label() }}</option>
                     @endforeach
                 </select>
                 <x-field-error name="venue" />
