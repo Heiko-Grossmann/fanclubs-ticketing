@@ -10,6 +10,10 @@ Sammelliste aller offenen Wünsche und Aufgaben (Stand 05.12.2026). Punkte, die 
   - Danach: `.env` (Staging, Produktion), DNS beim Hoster (SPF, DKIM), Datenschutzerklärung (`LEGAL_MAIL_PROVIDER`), AVV/TOM, `docs/architektur.md`, `SERVER.md`, CLAUDE.md.
 - [ ] **Domain auf `fanclub-ticketing.de` (ohne s) ändern.** Vorher klären: Domain registriert? Soll `fanclubs-ticketing.de` dauerhaft per 301 weiterleiten? Betroffen: Plesk-Abonnement bzw. Domain-Alias, SSL-Zertifikate, Staging-Subdomain, `APP_URL`, Mail-Absender und Domain-Authentifizierung beim Mail-Anbieter (am besten zusammen mit dem Anbieterwechsel), DNS beim Hoster (SPF, DKIM, DMARC, MX), Impressum/Datenschutz, Deploy-Workflows und Doku (`SERVER.md`, CLAUDE.md, `produktion.md`). Bestehende Links in schon versendeten Mails zeigen auf die alte Domain, deshalb Weiterleitung behalten.
 
+## Betrieb
+
+- [ ] **Postfächer `info@` und `support@` über Microsoft 365 (Konto der CUADRUM)**, Umsetzung später (entschieden 04.12.2026). Zwei freigegebene Postfächer ohne Lizenz; MX, SPF, Autodiscover und DKIM beim Hoster per Support-Anfrage. Danach im Code: Kontaktadressen (Absage-Mail, Datenschutz) auf die Postfächer, `Reply-To: support@` für Mails von `noreply@`. Schritte im Detail: `docs/produktion.md` → „Livegang“. Erst nach der Entscheidung zur Domain (`fanclub-ticketing.de`) einrichten, sonst doppelte Arbeit; den SPF-Eintrag mit dem neuen Mail-Anbieter abstimmen.
+
 ## Funktionen
 
 - [ ] **Rolle „Kassenwart“ und Bezahlt-Markierung.**
@@ -34,7 +38,7 @@ Sammelliste aller offenen Wünsche und Aufgaben (Stand 05.12.2026). Punkte, die 
 
 ## Bereits an anderer Stelle geführt
 
-- Vor dem Livegang (Technik-Header, `noindex`, Postfächer `info@`/`support@`, DMARC, Uptime-Check, Testdaten, Abnahme): `docs/produktion.md` → „Livegang“ und „Abnahme hinter dem Passwort“.
+- Vor dem Livegang (Technik-Header, `noindex`, DMARC, Uptime-Check, Testdaten, Abnahme): `docs/produktion.md` → „Livegang“ und „Abnahme hinter dem Passwort“.
 - Recht und Datenschutz (Datenschutzerklärung prüfen lassen, AVV, TOM, Verzeichnis der Verarbeitungstätigkeiten, BFSG): `docs/produktion.md` → „Recht und Datenschutz“.
 - Sicherung außerhalb des Servers: `docs/produktion.md` → „Vorbedingungen“.
 - Abo, Testphase, Abrechnung: `docs/idee-abo-und-support.md`.
