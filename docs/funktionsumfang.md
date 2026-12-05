@@ -2,7 +2,7 @@
 
 Stand: 05.12.2026 (Produktion `1de3bca`). Beschreibt, was die Plattform heute kann, gegliedert nach Rollen. Technische Details stehen in `CLAUDE.md` und `docs/architektur.md`, Anleitungen für Nutzer in der Online-Hilfe (`/hilfe`), Geplantes in `docs/offene-punkte.md`.
 
-Bei neuen Funktionen dieses Dokument mitpflegen.
+Wird nur auf Aufforderung aktualisiert; neuere Funktionen können fehlen (Abgleich mit `git log` seit dem Stand oben).
 
 ## Rollen im Überblick
 
