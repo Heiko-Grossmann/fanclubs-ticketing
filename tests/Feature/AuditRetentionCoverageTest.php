@@ -1,6 +1,8 @@
 <?php
 
 use App\Console\Commands\ApplyRetention;
+use App\Models\AuditLog;
+use App\Support\AuditLabels;
 use Symfony\Component\Finder\Finder;
 
 /**
@@ -56,4 +58,28 @@ it('does not list an action as both personal and non-personal', function () {
     $both = array_filter(ApplyRetention::NON_PERSONAL_AUDIT_ACTIONS, fn ($action) => isPersonalAuditAction($action));
 
     expect($both)->toBe([]);
+});
+
+it('has a plain German label for every audit action', function () {
+    [$actions] = auditActionsInCode();
+
+    // "order_item.{$action}" in Admin\OrderController::updateItem(): status actions only
+    $actions = collect($actions)
+        ->flatMap(fn (string $a) => str_contains($a, '{') ? ['order_item.allocate', 'order_item.waitlist', 'order_item.reject', 'order_item.confirm_return', 'order_item.decline_return'] : [$a])
+        // ProcessOrders::transition() receives its action as a literal elsewhere in the same file
+        ->unique()->values();
+
+    $missing = $actions->reject(fn (string $a) => array_key_exists($a, AuditLabels::LABELS))->values()->all();
+
+    expect($missing)->toBe([], 'Klartext in App\Support\AuditLabels ergänzen: '.implode(', ', $missing));
+});
+
+it('describes entries with label and detail', function () {
+    $entry = new AuditLog(['action' => 'support.session_started', 'data' => ['reason' => 'Frage zur Zahlung']]);
+    expect(AuditLabels::describe($entry))->toBe('Support-Sitzung gestartet: Frage zur Zahlung');
+
+    $entry = new AuditLog(['action' => 'membership.updated', 'data' => ['is_treasurer' => ['from' => false, 'to' => true]]]);
+    expect(AuditLabels::describe($entry))->toBe('Mitgliedschaft geändert: Kassenwart nein → ja');
+
+    expect(AuditLabels::describe(new AuditLog(['action' => 'support.session_ended', 'data' => []])))->toBe('Support-Sitzung beendet');
 });

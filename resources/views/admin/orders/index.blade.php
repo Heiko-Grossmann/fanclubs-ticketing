@@ -4,6 +4,7 @@
     use App\Enums\OrderItemStatus;
     use App\Enums\OrderItemType;
     use App\Enums\OrderReviewStatus;
+    use App\Support\AuditLabels;
     use App\Support\Money;
     /** @var \App\Models\Trip $trip */
     /** @var \App\Support\TripOccupancy $occupancy */
@@ -11,15 +12,6 @@
     $actionButton = fn (string $action, string $label, string $class = 'btn btn-sm', ?string $confirm = null) => ['action' => $action, 'label' => $label, 'class' => $class, 'confirm' => $confirm];
     $filterUrl = fn (array $f) => route('fanclub.admin.trips.orders', ['trip' => $trip, ...$f]);
     $hasFilter = collect($filters)->filter(fn ($v) => $v !== '')->isNotEmpty();
-    $logLabels = [
-        'trip.created' => 'Fahrt angelegt', 'trip.updated' => 'Fahrt geändert', 'trip.opened_for_non_members' => 'Für Nichtmitglieder freigegeben',
-        'trip.exported' => 'Export', 'order.validated' => 'Als gültig markiert', 'order.payment_requested' => 'Zahlungsaufforderung',
-        'order.paid' => 'Bezahlt', 'order.payment_reverted' => 'Zahlung zurückgenommen', 'order.assigned' => 'Zugewiesen', 'order.message_sent' => 'Nachricht gesendet', 'order.declined' => 'Absage gesendet',
-        'order_item.allocate' => 'Zugeteilt', 'order_item.waitlist' => 'Warteliste', 'order_item.reject' => 'Abgelehnt', 'order_item.group_dissolved' => 'Gruppe aufgelöst',
-        'order_item.confirm_return' => 'Abgabe bestätigt', 'order_item.decline_return' => 'Abgabe abgelehnt',
-        'order_item.email_changed' => 'Ticket-E-Mail geändert', 'order_item.return_requested' => 'Abgabe beantragt',
-        'order_item.withdrawn' => 'Anfrage zurückgezogen',
-    ];
 @endphp
 <x-layouts.app :title="'Bestellungen · '.$trip->opponent">
     <div class="flex flex-wrap items-end justify-between gap-3">
@@ -352,7 +344,7 @@
                             @if ($entry->isSupport()) <span class="chip bg-amber-50 text-amber-900">Support</span> @endif
                         </span>
                         <span>
-                            <b>{{ $logLabels[$entry->action] ?? $entry->action }}</b>
+                            <b>{{ AuditLabels::label($entry->action) }}</b>
                             @if (isset($entry->data['reference'])) · {{ $entry->data['reference'] }} @endif
                             @if (isset($entry->data['amount_cents'])) · {{ Money::format($entry->data['amount_cents']) }} @endif
                             @if (isset($entry->data['email']['to'])) · {{ $entry->data['email']['from'] ?? '' }} → {{ $entry->data['email']['to'] }} @endif

@@ -54,6 +54,13 @@ it('opens the admin area with a support session and logs start and reason', func
     expect($log->fanclub_id)->toBe($this->fanclub->id)
         ->and($log->support_session_id)->toBe($session->id)
         ->and($log->data['reason'])->toBe('Anfrage per Mail zur Zahlungsaufforderung');
+
+    // platform log shows plain text, not the action key
+    actingWithTwoFactor($this->platformAdmin)->get('/plattform/fanclubs/nordkurve')
+        ->assertOk()
+        ->assertSee('Support-Sitzung gestartet</b>: Anfrage per Mail zur Zahlungsaufforderung', false)
+        ->assertDontSee('support.session_started')
+        ->assertDontSee('Grundlage für die Abrechnung');
 });
 
 it('lets platform admins use support sessions too', function () {

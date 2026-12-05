@@ -106,7 +106,7 @@
 
         <section class="card">
             <h2 class="text-2xl">Nutzung je Spielmonat</h2>
-            <p class="mt-1 text-sm text-zinc-600">Grundlage für die Abrechnung: letzte 12 Monate und die nächsten 3. Tickets = belegte Plätze, davon bezahlt bzw. zugewiesen.</p>
+            <p class="mt-1 text-sm text-zinc-600">Letzte 12 Monate und die nächsten 3. Tickets = belegte Plätze, davon bezahlt bzw. zugewiesen.</p>
             <table class="mt-3 w-full text-sm">
                 <thead>
                     <tr class="border-b border-zinc-200 text-left text-zinc-600">
@@ -140,12 +140,7 @@
                     <span class="text-zinc-600">{{ $entry->created_at->isoFormat('DD.MM.YY HH:mm') }}</span>
                     <span>{{ $entry->user?->full_name ?? 'System' }}</span>
                     <span>
-                        <b>{{ $entry->action }}</b>
-                        @if (isset($entry->data['email'])) · {{ $entry->data['email'] }} @endif
-                        @if (isset($entry->data['reason'])) · {{ $entry->data['reason'] }} @endif
-                        @if ($entry->action === 'fanclub.updated')
-                            · {{ collect($entry->data)->map(fn ($c, $k) => $k.': '.($c['from'] ?? '–').' → '.($c['to'] ?? '–'))->implode(', ') }}
-                        @endif
+                        <b>{{ \App\Support\AuditLabels::label($entry->action) }}</b>@if ($detail = \App\Support\AuditLabels::detail($entry)): {{ $detail }}@endif
                     </span>
                 </div>
             @empty
