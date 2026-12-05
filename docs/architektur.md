@@ -131,6 +131,7 @@ erDiagram
 - `MEMBERSHIP`: `role` (member/admin) und unabhängig davon `is_treasurer` (Kassenwart).
 - Zahlungseingang wird je `PAYMENT_REQUEST` vermerkt (`paid_at`, `RecordPayment` unter `BookingLock`): dessen Positionen gehen von „Zahlung offen“ auf „bezahlt“. Rücknahme nur, solange keine Position zugewiesen ist. Der Zahlstatus der Bestellung (offen/teilweise/bezahlt) wird berechnet, nicht gespeichert.
 - Fanclub löschen (Vertragsende): alle Tabellen mit `fanclub_id` hängen per Fremdschlüssel mit `ON DELETE CASCADE` am Fanclub; `DeleteFanclub` löscht zusätzlich das Änderungsprotokoll des Fanclubs sowie Konten ohne weitere Mitgliedschaft samt deren Login-Codes und Sitzungen (Plattform-Konten nie). `FanclubDeletionTest` prüft jede Tabelle mit `fanclub_id`.
+- Dateien außerhalb der Datenbank: bisher nur das Fanclub-Logo (`FanclubLogo`). Es liegt als PNG auf der privaten Disk `local` unter `logos/{fanclub_id}/{version}.png` (Server: `shared/storage/app/private`, bleibt bei jedem Release erhalten); in `fanclubs.branding.logo` steht nur die Version (Hash). Fremdschlüssel greifen hier nicht, daher löscht `DeleteFanclub` die Dateien nach dem Commit selbst. Neue Uploads ebenso unter einem Pfad mit `fanclub_id` ablegen und beim Löschen mitnehmen.
 
 ### Ablauf: Fanclub löschen
 
@@ -295,7 +296,7 @@ flowchart TB
 | --- | --- | --- | --- | --- |
 | Provider | ganzer vServer | täglich, Snapshots bei Bedarf | beim Hoster | Rücksicherung über den Hoster |
 | Plesk | Konfiguration, Dateien, Datenbanken | täglich inkrementell, wöchentlich vollständig, 4 behalten | auf demselben Server | hilft nicht bei Verlust des Servers; Inhalte unverschlüsselt |
-| Deploy | Datenbank der Umgebung | vor jeder Migration, 5 behalten, nach 30 Tagen gelöscht (`app:apply-retention`) | `shared/backups/` | nur Datenbank; nach 30 Tagen ohne Deploy kein Dump mehr |
+| Deploy | Datenbank der Umgebung | vor jeder Migration, 5 behalten, nach 30 Tagen gelöscht (`app:apply-retention`) | `shared/backups/` | nur Datenbank (keine Logos aus `shared/storage`); nach 30 Tagen ohne Deploy kein Dump mehr |
 | Offen | externe Kopie per SFTP | – | anderer Anbieter, verschlüsselt | noch einzurichten |
 
 ### Sicherheit (Kurzfassung, Grundlage für die TOM)
@@ -311,6 +312,7 @@ flowchart TB
 - Bankverbindung des Fanclubs: Jede Änderung geht sofort per Mail (`BankAccountChangedMail`, IBAN maskiert) an alle aktiven Admins inkl. der ändernden Person sowie an Kontakt- und Rechtstexte-Adresse; in Support-Sitzungen nur lesbar (serverseitig geprüft).
 - Vier-Augen-Ansatz beim Geld: Zahlungseingänge vermerkt nur, wer die Rolle Kassenwart hat (serverseitig geprüft, auch bei der Massenaktion); Support-Sitzungen nie. Vermerk und Rücknahme stehen im Audit-Log.
 - Fanclub löschen nur für gesperrte Fanclubs und mit eingetipptem Namen; Nachweis im Audit-Log ohne Personendaten.
+- Datei-Uploads (Fanclub-Logo): nur Fanclub-Admins und Plattform-Admins, nur PNG/JPG bis 1 MB und 3000 px, nie SVG (Skripte). Jedes Bild wird mit GD dekodiert und neu als PNG geschrieben (höchstens 256 px); Metadaten und angehängte Daten gehen dabei verloren, Nicht-Bilder scheitern. Gespeichert außerhalb von `public`, ausgeliefert nur über eine Route mit festem `Content-Type: image/png` und `nosniff`; der Dateiname kommt nie vom Nutzer. Rechte am Logo bestätigt der Hochladende per Pflicht-Häkchen (im Audit-Log).
 - Bekannte Schwachstellen: Staging und Produktion teilen den Systembenutzer `fct`; Inhalte der Plesk-Sicherungen und der Datenbank liegen unverschlüsselt auf dem Server; keine externe Sicherung.
 
 ## 4. Offene Architekturthemen
