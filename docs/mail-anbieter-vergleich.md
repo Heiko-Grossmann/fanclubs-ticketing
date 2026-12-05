@@ -27,6 +27,8 @@ Brevo schreibt in Transaktionsmails alle Links auf `sendibt3.com` um, setzt ein 
 | Inhalte gespeichert | bis Zustellung, Backups 7 Tage | **28 Tage** (änderbar nur Pro) | 1–5 Tage Logs | offen | 7–90 Tage Logs | 45 Tage | keine Logs ohne Zusatzdienst | offen |
 | Bewertung | **Empfehlung** | Ersatzkandidat | möglich, US-Bezug | Fragen offen | Subdomain-Zwang | Daten in USA | US, Aufwand | ausgeschlossen |
 
+**Entscheidung 05.12.2026: Scaleway Transactional Email.** Umstellung zusammen mit dem Domainwechsel (siehe unten und `docs/offene-punkte.md`).
+
 ## Empfehlung: Scaleway Transactional Email
 
 **Gründe:**
