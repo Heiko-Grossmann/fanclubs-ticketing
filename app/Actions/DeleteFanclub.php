@@ -6,6 +6,7 @@ use App\Enums\FanclubStatus;
 use App\Models\Fanclub;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\FanclubLogo;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -55,6 +56,9 @@ class DeleteFanclub
 
             // Proof of deletion on platform level: the fanclub's name is no personal data.
             Audit::log('platform.fanclub_deleted', null, ['name' => $fanclub->name, 'slug' => $fanclub->slug] + $counts);
+
+            // Uploaded files are not covered by foreign keys.
+            DB::afterCommit(fn () => FanclubLogo::deleteFiles($id));
 
             return $counts;
         });

@@ -143,10 +143,14 @@
             <h2 class="text-2xl">Darstellung</h2>
             <p class="mt-1 mb-4 text-sm text-zinc-600">Farben eurer Fanclub-Seiten. Alle Schemata sind auf gute Lesbarkeit geprüft.</p>
             <x-color-scheme-picker :selected="$colorScheme" />
+            <div class="mt-6 border-t border-zinc-200 pt-4">
+                <x-logo-upload :fanclub="$fanclub" />
+            </div>
         </section>
 
         <div>
             <button type="submit" class="btn btn-primary">Speichern</button>
         </div>
     </form>
+    <x-logo-upload-forms :store-url="route('fanclub.admin.settings.logo.store')" :destroy-url="route('fanclub.admin.settings.logo.destroy')" />
 </x-layouts.app>

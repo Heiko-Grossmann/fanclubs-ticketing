@@ -1,5 +1,6 @@
 <x-layouts.app title="Code eingeben">
     <div class="card mx-auto max-w-md">
+        <x-fanclub-logo-hero />
         <h2 class="text-3xl">Code eingeben</h2>
         <p class="mt-2 text-sm text-zinc-600">
             Falls ein Zugang möglich ist, haben wir einen Code an <b class="text-zinc-900">{{ $email }}</b> geschickt.

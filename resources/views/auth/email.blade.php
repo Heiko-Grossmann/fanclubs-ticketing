@@ -1,5 +1,6 @@
 <x-layouts.app title="Anmelden">
     <div class="card mx-auto max-w-md">
+        <x-fanclub-logo-hero />
         <h2 class="text-3xl">{{ $routePrefix === 'platform.' ? 'Plattformverwaltung' : 'Anmelden oder registrieren' }}</h2>
         <p class="mt-2 text-sm text-zinc-600">
             Gib deine E-Mail-Adresse ein. Wir schicken dir einen 6-stelligen Code, ein Passwort brauchst du nicht.

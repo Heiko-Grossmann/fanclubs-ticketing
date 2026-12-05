@@ -20,11 +20,16 @@
 <body class="flex min-h-screen flex-col bg-white font-sans text-[15px] text-zinc-900 antialiased">
     <header class="bg-brand text-white">
         <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <a href="{{ $fanclub ? route('fanclub.home') : route('home') }}" class="leading-tight">
-                <span class="block font-display text-2xl font-bold">{{ $siteName }}</span>
-                @if ($fanclub)
-                    <span class="text-xs opacity-80">{{ config('app.name') }}</span>
+            <a href="{{ $fanclub ? route('fanclub.home') : route('home') }}" class="flex min-w-0 items-center gap-3 leading-tight">
+                @if ($logoUrl = $fanclub ? \App\Support\FanclubLogo::url($fanclub) : null)
+                    <img src="{{ $logoUrl }}" alt="" class="h-8 w-auto max-w-20 shrink-0 rounded-md bg-white object-contain p-0.5 sm:h-10 sm:max-w-28">
                 @endif
+                <span class="min-w-0">
+                    <span class="block font-display text-2xl font-bold">{{ $siteName }}</span>
+                    @if ($fanclub)
+                        <span class="text-xs opacity-80">{{ config('app.name') }}</span>
+                    @endif
+                </span>
             </a>
             @auth
                 <div class="flex items-center gap-3 text-sm">

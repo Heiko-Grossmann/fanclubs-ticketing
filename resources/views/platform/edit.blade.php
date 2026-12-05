@@ -42,10 +42,15 @@
 
             <x-color-scheme-picker :selected="$club->colorSchemeKey()" />
 
+            <div class="border-t border-zinc-200 pt-4">
+                <x-logo-upload :fanclub="$club" />
+            </div>
+
             <div class="flex flex-wrap gap-3">
                 <button type="submit" class="btn btn-primary">Speichern</button>
                 <a href="{{ route('platform.fanclubs.show', ['fanclub' => $club]) }}" class="btn">Abbrechen</a>
             </div>
         </form>
+        <x-logo-upload-forms :store-url="route('platform.fanclubs.logo.store', ['fanclub' => $club])" :destroy-url="route('platform.fanclubs.logo.destroy', ['fanclub' => $club])" />
     </div>
 </x-layouts.app>

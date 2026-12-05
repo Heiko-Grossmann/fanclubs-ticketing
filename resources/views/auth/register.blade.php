@@ -1,5 +1,6 @@
 <x-layouts.app title="Registrieren">
     <div class="card mx-auto max-w-md">
+        <x-fanclub-logo-hero />
         <h2 class="text-3xl">Fast geschafft</h2>
         <p class="mt-2 text-sm text-zinc-600">
             Deine E-Mail-Adresse <b class="text-zinc-900">{{ $email }}</b> ist bestätigt. Wie heißt du?

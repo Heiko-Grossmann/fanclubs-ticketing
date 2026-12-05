@@ -23,6 +23,8 @@ final class AuditLabels
         'fanclub.updated' => 'Fanclub geändert',
         'fanclub.activated' => 'Fanclub aktiviert',
         'fanclub.suspended' => 'Fanclub gesperrt',
+        'fanclub.logo_updated' => 'Logo hochgeladen',
+        'fanclub.logo_removed' => 'Logo entfernt',
         'fanclub_admin.added' => 'Fanclub-Admin hinzugefügt',
         'fanclub_admin.removed' => 'Fanclub-Admin entfernt',
         'platform.fanclub_deleted' => 'Fanclub gelöscht',
@@ -35,6 +37,8 @@ final class AuditLabels
         'two_factor.reset' => 'Zwei-Faktor-Anmeldung zurückgesetzt',
         // fanclub admin
         'settings.updated' => 'Einstellungen geändert',
+        'settings.logo_updated' => 'Logo hochgeladen',
+        'settings.logo_removed' => 'Logo entfernt',
         'membership.approved' => 'Registrierung freigegeben',
         'membership.updated' => 'Mitgliedschaft geändert',
         'member_list.added' => 'Eintrag in der Mitgliederliste ergänzt',

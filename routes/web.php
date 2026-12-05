@@ -10,7 +10,9 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\FanclubHomeController;
+use App\Http\Controllers\FanclubLogoController;
 use App\Http\Controllers\FanclubRequestController;
+use App\Http\Controllers\LogoUploadController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Platform\FanclubAdminController;
 use App\Http\Controllers\Platform\FanclubController;
@@ -63,6 +65,8 @@ Route::prefix('plattform')->name('platform.')->group(function () {
         Route::patch('/fanclubs/{fanclub}/status', [FanclubController::class, 'updateStatus'])->name('fanclubs.status');
         Route::delete('/fanclubs/{fanclub}', [FanclubController::class, 'destroy'])->name('fanclubs.destroy');
         Route::delete('/fanclubs/{fanclub}/endgueltig', [FanclubController::class, 'purge'])->name('fanclubs.purge');
+        Route::post('/fanclubs/{fanclub}/logo', [LogoUploadController::class, 'storeForPlatform'])->name('fanclubs.logo.store');
+        Route::delete('/fanclubs/{fanclub}/logo', [LogoUploadController::class, 'destroyForPlatform'])->name('fanclubs.logo.destroy');
         Route::post('/support/team', [SupportTeamController::class, 'store'])->name('support.team.store');
         Route::delete('/support/team/{user}', [SupportTeamController::class, 'destroy'])->whereNumber('user')->name('support.team.destroy');
         Route::post('/support/team/{user}/zwei-faktor', [SupportTeamController::class, 'resetTwoFactor'])->whereNumber('user')->name('support.team.reset-two-factor');
@@ -84,6 +88,7 @@ Route::prefix('{fanclub}')
     ->group(function () {
         Route::get('/', [FanclubHomeController::class, 'show'])->name('home');
         Route::view('/datenschutz', 'legal.privacy')->name('privacy');
+        Route::get('/logo/{version}.png', [FanclubLogoController::class, 'show'])->where('version', '[a-f0-9]{12}')->name('logo');
         Route::post('/mitgliedschaft', [FanclubHomeController::class, 'requestMembership'])->middleware('auth')->name('membership.request');
 
         Route::get('/anmelden', [LoginController::class, 'showEmailForm'])->name('login');
@@ -148,5 +153,7 @@ Route::prefix('{fanclub}')
 
                 Route::get('/einstellungen', [SettingsController::class, 'edit'])->name('settings.edit');
                 Route::put('/einstellungen', [SettingsController::class, 'update'])->name('settings.update');
+                Route::post('/einstellungen/logo', [LogoUploadController::class, 'storeForFanclub'])->name('settings.logo.store');
+                Route::delete('/einstellungen/logo', [LogoUploadController::class, 'destroyForFanclub'])->name('settings.logo.destroy');
             });
     });
