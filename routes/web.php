@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\MemberListController;
@@ -35,6 +36,11 @@ Route::get('/fanclub-anfragen', [FanclubRequestController::class, 'create'])->na
 Route::post('/fanclub-anfragen', [FanclubRequestController::class, 'store'])
     ->middleware('throttle:fanclub-request')
     ->name('fanclub-request.store');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/konto', [AccountController::class, 'show'])->name('account');
+    Route::post('/konto/abmelden-ueberall', [AccountController::class, 'logoutOtherDevices'])->name('account.logout-others');
+});
 
 Route::middleware('auth')->prefix('zwei-faktor')->name('two-factor.')->group(function () {
     Route::get('/einrichten', [TwoFactorController::class, 'setup'])->name('setup');
@@ -90,6 +96,8 @@ Route::prefix('{fanclub}')
         Route::view('/datenschutz', 'legal.privacy')->name('privacy');
         Route::get('/logo/{version}.png', [FanclubLogoController::class, 'show'])->where('version', '[a-f0-9]{12}')->name('logo');
         Route::post('/mitgliedschaft', [FanclubHomeController::class, 'requestMembership'])->middleware('auth')->name('membership.request');
+        Route::get('/konto', [AccountController::class, 'show'])->middleware('auth')->name('account');
+        Route::post('/konto/abmelden-ueberall', [AccountController::class, 'logoutOtherDevices'])->middleware('auth')->name('account.logout-others');
 
         Route::get('/anmelden', [LoginController::class, 'showEmailForm'])->name('login');
         Route::post('/anmelden', [LoginController::class, 'sendCode'])->name('login.send');

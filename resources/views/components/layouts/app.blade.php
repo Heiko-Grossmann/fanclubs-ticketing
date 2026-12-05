@@ -19,7 +19,7 @@
 </head>
 <body class="flex min-h-screen flex-col bg-white font-sans text-[15px] text-zinc-900 antialiased">
     <header class="bg-brand text-white">
-        <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
             <a href="{{ $fanclub ? route('fanclub.home') : route('home') }}" class="flex min-w-0 items-center gap-3 leading-tight">
                 @if ($logoUrl = $fanclub ? \App\Support\FanclubLogo::url($fanclub) : null)
                     <img src="{{ $logoUrl }}" alt="" class="h-8 w-auto max-w-20 shrink-0 rounded-md bg-white object-contain p-0.5 sm:h-10 sm:max-w-28">
@@ -32,13 +32,7 @@
                 </span>
             </a>
             @auth
-                <div class="flex items-center gap-3 text-sm">
-                    <span class="hidden opacity-80 sm:inline">{{ auth()->user()->full_name }}</span>
-                    <form method="POST" action="{{ $fanclub ? route('fanclub.logout') : route('platform.logout') }}">
-                        @csrf
-                        <button type="submit" class="cursor-pointer rounded-md bg-white/15 px-3 py-1.5 font-medium hover:bg-white/25">Abmelden</button>
-                    </form>
-                </div>
+                <x-account-menu :fanclub="$fanclub" :support-session="$supportSession ?? null" />
             @endauth
         </div>
     </header>

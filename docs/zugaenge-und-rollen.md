@@ -33,6 +33,8 @@ Die Anmeldung gilt für die ganze Seite: Zum Rollenwechsel abmelden oder je Roll
 
 Weitere öffentliche Seiten: `<basis>/impressum`, `<basis>/datenschutz`, `<basis>/<slug>/datenschutz`.
 
+Für alle Angemeldeten: Klick auf den eigenen Namen oben rechts zeigt E-Mail-Adresse und Rolle(n) im aktuellen Bereich; „Mein Konto“ (`<basis>/konto` bzw. `<basis>/<slug>/konto`) zeigt alle Zugänge mit Rollen, den 2FA-Status und angemeldete Geräte (dort „Auf allen anderen Geräten abmelden“).
+
 ## Konten je Umgebung
 
 ### Lokal (Testdaten, nach `sail artisan migrate:fresh --seed`)
