@@ -2,6 +2,10 @@
 
 namespace App\Support;
 
+use App\Enums\AdvanceAccess;
+use App\Enums\FanclubStatus;
+use App\Enums\MembershipRole;
+use App\Enums\MembershipStatus;
 use App\Models\AuditLog;
 
 /**
@@ -70,7 +74,15 @@ final class AuditLabels
         'name' => 'Name', 'slug' => 'Adresse', 'plan' => 'Tarif', 'contract_ends_at' => 'Vertragsende',
         'color_scheme' => 'Farbschema', 'status' => 'Status', 'role' => 'Rolle', 'is_treasurer' => 'Kassenwart',
         'advance_access' => 'Vorabbuchung', 'is_club_member' => 'Mitglied',
+        // fanclub settings
+        'default_trip_categories' => 'Vorgabe Kategorien', 'default_trip_schedule' => 'Vorgabe Termine',
+        'bank' => 'Bankverbindung', 'payment_days_before_match' => 'Zahlungsfrist (Tage vor dem Spiel)',
+        'anonymize_after_months' => 'Anonymisieren nach (Monaten)', 'non_member_surcharge_cents' => 'Aufpreis Nichtmitglieder',
+        'legal' => 'Angaben für den Datenschutz',
     ];
+
+    /** Fields whose values are lists or settings blocks: only "geändert" is shown. */
+    private const BLOCK_FIELDS = ['default_trip_categories', 'default_trip_schedule', 'legal'];
 
     public static function label(string $action): string
     {
@@ -96,7 +108,7 @@ final class AuditLabels
             isset($data['reason']) && is_string($data['reason']) => $data['reason'],
             isset($data['email']) && is_string($data['email']) => $data['email'],
             isset($data['reference']) && is_string($data['reference']) => $data['reference'],
-            in_array($entry->action, ['fanclub.updated', 'membership.updated', 'membership.approved'], true) => self::changes($data),
+            in_array($entry->action, ['fanclub.updated', 'settings.updated', 'membership.updated', 'membership.approved'], true) => self::changes($data),
             default => null,
         };
 
@@ -110,16 +122,29 @@ final class AuditLabels
     {
         return collect($data)
             ->filter(fn ($change) => is_array($change) && array_key_exists('to', $change))
-            ->map(fn (array $c, string $field) => (self::FIELDS[$field] ?? $field).' '.self::plain($c['from'] ?? null).' → '.self::plain($c['to']))
+            ->map(fn (array $c, string $field) => (self::FIELDS[$field] ?? $field).' '.(in_array($field, self::BLOCK_FIELDS, true)
+                ? 'geändert'
+                : self::value($field, $c['from'] ?? null).' → '.self::value($field, $c['to'])))
             ->implode(', ');
     }
 
-    private static function plain(mixed $value): string
+    /** Stored value (key, enum value, cents, bank block) as plain text. */
+    private static function value(string $field, mixed $value): string
     {
+        if ($value === null || $value === '') {
+            return '–';
+        }
+
         return match (true) {
-            $value === null || $value === '' => '–',
+            $field === 'color_scheme' && ColorSchemes::exists($value) => ColorSchemes::get($value)['label'],
+            $field === 'role' => MembershipRole::tryFrom((string) $value)?->label() ?? (string) $value,
+            $field === 'status' => (MembershipStatus::tryFrom((string) $value) ?? FanclubStatus::tryFrom((string) $value))?->label() ?? (string) $value,
+            $field === 'advance_access' => AdvanceAccess::tryFrom((string) $value)?->label() ?? (string) $value,
+            $field === 'non_member_surcharge_cents' && is_numeric($value) => Money::format((int) $value),
+            $field === 'bank' && is_array($value) => trim(($value['holder'] ?? '').' '.($value['iban'] ?? '')),
             $value === true => 'ja',
             $value === false => 'nein',
+            is_array($value) => 'geändert',
             default => (string) $value,
         };
     }

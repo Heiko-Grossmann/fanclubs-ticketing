@@ -82,4 +82,21 @@ it('describes entries with label and detail', function () {
     expect(AuditLabels::describe($entry))->toBe('Mitgliedschaft geändert: Kassenwart nein → ja');
 
     expect(AuditLabels::describe(new AuditLog(['action' => 'support.session_ended', 'data' => []])))->toBe('Support-Sitzung beendet');
+
+    // stored keys and enum values appear as plain text
+    $entry = new AuditLog(['action' => 'fanclub.updated', 'data' => ['color_scheme' => ['from' => 'red-white', 'to' => 'blue-white']]]);
+    expect(AuditLabels::describe($entry))->toBe('Fanclub geändert: Farbschema Rot-Weiß → Blau-Weiß');
+
+    $entry = new AuditLog(['action' => 'membership.updated', 'data' => [
+        'role' => ['from' => 'member', 'to' => 'admin'], 'advance_access' => ['from' => 'none', 'to' => 'vip'],
+    ]]);
+    expect(AuditLabels::describe($entry))->not->toContain('member →')->not->toContain('vip')
+        ->toContain('Rolle ')->toContain('Vorabbuchung ');
+
+    $entry = new AuditLog(['action' => 'settings.updated', 'data' => [
+        'color_scheme' => ['from' => 'red-white', 'to' => 'black-yellow'],
+        'non_member_surcharge_cents' => ['from' => 500, 'to' => 700],
+        'legal' => ['from' => null, 'to' => ['name' => 'X']],
+    ]]);
+    expect(AuditLabels::describe($entry))->toBe('Einstellungen geändert: Farbschema Rot-Weiß → Schwarz-Gelb, Aufpreis Nichtmitglieder 5,00 € → 7,00 €, Angaben für den Datenschutz geändert');
 });
