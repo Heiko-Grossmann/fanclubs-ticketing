@@ -14,6 +14,7 @@ Mandantenfähige Web-Plattform, über die Fußball-Fanclubs (zuerst ein FC-Bayer
 - Nutzer ist erfahrener IT-Berater; direkt und knapp antworten, Annahmen kurz nennen, kritisch prüfen statt zustimmen.
 - Vor Änderungen auf dem Server (SSH, Plesk) immer kurz bestätigen lassen. Keine Passwörter eingeben oder in Dateien schreiben, die eingecheckt werden.
 - Nach Änderungen, die Komponenten, externe Dienste, Infrastruktur, Datenmodell oder Sicherheit betreffen, fragen, ob `docs/architektur.md` aktualisiert werden soll; der Nutzer entscheidet. Bei reinen UI-, Text- oder Bugfix-Änderungen nicht fragen.
+- Wissen gehört ins Repo, nicht in den Chat: Am Ende jeder Aufgabe Ergebnisse, Entscheidungen und neue offene Punkte in CLAUDE.md, `docs/offene-punkte.md` bzw. das passende Dokument unter `docs/` eintragen und mit committen, damit jede neue Sitzung ohne Übergabe weiterarbeiten kann. Erledigte Punkte in `docs/offene-punkte.md` abhaken (mit Datum). Nur eine Sitzung ändert gleichzeitig Code; reine Recherchen dürfen parallel laufen und schreiben nur in `docs/`.
 
 ## Technik
 
