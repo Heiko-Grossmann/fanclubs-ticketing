@@ -52,4 +52,4 @@ Sammelliste aller offenen Wünsche und Aufgaben (Stand 05.12.2026). Punkte, die 
 - Recht und Datenschutz (Datenschutzerklärung prüfen lassen, AVV, TOM, Verzeichnis der Verarbeitungstätigkeiten, BFSG): `docs/produktion.md` → „Recht und Datenschutz“.
 - Sicherung außerhalb des Servers: `docs/produktion.md` → „Vorbedingungen“.
 - Abo, Testphase, Abrechnung: `docs/idee-abo-und-support.md`.
-- `docs/architektur.md` um die Fanclub-Löschung ergänzen (Entscheidung offen).
+- [x] `docs/architektur.md` um Fanclub-Löschung und Kassenwart ergänzt (05.12.2026).

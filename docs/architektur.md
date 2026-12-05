@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: 01.12.2026. Überblick über Nutzer, Komponenten und Infrastruktur der Plattform. Details zu Entscheidungen stehen in `CLAUDE.md`, zum Server in `~/code/server/SERVER.md`, zur Produktion in `docs/produktion.md`. Keine Passwörter oder Schlüssel in diese Datei schreiben.
+Stand: 05.12.2026. Überblick über Nutzer, Komponenten und Infrastruktur der Plattform. Details zu Entscheidungen stehen in `CLAUDE.md`, zum Server in `~/code/server/SERVER.md`, zur Produktion in `docs/produktion.md`. Keine Passwörter oder Schlüssel in diese Datei schreiben.
 
 Die Diagramme sind Mermaid und werden auf GitHub direkt angezeigt.
 
@@ -10,6 +10,7 @@ Die Diagramme sind Mermaid und werden auf GitHub direkt angezeigt.
 flowchart LR
     M["Mitglied / Nichtmitglied<br/>Browser, mobil"]
     FA["Fanclub-Admin<br/>Browser + Authenticator-App"]
+    KW["Kassenwart<br/>Browser + Authenticator-App"]
     PA["Plattform-Admin (CUADRUM)<br/>Browser + Authenticator-App"]
     SU["Support (CUADRUM)<br/>Firmenkonto + Authenticator-App"]
     I["Interessent<br/>neuer Fanclub"]
@@ -22,20 +23,25 @@ flowchart LR
     V["Verein / Ticketstelle<br/>erhält CSV-Export"]
 
     M -- "Anmelden per Mail-Code, buchen, Tickets abgeben" --> P
-    FA -- "Fahrten, Bestellungen, Mitglieder, Zahlungen" --> P
-    PA -- "Fanclubs freischalten und verwalten,<br/>Support-Team, Support-Sitzungen" --> P
+    FA -- "Fahrten, Bestellungen, Mitglieder,<br/>Zahlungsaufforderungen" --> P
+    KW -- "Zahlungseingänge je<br/>Zahlungsaufforderung vermerken" --> P
+    PA -- "Fanclubs freischalten, verwalten, löschen,<br/>Support-Team, Support-Sitzungen" --> P
     SU -- "Support-Sitzung: Admin-Bereich eines<br/>Fanclubs, befristet, protokolliert" --> P
     I -- "Fanclub anfragen" --> P
     P -- "Login-Codes, Bestätigungen, Zahlungsaufforderungen,<br/>Absagen, Nachrücken, Bankänderung" --> B
     B -- "Mails" --> M
     B -- "Mails" --> FA
     M -. "überweist direkt, nie über die Plattform" .-> BANK
-    FA -. "prüft Zahlungseingang, markiert bezahlt" .-> BANK
+    KW -. "prüft Zahlungseingang, vermerkt bezahlt" .-> BANK
     FA -. "Export Vorname;Nachname;E-Mail;Kategorie" .-> V
     GH -- "Deploy per SSH/rsync" --> P
 ```
 
 Rollen nach DSGVO: Der **Fanclub** ist Verantwortlicher für die Daten seiner Mitglieder und Bestellungen, **CUADRUM** ist Auftragsverarbeiter, **webspace-verkauf.de** (Hosting) und **Brevo** (Mail) sind Unterauftragsverarbeiter. GitHub enthält nur Code, keine Personendaten.
+
+Der Mailversand soll von Brevo zu Scaleway Transactional Email wechseln (entschieden 05.12.2026, Umstellung mit dem Domainwechsel, siehe `docs/mail-anbieter-vergleich.md`); bis dahin gilt das Diagramm mit Brevo.
+
+Kassenwart ist eine Rolle je Mitgliedschaft (`memberships.is_treasurer`) neben Admin/Mitglied. Nur Kassenwarte vermerken Zahlungseingänge, auch Admins nur mit dieser Rolle; Support-Sitzungen nie.
 
 Konten des Plattform-Teams (Plattform-Admin, Support) sind Firmenkonten und nie Mitglied oder Admin eines Fanclubs. In den Admin-Bereich eines Fanclubs kommen sie nur über eine Support-Sitzung (siehe Abschnitt 2).
 
@@ -47,21 +53,22 @@ Eine Laravel-13-Anwendung (PHP 8.4) mit einer Datenbank für alle Fanclubs. Fanc
 flowchart TB
     subgraph Web["Web (Blade, Alpine.js, Tailwind 4)"]
         PUB["Öffentlich<br/>Start, Fanclub anfragen,<br/>Impressum, Datenschutz"]
-        AUTH["Anmeldung<br/>Mail-Code, Gerät merken,<br/>2FA (TOTP) für Admins"]
+        AUTH["Anmeldung<br/>Mail-Code, Gerät merken,<br/>2FA (TOTP) für Admins und Kassenwarte"]
         MEM["Mitgliederbereich /{slug}<br/>Fahrten, Buchen, Bestellungen"]
         ADM["Fanclub-Admin /{slug}/admin<br/>Fahrten, Bestellungen, Mitglieder,<br/>Einstellungen, Exporte"]
-        PLT["Plattform /plattform<br/>Fanclubs, Anfragen, Nutzung"]
+        KAS["Kasse /{slug}/kasse<br/>Zahlungsaufforderungen, bezahlt/Rücknahme,<br/>Bankverbindung lesend"]
+        PLT["Plattform /plattform<br/>Fanclubs, Anfragen, Nutzung, Löschen"]
         SPT["Support /plattform/support<br/>Support-Team, Sitzungen starten/beenden"]
     end
 
     subgraph MW["Middleware"]
         RF["ResolveFanclub<br/>setzt CurrentFanclub"]
-        GUARD["auth, fanclub.admin,<br/>platform.admin, platform.support,<br/>two-factor"]
+        GUARD["auth, fanclub.admin, fanclub.treasurer,<br/>platform.admin, platform.support,<br/>two-factor"]
         SA["SupportAccess<br/>aktive Support-Sitzung<br/>(Plattform-Team im Fanclub-Admin)"]
     end
 
     subgraph Domain["Fachlogik"]
-        ACT["Actions<br/>PlaceOrder, ProcessOrders, PromoteWaitlist,<br/>SaveTrip, RequestMembership,<br/>ActivateListedMembers, AnonymizeTrip"]
+        ACT["Actions<br/>PlaceOrder, ProcessOrders, RecordPayment,<br/>PromoteWaitlist, SaveTrip, RequestMembership,<br/>ActivateListedMembers, AnonymizeTrip, DeleteFanclub"]
         SUP["Support<br/>BookingLock, TripSchedule, TripOccupancy,<br/>MemberMatcher, GiroCode, Csv, Money,<br/>ColorSchemes, Audit"]
         TEN["Mandantentrennung<br/>BelongsToFanclub + FanclubScope<br/>(ohne Kontext: Fehler)"]
     end
@@ -78,6 +85,7 @@ flowchart TB
     AUTH --> RF
     MEM --> RF --> GUARD --> ACT
     ADM --> RF
+    KAS --> RF
     PLT --> GUARD
     SPT --> GUARD
     GUARD -- "fanclub.admin für Plattform-Team" --> SA
@@ -120,6 +128,28 @@ erDiagram
 - Platzverändernde Aktionen laufen unter einer Sperre auf die Fanclub-Zeile (`BookingLock`), damit nichts überbucht wird. Plätze werden erst beim Absenden belegt; das offene Buchungsformular lädt die freien Plätze alle 15 Sekunden nach (`GET /{slug}/fahrten/{trip}/plaetze`, nur Anzeige, keine Reservierung).
 - `users.is_platform_admin` / `is_platform_support` kennzeichnen das Plattform-Team; diese Konten haben nie eine `MEMBERSHIP` (im Modell erzwungen).
 - `SUPPORT_SESSION` (wie `AUDIT_LOG` ohne Mandanten-Scope, immer nach `fanclub_id` filtern): Anlass, Start, Ablauf (Standard 120 Minuten), Ende; 1 Jahr aufbewahrt.
+- `MEMBERSHIP`: `role` (member/admin) und unabhängig davon `is_treasurer` (Kassenwart).
+- Zahlungseingang wird je `PAYMENT_REQUEST` vermerkt (`paid_at`, `RecordPayment` unter `BookingLock`): dessen Positionen gehen von „Zahlung offen“ auf „bezahlt“. Rücknahme nur, solange keine Position zugewiesen ist. Der Zahlstatus der Bestellung (offen/teilweise/bezahlt) wird berechnet, nicht gespeichert.
+- Fanclub löschen (Vertragsende): alle Tabellen mit `fanclub_id` hängen per Fremdschlüssel mit `ON DELETE CASCADE` am Fanclub; `DeleteFanclub` löscht zusätzlich das Änderungsprotokoll des Fanclubs sowie Konten ohne weitere Mitgliedschaft samt deren Login-Codes und Sitzungen (Plattform-Konten nie). `FanclubDeletionTest` prüft jede Tabelle mit `fanclub_id`.
+
+### Ablauf: Fanclub löschen
+
+```mermaid
+sequenceDiagram
+    actor PA as Plattform-Admin
+    participant App as Plattform
+    participant DB as MariaDB
+
+    PA->>App: Fanclub sperren (Vertragsende)
+    PA->>App: Gefahrenzone: Namen eintippen, endgültig löschen
+    App->>App: nur gesperrte Fanclubs, Name muss passen
+    App->>DB: Transaktion: Audit-Log des Fanclubs löschen
+    App->>DB: Fanclub löschen (Kaskade über alle Tabellen mit fanclub_id, inkl. Support-Sitzungen)
+    App->>DB: Konten ohne weitere Mitgliedschaft löschen (Plattform-Konten nie)
+    App->>DB: Audit "platform.fanclub_deleted" ohne Fanclub-Bezug (Name, Slug, Anzahlen)
+```
+
+Daten in Sicherungen (Plesk, Deploy-Dumps, Hoster) verschwinden erst mit deren Ablauf; das steht so in AVV/TOM.
 
 ### Ablauf: Support-Sitzung
 
@@ -153,6 +183,7 @@ sequenceDiagram
     participant DB as MariaDB
     participant Brevo
     actor Admin as Fanclub-Admin
+    actor KW as Kassenwart
     participant Bank as Bank des Fanclubs
 
     Mitglied->>App: Anmelden (E-Mail)
@@ -177,10 +208,11 @@ sequenceDiagram
     Admin->>App: Bestellung prüfen (Mitgliederliste), "gültig"
     Admin->>App: Zahlungsaufforderung senden
     App->>Brevo: Zahlungsaufforderung mit GiroCode (Queue)
-    Mitglied->>Bank: Überweisung (Verwendungszweck = Bestellnummer)
-    Admin->>Bank: Zahlungseingang prüfen
-    Admin->>App: "bezahlt", später "zugewiesen"
+    Mitglied->>Bank: Überweisung (Verwendungszweck = Bestellnummer, bei Nachbuchung -2, -3)
+    KW->>Bank: Zahlungseingang prüfen
+    KW->>App: Euro-Symbol je Zahlungsaufforderung: "bezahlt" (Rücknahme bis zur Zuweisung)
     App->>Brevo: Zahlungseingang bestätigt (Queue)
+    Admin->>App: "zugewiesen"
 ```
 
 ## 3. Infrastruktur und Betrieb
@@ -270,19 +302,21 @@ flowchart TB
 
 - HTTPS mit Let's Encrypt, HTTP leitet um; bis zum Livegang HTTP-Passwort vor der Produktion.
 - Security-Header über die globale Middleware `SecurityHeaders`: kein Einbetten in Frames (`X-Frame-Options`, CSP `frame-ancestors`), `nosniff`, `Referrer-Policy: same-origin`, `Permissions-Policy`; HSTS nur in Produktion. Volle CSP mit `script-src` offen (Alpine braucht `unsafe-eval`; Alternative: CSP-Build `@alpinejs/csp`).
-- Anmeldung ohne Passwörter: Einmalcode per Mail (gehasht, 10 Minuten, 5 Versuche); Admins zusätzlich TOTP. Code-Mails begrenzt je Adresse (3 in 10 Minuten, 10 am Tag) und je IP (60/Std.); an unbekannte Adressen zusätzlich still je IP, je Fanclub und insgesamt (`config/platform.php` `login_codes`), damit niemand den Mailversand missbraucht. Bekannte und gelistete Adressen sind davon nie betroffen. Rate-Limits auch für Buchungen (10/min) und die Freiplatz-Abfrage (30/min) je Konto.
+- Anmeldung ohne Passwörter: Einmalcode per Mail (gehasht, 10 Minuten, 5 Versuche); Admins und Kassenwarte zusätzlich TOTP. Code-Mails begrenzt je Adresse (3 in 10 Minuten, 10 am Tag) und je IP (60/Std.); an unbekannte Adressen zusätzlich still je IP, je Fanclub und insgesamt (`config/platform.php` `login_codes`), damit niemand den Mailversand missbraucht. Bekannte und gelistete Adressen sind davon nie betroffen. Rate-Limits auch für Buchungen (10/min) und die Freiplatz-Abfrage (30/min) je Konto.
 - Mandantentrennung im Code erzwungen (fail closed), Tests dafür.
 - Server: SSH nur per Schlüssel, je Zweck eigener Schlüssel; Datenbank nur über localhost; Fail2Ban; Plesk mit MFA.
 - Geheimnisse nur in `shared/.env` auf dem Server (Rechte 600), nie im Repo.
 - Admin-Aktionen im Audit-Log; Löschfristen automatisch (Scheduler).
 - Zugriff des Plattform-Teams auf Fanclub-Daten nur über Support-Sitzungen (Anlass, befristet, an Fanclub gebunden, für den Fanclub sichtbar); Plattform-Konten sind nie Fanclub-Mitglieder. 2FA-Rücksetzung durch einen anderen Plattform-Admin.
 - Bankverbindung des Fanclubs: Jede Änderung geht sofort per Mail (`BankAccountChangedMail`, IBAN maskiert) an alle aktiven Admins inkl. der ändernden Person sowie an Kontakt- und Rechtstexte-Adresse; in Support-Sitzungen nur lesbar (serverseitig geprüft).
+- Vier-Augen-Ansatz beim Geld: Zahlungseingänge vermerkt nur, wer die Rolle Kassenwart hat (serverseitig geprüft, auch bei der Massenaktion); Support-Sitzungen nie. Vermerk und Rücknahme stehen im Audit-Log.
+- Fanclub löschen nur für gesperrte Fanclubs und mit eingetipptem Namen; Nachweis im Audit-Log ohne Personendaten.
 - Bekannte Schwachstellen: Staging und Produktion teilen den Systembenutzer `fct`; Inhalte der Plesk-Sicherungen und der Datenbank liegen unverschlüsselt auf dem Server; keine externe Sicherung.
 
 ## 4. Offene Architekturthemen
 
 - Externe Sicherung per SFTP (verschlüsselt, anderer Anbieter).
-- Mailversand-Kapazität vor dem Livegang (Brevo-Abo oder Mailserver des Providers), siehe `docs/produktion.md`.
+- Wechsel des Mailversands von Brevo zu Scaleway Transactional Email zusammen mit dem Domainwechsel auf `fanclub-ticketing.de` (Kontingent erhöhen, DNS beim Hoster), siehe `docs/mail-anbieter-vergleich.md` und `docs/offene-punkte.md`.
 - Eigenes Plesk-Abonnement bzw. eigener Systembenutzer für Staging, sobald weitere Fanclubs dazukommen.
 - Zahlungsabgleich per FinTS auf eigenem Banking-Server (Idee, rechtlich offen), siehe `docs/idee-bankabruf.md`.
 - Externe Überwachung der Erreichbarkeit.
