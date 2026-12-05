@@ -1,0 +1,41 @@
+# Offene Punkte
+
+Sammelliste aller offenen Wünsche und Aufgaben (Stand 05.12.2026). Punkte, die schon an anderer Stelle ausführlich stehen, sind hier nur verlinkt. Erledigtes abhaken und mit Datum versehen, nicht löschen.
+
+## Dringend
+
+- [ ] **Mail-Anbieter ersetzen (Brevo).** Brevo schreibt in Transaktionsmails jeden Link auf die eigene Tracking-Domain `sendibt3.com` um und setzt ein Öffnungs-Pixel; GMX stuft deshalb alle Mails als Spam ein (`junk:10`), obwohl SPF, DKIM und DMARC bestehen (geprüft 04.12.2026 an Anmeldecode und Freischaltungsmail). Das widerspricht auch dem Grundsatz „keine externen Tracker“. Die Wahl von Brevo war ein Fehler: Das erzwungene Tracking wurde vor der Empfehlung nicht geprüft.
+  - Zwischenschritt: Anfrage beim Brevo-Support, Tracking ganz abzuschalten (Text liegt vor, Versand durch Heiko). Kommt keine verbindliche Zusage, wechseln.
+  - Kriterien für den neuen Anbieter, **vor** der Empfehlung belegt (Doku oder Test, nicht Werbetext): Tracking (Öffnen, Klicks) für Transaktionsmails abschaltbar oder gar nicht vorhanden, keine Link-Umschreibung, kein List-Unsubscribe bei Transaktionsmails; Sitz und Server in der EU, AVV nach Art. 28; SMTP oder einfache API; eigene Domain mit DKIM/SPF; Preis bei ca. 5.000–50.000 Mails im Monat; Ruf der Versand-IPs (Zustellung bei GMX, Web.de, T-Online, Gmail, Outlook). Vor der Umstellung Probeversand an GMX und Gmail.
+  - Danach: `.env` (Staging, Produktion), DNS beim Hoster (SPF, DKIM), Datenschutzerklärung (`LEGAL_MAIL_PROVIDER`), AVV/TOM, `docs/architektur.md`, `SERVER.md`, CLAUDE.md.
+- [ ] **Domain auf `fanclub-ticketing.de` (ohne s) ändern.** Vorher klären: Domain registriert? Soll `fanclubs-ticketing.de` dauerhaft per 301 weiterleiten? Betroffen: Plesk-Abonnement bzw. Domain-Alias, SSL-Zertifikate, Staging-Subdomain, `APP_URL`, Mail-Absender und Domain-Authentifizierung beim Mail-Anbieter (am besten zusammen mit dem Anbieterwechsel), DNS beim Hoster (SPF, DKIM, DMARC, MX), Impressum/Datenschutz, Deploy-Workflows und Doku (`SERVER.md`, CLAUDE.md, `produktion.md`). Bestehende Links in schon versendeten Mails zeigen auf die alte Domain, deshalb Weiterleitung behalten.
+
+## Funktionen
+
+- [ ] **Rolle „Kassenwart“ und Bezahlt-Markierung.**
+  - Neue Rolle je Mitgliedschaft. Der Kassenwart sieht die Bestellübersicht der Fahrten und kann dort nur den Zahlungseingang vermerken (Flag „bezahlt“), sonst nichts ändern.
+  - Der Fanclub-Admin vergibt die Rolle, hat sie aber nicht automatisch. Bezahlt setzen darf ein Admin nur, wenn er sich die Rolle selbst gibt. Folge: Die heutige Massenaktion „Als bezahlt markieren“ ist dann nur noch für Kassenwarte sichtbar.
+  - Jede Bestellung zeigt den Bezahlt-Status als Symbol (Euro-Zeichen, z. B. grau = offen, grün = bezahlt), per Klick setzbar für Kassenwarte; protokolliert im Audit-Log.
+  - Rollen in der Mitgliederverwaltung als Kästchen nebeneinander statt Auswahlliste (Admin, Kassenwart; prüfen, ob Vorstand/VIP dazukommen).
+  - Offen: Bezahlt je Bestellung oder je Zahlungsaufforderung (Nachbuchungen haben eigene)? Darf der Kassenwart Zahlungsaufforderungen versenden und die Bankverbindung sehen? Braucht der Kassenwart 2FA (Vorschlag: ja, wie Admins)?
+  - Bezug: `docs/idee-abo-und-support.md` (Rolle Kassierer in der Abo-Stufe Standard).
+- [ ] **Navigation überarbeiten** (Mitglieder-, Admin- und Plattformbereich). Konkrete Wünsche noch sammeln.
+- [ ] **Farbschema per Auswahlliste** wählen (Plattform-Admin und Fanclub-Admin), statt der heutigen Darstellung.
+- [ ] **Fanclub-Logo hochladen.** Offen: Formate (PNG/SVG, SVG nur bereinigt), Größe, Speicherort (`storage`, nicht im Repo), Anzeige im Kopf und in Mails (in Mails nur eingebettet, keine externen Bilder), Löschung beim Löschen des Fanclubs. Keine Vereinslogos als Marke der Plattform; das Logo des Fanclubs ist Sache des Fanclubs (Nutzungsbedingungen: Fanclub sichert Rechte am Logo zu).
+- [ ] **Nutzungsbedingungen/AGB, die Fanclub-Admins annehmen müssen.** Beim ersten Admin-Login bzw. bei neuer Fassung annehmen lassen (Version und Zeitpunkt je Admin speichern, im Audit-Log), ohne Annahme kein Zugriff auf den Admin-Bereich. Text: siehe `docs/produktion.md` → „Recht und Datenschutz“ (Vertrag/Nutzungsbedingungen CUADRUM ↔ Fanclub), vorher prüfen lassen.
+- [ ] **Startzeit-Raster und Kapazität** (entschieden 01.12.2026): Termine nur im 30-Minuten-Raster; plattformweite Obergrenze je Fenster nur für den Buchungsstart der Mitglieder (Mitgliederzahl, anfangs ca. 2.000, konfigurierbar), volle Fenster ausgegraut ohne Namen anderer Fanclubs.
+
+## Später: Banking
+
+- [ ] Stufe 1: Kontoauszug-Export einlesen (CSV der gängigen Banken, camt.053) mit automatischem Abgleich über den Verwendungszweck (Bestellnummer), Vorschläge zur Bestätigung durch den Kassenwart.
+- [ ] Übergang (optional): Abruf per FinTS über Hibiscus Payment-Server auf eigenem Banking-vServer; vorher klären, ob das ein registrierungspflichtiger Kontoinformationsdienst (ZAG) ist.
+- [ ] Stufe 2: automatischer Abgleich über einen PSD2-Anbieter (z. B. finAPI, Tink), voraussichtlich als Premium-Stufe.
+- Details: `docs/idee-bankabruf.md`, `docs/idee-abo-und-support.md`.
+
+## Bereits an anderer Stelle geführt
+
+- Vor dem Livegang (Technik-Header, `noindex`, Postfächer `info@`/`support@`, DMARC, Uptime-Check, Testdaten, Abnahme): `docs/produktion.md` → „Livegang“ und „Abnahme hinter dem Passwort“.
+- Recht und Datenschutz (Datenschutzerklärung prüfen lassen, AVV, TOM, Verzeichnis der Verarbeitungstätigkeiten, BFSG): `docs/produktion.md` → „Recht und Datenschutz“.
+- Sicherung außerhalb des Servers: `docs/produktion.md` → „Vorbedingungen“.
+- Abo, Testphase, Abrechnung: `docs/idee-abo-und-support.md`.
+- `docs/architektur.md` um die Fanclub-Löschung ergänzen (Entscheidung offen).
