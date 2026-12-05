@@ -69,13 +69,13 @@ flowchart TB
 
     subgraph Domain["Fachlogik"]
         ACT["Actions<br/>PlaceOrder, ProcessOrders, RecordPayment,<br/>PromoteWaitlist, SaveTrip, RequestMembership,<br/>ActivateListedMembers, AnonymizeTrip, DeleteFanclub"]
-        SUP["Support<br/>BookingLock, TripSchedule, TripOccupancy,<br/>MemberMatcher, GiroCode, Csv, Money,<br/>ColorSchemes, Audit"]
+        SUP["Support<br/>BookingLock, TripSchedule, TripOccupancy,<br/>MemberMatcher, MemberLimit, GiroCode, Csv,<br/>Money, ColorSchemes, Audit"]
         TEN["Mandantentrennung<br/>BelongsToFanclub + FanclubScope<br/>(ohne Kontext: Fehler)"]
     end
 
     subgraph Async["Hintergrund"]
         Q["Datenbank-Queue<br/>Mails außer Login-Code"]
-        SCH["Scheduler (minütlich per Cron)<br/>queue:work, model:prune,<br/>app:apply-retention, queue:prune-failed"]
+        SCH["Scheduler (minütlich per Cron)<br/>queue:work, model:prune,<br/>app:apply-retention, queue:prune-failed,<br/>app:check-demo-plans (täglich)"]
     end
 
     DB[("MariaDB 11.8<br/>eine DB je Umgebung")]
@@ -129,6 +129,7 @@ erDiagram
 - `users.is_platform_admin` / `is_platform_support` kennzeichnen das Plattform-Team; diese Konten haben nie eine `MEMBERSHIP` (im Modell erzwungen).
 - `SUPPORT_SESSION` (wie `AUDIT_LOG` ohne Mandanten-Scope, immer nach `fanclub_id` filtern): Anlass, Start, Ablauf (Standard 120 Minuten), Ende; 1 Jahr aufbewahrt.
 - `MEMBERSHIP`: `role` (member/admin) und unabhängig davon `is_treasurer` (Kassenwart).
+- Tarif je Fanclub: `fanclubs.plan` (`FanclubPlan`: demo/basic/premium/free, Premium erst mit Banking-Anbindung) und `fanclubs.member_limit` (Obergrenze der Zugänge, null = unbegrenzt), dazu `contract_ends_at`. `MemberLimit` zählt aktive und wartende `MEMBERSHIP`s; ist die Grenze erreicht, legen Registrierung, Freischaltung über die Mitgliederliste und Zugangsanfrage keine neue Mitgliedschaft an (Prüfung in derselben Transaktion, Ausnahme `MemberLimitReached`), bestehende bleiben. Hinweis-Mails bei 90 %/100 % an Fanclub- und Plattform-Admins (`MemberLimitMail`) und vor/bei Demo-Ende an die Plattform-Admins (`DemoEndingMail`, Job `app:check-demo-plans`); welche schon versendet sind, steht in `fanclubs.settings`. Keine automatische Sperre.
 - Zahlungseingang wird je `PAYMENT_REQUEST` vermerkt (`paid_at`, `RecordPayment` unter `BookingLock`): dessen Positionen gehen von „Zahlung offen“ auf „bezahlt“. Rücknahme nur, solange keine Position zugewiesen ist. Der Zahlstatus der Bestellung (offen/teilweise/bezahlt) wird berechnet, nicht gespeichert.
 - Fanclub löschen (Vertragsende): alle Tabellen mit `fanclub_id` hängen per Fremdschlüssel mit `ON DELETE CASCADE` am Fanclub; `DeleteFanclub` löscht zusätzlich das Änderungsprotokoll des Fanclubs sowie Konten ohne weitere Mitgliedschaft samt deren Login-Codes und Sitzungen (Plattform-Konten nie). `FanclubDeletionTest` prüft jede Tabelle mit `fanclub_id`.
 - Dateien außerhalb der Datenbank: bisher nur das Fanclub-Logo (`FanclubLogo`). Es liegt als PNG auf der privaten Disk `local` unter `logos/{fanclub_id}/{version}.png` (Server: `shared/storage/app/private`, bleibt bei jedem Release erhalten); in `fanclubs.branding.logo` steht nur die Version (Hash). Fremdschlüssel greifen hier nicht, daher löscht `DeleteFanclub` die Dateien nach dem Commit selbst. Neue Uploads ebenso unter einem Pfad mit `fanclub_id` ablegen und beim Löschen mitnehmen.
