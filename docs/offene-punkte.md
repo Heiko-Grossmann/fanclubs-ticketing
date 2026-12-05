@@ -25,7 +25,12 @@ Sammelliste aller offenen Wünsche und Aufgaben (Stand 05.12.2026). Punkte, die 
   - Der Fanclub-Admin vergibt die Rolle, hat sie aber nicht automatisch. Bezahlt setzen darf ein Admin nur, wenn er sich die Rolle selbst gibt. Folge: Die heutige Massenaktion „Als bezahlt markieren“ ist dann nur noch für Kassenwarte sichtbar.
   - Jede Bestellung zeigt den Bezahlt-Status als Symbol (Euro-Zeichen, z. B. grau = offen, grün = bezahlt), per Klick setzbar für Kassenwarte; protokolliert im Audit-Log.
   - Rollen in der Mitgliederverwaltung als Kästchen nebeneinander statt Auswahlliste (Admin, Kassenwart; prüfen, ob Vorstand/VIP dazukommen).
-  - Offen: Bezahlt je Bestellung oder je Zahlungsaufforderung (Nachbuchungen haben eigene)? Darf der Kassenwart Zahlungsaufforderungen versenden und die Bankverbindung sehen? Braucht der Kassenwart 2FA (Vorschlag: ja, wie Admins)?
+  - Entschieden 05.12.2026:
+    - „Bezahlt“ **je Zahlungsaufforderung** (Verwendungszweck, z. B. `2026-0042` und `2026-0042-2`): ein Euro-Symbol je Zahlungsaufforderung, die Bestellung zeigt zusammengefasst offen/teilweise/bezahlt. Passt zum späteren Kontoauszug-Abgleich. Die Zahlungsbestätigung an das Mitglied bleibt.
+    - Der Kassenwart sieht die Bestellübersicht mit den Zahlungsaufforderungen und **die Bankverbindung lesend**. Ändern der Bankverbindung, Zahlungsaufforderungen versenden und alle anderen Aktionen bleiben beim Admin.
+    - **2FA Pflicht** wie bei Admins.
+    - **Rücknahme** von „bezahlt“ durch den Kassenwart möglich, solange die Tickets noch nicht zugewiesen sind; im Änderungsprotokoll vermerkt (die Zahlungsbestätigung ist dann schon verschickt).
+  - Annahme (bei Umsetzung bestätigen): In Support-Sitzungen kann „bezahlt“ nicht gesetzt werden (Geldeingang ist Sache des Fanclubs).
   - Bezug: `docs/idee-abo-und-support.md` (Rolle Kassierer in der Abo-Stufe Standard).
 - [ ] **Mailtexte durch den FCA bearbeitbar** (notiert 05.12.2026). Der FCA soll die Inhalte einiger Systemmails anpassen können. Welche Mails, entscheiden wir später. Beim Umsetzen beachten: Vorlage mit Platzhaltern (z. B. Name, Fahrt, Betrag) statt freiem HTML; Pflichtangaben (Login-Code, Zahlungsdaten, GiroCode, Rechtliches im Fuß) bleiben fest; HTML- und Textteil aus derselben Vorlage, alles escaped; Vorschau und „auf Standard zurücksetzen“; Änderungen im Audit-Log. Vorbild: der änderbare Text der Absage-Mail (`order.declined`).
 - [ ] **Navigation überarbeiten** (Mitglieder-, Admin- und Plattformbereich). Konkrete Wünsche noch sammeln.
