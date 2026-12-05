@@ -55,6 +55,22 @@ Brevo schreibt in Transaktionsmails alle Links auf `sendibt3.com` um, setzt ein 
 - Sweego: Versand nur über Subdomain (`noreply@mail.…`), Klick-Tracking nicht je Mail abschaltbar.
 - Brevo: Tracking und List-Unsubscribe erzwungen.
 
+## Eigener Mailserver auf dem vServer (geprüft 05.12.2026)
+
+Plesk bringt Postfix mit, der Dienst läuft. Befund (nur lesend geprüft):
+- Ausgehend Port 25 offen (getestet zu GMX und Gmail), ausgehende IP `37.218.255.177`, kein IPv6.
+- **Reverse-DNS (PTR) ist ein Platzhalter des Hosters: `vm56458.example.com`.** Große Postfächer (GMX, Web.de, T-Online, Microsoft) lehnen Mails von Servern ohne passenden PTR ab oder stufen sie ab. Ändern kann den PTR nur der Hoster.
+- Auf den geprüften Blocklisten (Spamhaus ZEN, SpamCop, Barracuda, PSBL, Mailspike, UCEPROTECT 1/2) nicht gelistet. Einschränkung: Spamhaus beantwortet Abfragen über manche Resolver nicht zuverlässig.
+
+Bewertung:
+- Vorteile: kein weiterer Dienstleister, kein zusätzlicher AVV, kein Tracking, keine laufenden Kosten, volle Kontrolle.
+- Nachteile:
+  - Die IP hat keinen Versand-Ruf. Neue IPs werden von GMX, T-Online und Microsoft anfangs gedrosselt oder zurückgestellt. Am Buchungsstart müssen Login-Codes aber in Sekunden ankommen; genau dort wäre das Risiko am größten.
+  - Die IP teilen sich alle Projekte auf dem vServer (`SERVER.md`); Probleme eines Projekts treffen alle.
+  - Betrieb liegt bei uns: PTR, DKIM in Plesk, SPF, Blocklisten und Warteschlange überwachen, Bounces auswerten (die App wertet heute keine aus), Entsperranträge bei Microsoft und Co. Kein zweiter Weg, wenn die IP gesperrt wird.
+  - T-Online verlangt nach unserem Kenntnisstand für einliefernde Server eine erreichbare Website mit Impressum unter dem Hostnamen des PTR; vor einer Entscheidung bei T-Online prüfen (offen).
+- Ergebnis: als Hauptweg **nicht empfohlen**. Denkbar später als Ausweichweg über Laravels `failover`-Mailer, falls der Anbieter ausfällt; dann vorher PTR setzen lassen (gehört in dieselbe Hoster-Mail wie die DNS-Einträge) und die IP mit wenig Versand „anwärmen“.
+
 ## Umstellung (zusammen mit dem Domainwechsel)
 
 1. Scaleway-Konto (CUADRUM) anlegen, Zahlungsmittel und Identität bestätigen, AVV prüfen und ablegen.
