@@ -57,6 +57,10 @@
     {{-- Members --}}
     <section class="card mt-6">
         <h2 class="text-2xl">Konten mit Zugang</h2>
+        <p class="mt-1 text-sm text-zinc-600">
+            Rollen: <b>Admin</b> verwaltet Fahrten, Bestellungen und Mitglieder. <b>Kassenwart</b> sieht die Zahlungsaufforderungen und vermerkt Zahlungseingänge.
+            Zahlungseingänge vermerken kann nur, wer Kassenwart ist, auch Admins; du kannst dir die Rolle selbst geben.
+        </p>
 
         <form method="GET" class="mt-3 flex flex-wrap items-end gap-3">
             <label class="label min-w-48 flex-1">
@@ -91,14 +95,21 @@
 
                     <form method="POST" action="{{ route('fanclub.admin.members.update', ['membership' => $membership]) }}" class="flex flex-wrap items-end gap-2">
                         @csrf @method('PATCH')
-                        <label class="label text-xs">
-                            Rolle
-                            <select name="role" class="input min-h-9 py-1 text-sm" @disabled($isSelf)>
-                                @foreach (MembershipRole::cases() as $role)
-                                    <option value="{{ $role->value }}" @selected($membership->role === $role)>{{ $role->label() }}</option>
-                                @endforeach
-                            </select>
-                        </label>
+                        <fieldset class="label text-xs">
+                            <legend>Rollen</legend>
+                            <div class="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                                <label class="flex items-center gap-1.5" @if ($isSelf) title="Deine eigene Admin-Rolle kann nur ein anderer Admin ändern." @endif>
+                                    @unless ($isSelf) <input type="hidden" name="is_admin" value="0"> @endunless
+                                    <input type="checkbox" name="is_admin" value="1" class="size-4" @checked($membership->role === MembershipRole::Admin) @disabled($isSelf)>
+                                    Admin
+                                </label>
+                                <label class="flex items-center gap-1.5" title="Vermerkt Zahlungseingänge. Admins haben das nicht automatisch.">
+                                    <input type="hidden" name="is_treasurer" value="0">
+                                    <input type="checkbox" name="is_treasurer" value="1" class="size-4" @checked($membership->is_treasurer)>
+                                    Kassenwart
+                                </label>
+                            </div>
+                        </fieldset>
                         <label class="label text-xs">
                             Mitglied
                             <select name="is_club_member" class="input min-h-9 py-1 text-sm">

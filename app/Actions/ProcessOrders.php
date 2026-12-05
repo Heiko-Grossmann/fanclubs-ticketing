@@ -5,7 +5,6 @@ namespace App\Actions;
 use App\Enums\OrderItemStatus;
 use App\Enums\OrderReviewStatus;
 use App\Mail\OrderMessageMail;
-use App\Mail\PaymentReceivedMail;
 use App\Mail\PaymentRequestMail;
 use App\Models\Fanclub;
 use App\Models\Order;
@@ -15,7 +14,6 @@ use App\Models\Trip;
 use App\Support\Audit;
 use App\Support\BookingLock;
 use App\Support\Iban;
-use App\Support\Money;
 use Carbon\CarbonInterface;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Mail;
@@ -68,7 +66,7 @@ final class ProcessOrders
                 $note = match ($action) {
                     'validate' => $this->validate($order),
                     'request_payment' => $this->requestPayment($fanclub, $trip, $order, $options['due_on'], $bank),
-                    'mark_paid' => $this->markPaid($fanclub, $trip, $order),
+                    'mark_paid' => $this->markPaid($fanclub, $order),
                     'mark_assigned' => $this->transition($order, [OrderItemStatus::Paid], OrderItemStatus::Assigned, 'order.assigned', 'nichts bezahlt'),
                     'confirm_returns' => $this->confirmReturns($order),
                     'decline' => $this->decline($fanclub, $trip, $order, $options['subject'], $options['body']),
@@ -161,37 +159,21 @@ final class ProcessOrders
         return null;
     }
 
-    private function markPaid(Fanclub $fanclub, Trip $trip, Order $order): ?string
+    /** Bulk variant for treasurers: records every open payment request of the order (one confirmation mail each). */
+    private function markPaid(Fanclub $fanclub, Order $order): ?string
     {
-        $items = $order->items->filter(fn (OrderItem $i) => $i->status === OrderItemStatus::PaymentPending);
-        if ($items->isEmpty()) {
-            return 'keine offene Zahlung';
+        $open = $order->paymentRequests->whereNull('paid_at');
+        if ($open->isEmpty()) {
+            return 'keine offene Zahlungsaufforderung';
         }
 
-        OrderItem::query()->whereIn('id', $items->pluck('id'))->update(['status' => OrderItemStatus::Paid]);
-
-        // A request counts as paid once none of its items still waits for money.
-        foreach ($order->paymentRequests->whereNull('paid_at') as $request) {
-            $stillOpen = OrderItem::query()->where('payment_request_id', $request->id)
-                ->where('status', OrderItemStatus::PaymentPending)->exists();
-            if (! $stillOpen) {
-                $request->update(['paid_at' => now()]);
+        foreach ($open as $request) {
+            $mail = app(RecordPayment::class)->applyPaid($fanclub, $request);
+            if ($mail === null) {
+                $this->withoutMail[] = $order->number;
+            } else {
+                $this->mails[] = $mail;
             }
-        }
-
-        $amount = (int) $items->sum('price_cents');
-        Audit::log('order.paid', $order, ['amount_cents' => $amount, 'items' => $items->count()]);
-
-        if (! $order->user) {
-            $this->withoutMail[] = $order->number;
-        } else {
-            $this->mails[] = ['to' => $order->user->email, 'mail' => new PaymentReceivedMail(
-                fanclubName: $fanclub->name,
-                tripTitle: $trip->title(),
-                orderNumber: $order->number,
-                amount: Money::format($amount),
-                orderUrl: route('fanclub.trips.show', ['fanclub' => $fanclub->slug, 'trip' => $trip->id]).'#bestellung',
-            )];
         }
 
         return null;

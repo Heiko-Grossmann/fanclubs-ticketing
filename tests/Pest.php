@@ -34,12 +34,12 @@ pest()->extend(TestCase::class)
 */
 
 /**
- * Active fanclub admin with confirmed 2FA.
+ * Active fanclub admin with confirmed 2FA (optionally also treasurer, who records payments).
  */
-function fanclubAdmin(Fanclub $fanclub): User
+function fanclubAdmin(Fanclub $fanclub, bool $treasurer = false): User
 {
     $user = User::factory()->withTwoFactor()->create();
-    Membership::factory()->for($fanclub)->for($user)->admin()->create();
+    Membership::factory()->for($fanclub)->for($user)->admin()->create(['is_treasurer' => $treasurer]);
 
     return $user;
 }

@@ -20,7 +20,7 @@ Sammelliste aller offenen Wünsche und Aufgaben (Stand 05.12.2026). Punkte, die 
 
 ## Funktionen
 
-- [ ] **Rolle „Kassenwart“ und Bezahlt-Markierung.**
+- [x] **Rolle „Kassenwart“ und Bezahlt-Markierung** – umgesetzt 05.12.2026 (Kasse unter `/{slug}/kasse`, Details in CLAUDE.md → Code-Konventionen). Annahme bestätigt durch Umsetzung: Support-Sitzungen können „bezahlt“ nicht setzen. Vorstand/VIP bleiben vorerst Auswahlliste „Vorabbuchung“ (eine Stufe je Person), keine Kästchen.
   - Neue Rolle je Mitgliedschaft. Der Kassenwart sieht die Bestellübersicht der Fahrten und kann dort nur den Zahlungseingang vermerken (Flag „bezahlt“), sonst nichts ändern.
   - Der Fanclub-Admin vergibt die Rolle, hat sie aber nicht automatisch. Bezahlt setzen darf ein Admin nur, wenn er sich die Rolle selbst gibt. Folge: Die heutige Massenaktion „Als bezahlt markieren“ ist dann nur noch für Kassenwarte sichtbar.
   - Jede Bestellung zeigt den Bezahlt-Status als Symbol (Euro-Zeichen, z. B. grau = offen, grün = bezahlt), per Klick setzbar für Kassenwarte; protokolliert im Audit-Log.

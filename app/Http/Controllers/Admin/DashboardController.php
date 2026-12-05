@@ -9,11 +9,12 @@ use App\Models\Membership;
 use App\Models\SupportSession;
 use App\Models\Trip;
 use App\Tenancy\CurrentFanclub;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(CurrentFanclub $current): View
+    public function __invoke(Request $request, CurrentFanclub $current): View
     {
         $counts = Membership::query()
             ->selectRaw('status, count(*) as total')
@@ -41,6 +42,7 @@ class DashboardController extends Controller
             'pendingCount' => (int) ($counts[MembershipStatus::Pending->value] ?? 0),
             'activeCount' => (int) ($counts[MembershipStatus::Active->value] ?? 0),
             'adminCount' => $adminCount,
+            'isTreasurer' => OrderController::isTreasurer($request),
         ]);
     }
 }

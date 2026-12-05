@@ -25,6 +25,7 @@ Die Anmeldung gilt für die ganze Seite: Zum Rollenwechsel abmelden oder je Roll
 | Plattform-Admin | `<basis>/plattform/anmelden` | `<basis>/plattform` (Fanclubs, Anfragen, Freischalten); Support-Team und Support-Sitzungen unter `<basis>/plattform/support` | ja |
 | Support | `<basis>/plattform/anmelden` (wird vom Plattform-Admin unter `<basis>/plattform/support` angelegt, nur mit Firmenadresse; Konten des Plattform-Teams sind nie Fanclub-Mitglied, dafür private Adresse nutzen) | `<basis>/plattform/support`: Support-Sitzung mit Anlass starten → Admin-Bereich des Fanclubs für 2 Stunden, dazu die Mitgliederansicht als Vorschau (nur ansehen, nicht buchen); für den Fanclub sichtbar, Aktionen als „Support“ protokolliert | ja |
 | Fanclub-Admin | `<basis>/<slug>/anmelden` | Startseite des Fanclubs, Button „Admin-Bereich“ → `<basis>/<slug>/admin` | ja, beim ersten Öffnen des Admin-Bereichs |
+| Kassenwart (vom Fanclub-Admin vergeben, auch zusätzlich zur Admin-Rolle) | `<basis>/<slug>/anmelden` | Startseite des Fanclubs, Button „Kasse“ → `<basis>/<slug>/kasse`: Zahlungseingänge je Zahlungsaufforderung vermerken, Bankverbindung lesen | ja, beim ersten Öffnen der Kasse |
 | Mitglied (Adresse auf der Mitgliederliste) | `<basis>/<slug>/anmelden` | sofort freigeschaltet als „Mitglied“, sieht die Fahrten | nein |
 | Neue Person (Adresse nicht auf der Liste) | `<basis>/<slug>/anmelden` | Name angeben, wartet auf Freigabe durch den Fanclub-Admin (als Mitglied oder Nichtmitglied) | nein |
 | Nichtmitglied | `<basis>/<slug>/anmelden` | sieht die Fahrten, bucht erst ab der Freigabe der Restplätze | nein |
@@ -41,6 +42,7 @@ Weitere öffentliche Seiten: `<basis>/impressum`, `<basis>/datenschutz`, `<basis
 | `plattform@example.test` | Plattform-Admin |
 | `support@example.test` | Support |
 | `admin@example.test` | Fanclub-Admin `/nordtribuene` |
+| `kasse@example.test` | Kassenwart `/nordtribuene` (ohne Admin-Rolle) |
 | `vorstand@example.test`, `vip@example.test` | Mitglied mit Vorabbuchung |
 | `mitglied@example.test` | Mitglied |
 | `gast@example.test` | Nichtmitglied |

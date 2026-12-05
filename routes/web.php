@@ -16,6 +16,7 @@ use App\Http\Controllers\Platform\FanclubAdminController;
 use App\Http\Controllers\Platform\FanclubController;
 use App\Http\Controllers\Platform\SupportController;
 use App\Http\Controllers\Platform\SupportTeamController;
+use App\Http\Controllers\TreasuryController;
 use App\Http\Controllers\TripController;
 use Illuminate\Support\Facades\Route;
 
@@ -105,6 +106,17 @@ Route::prefix('{fanclub}')
             Route::patch('/fahrten/{trip}/positionen/{item}/email', [OrderController::class, 'updateEmail'])->name('trips.items.email');
             Route::post('/fahrten/{trip}/positionen/{item}/abgeben', [OrderController::class, 'giveBack'])->name('trips.items.give-back');
         });
+
+        // Treasurer ("Kassenwart"): records incoming payments; admins only with the flag, never in support sessions.
+        Route::prefix('kasse')
+            ->middleware(['auth', 'fanclub.treasurer', 'two-factor'])
+            ->name('treasury.')
+            ->group(function () {
+                Route::get('/', [TreasuryController::class, 'index'])->name('index');
+                Route::get('/fahrten/{trip}', [TreasuryController::class, 'trip'])->whereNumber('trip')->name('trip');
+                Route::post('/zahlungen/{payment}', [TreasuryController::class, 'markPaid'])->whereNumber('payment')->name('payments.paid');
+                Route::delete('/zahlungen/{payment}', [TreasuryController::class, 'revert'])->whereNumber('payment')->name('payments.revert');
+            });
 
         Route::prefix('admin')
             ->middleware(['auth', 'fanclub.admin', 'two-factor'])

@@ -16,7 +16,7 @@ beforeEach(function () {
     $this->fanclub = Fanclub::factory()->create([
         'settings' => ['bank' => ['holder' => 'Fanclub e.V.', 'iban' => 'DE89370400440532013000', 'bic' => null]],
     ]);
-    $this->admin = fanclubAdmin($this->fanclub);
+    $this->admin = fanclubAdmin($this->fanclub, treasurer: true);
 });
 
 /** Two orders on the trip; the account behind the second one is deleted afterwards. */

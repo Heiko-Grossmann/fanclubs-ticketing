@@ -68,6 +68,8 @@ class OrderController extends Controller
             'hasMemberList' => ! $matcher->isEmpty(),
             'filters' => $filters,
             'bank' => $fanclub->bankAccount(),
+            // only treasurers record payments, admins need the flag too; never in support sessions
+            'isTreasurer' => self::isTreasurer($request),
             'suggestedDueOn' => $fanclub->suggestedPaymentDueDate($trip),
             'log' => $this->changeLog($fanclub, $trip, $orders),
             'counts' => [
@@ -99,6 +101,8 @@ class OrderController extends Controller
             'due_on' => 'Zahlungsfrist', 'subject' => 'Betreff', 'body' => 'Nachricht', 'orders' => 'Bestellungen',
         ]);
 
+        abort_if($data['action'] === 'mark_paid' && ! self::isTreasurer($request), 403, 'Zahlungseingänge vermerken nur Kassenwarte.');
+
         $result = $process->handle($fanclub, $trip, $data['action'], array_map('intval', $data['orders']), array_filter([
             'due_on' => isset($data['due_on']) ? CarbonImmutable::createFromFormat('!Y-m-d', $data['due_on']) : null,
             'subject' => isset($data['subject']) ? trim($data['subject']) : null,
@@ -125,6 +129,11 @@ class OrderController extends Controller
         $message .= self::promotedNote($result['promoted'] ?? 0);
 
         return back()->with('status', $message);
+    }
+
+    public static function isTreasurer(Request $request): bool
+    {
+        return (bool) $request->attributes->get('membership')?->isActiveTreasurer();
     }
 
     private static function promotedNote(int $promoted): string

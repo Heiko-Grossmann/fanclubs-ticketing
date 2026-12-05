@@ -1,7 +1,7 @@
 <x-layouts.app title="Zwei-Faktor-Code">
     <div class="card mx-auto max-w-md">
         <h2 class="text-3xl">Code aus der Authenticator-App</h2>
-        <p class="mt-2 text-sm text-zinc-600">Für den Admin-Bereich brauchen wir einmal pro Sitzung den aktuellen Code aus deiner App.</p>
+        <p class="mt-2 text-sm text-zinc-600">Für den Admin-Bereich und die Kasse brauchen wir einmal pro Sitzung den aktuellen Code aus deiner App.</p>
 
         <form method="POST" action="{{ route('two-factor.verify') }}" class="mt-5 grid gap-4">
             @csrf

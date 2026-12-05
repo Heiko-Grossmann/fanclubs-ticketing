@@ -59,4 +59,9 @@ class MembershipFactory extends Factory
     {
         return $this->state(fn () => ['role' => MembershipRole::Admin]);
     }
+
+    public function treasurer(): static
+    {
+        return $this->state(fn () => ['is_treasurer' => true]);
+    }
 }

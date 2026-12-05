@@ -63,7 +63,7 @@
                 <div>
                     <h1 class="text-4xl">Hallo {{ auth()->user()->first_name }}</h1>
                     <p class="mt-1 text-sm text-zinc-600">
-                        {{ $membership->isActiveAdmin() ? 'Admin · ' : '' }}{{ $membership->clubMemberLabel() }}
+                        {{ $membership->isActiveAdmin() ? 'Admin · ' : '' }}{{ $membership->isActiveTreasurer() ? 'Kassenwart · ' : '' }}{{ $membership->clubMemberLabel() }}
                         @unless ($membership->is_club_member)
                             – du kannst buchen, sobald die Restplätze für Nichtmitglieder freigegeben sind.
                         @endunless
@@ -72,9 +72,14 @@
                         @endif
                     </p>
                 </div>
-                @if ($membership->isActiveAdmin())
-                    <a href="{{ route('fanclub.admin.dashboard') }}" class="btn btn-dark">Admin-Bereich</a>
-                @endif
+                <div class="flex flex-wrap gap-2">
+                    @if ($membership->isActiveTreasurer())
+                        <a href="{{ route('fanclub.treasury.index') }}" class="btn {{ $membership->isActiveAdmin() ? '' : 'btn-dark' }}">Kasse</a>
+                    @endif
+                    @if ($membership->isActiveAdmin())
+                        <a href="{{ route('fanclub.admin.dashboard') }}" class="btn btn-dark">Admin-Bereich</a>
+                    @endif
+                </div>
                 @endif
             </div>
 

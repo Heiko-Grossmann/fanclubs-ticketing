@@ -20,7 +20,7 @@ beforeEach(function () {
         'settings' => ['bank' => ['holder' => 'Fanclub Nordtribüne e.V.', 'iban' => 'DE89370400440532013000', 'bic' => 'COBADEFFXXX']],
     ]);
     $this->member = member($this->fanclub);
-    $this->admin = fanclubAdmin($this->fanclub);
+    $this->admin = fanclubAdmin($this->fanclub, treasurer: true);
     $this->trip = Trip::factory()->for($this->fanclub)->inMemberPhase()
         ->withCategories([['Stehplatz', 5, 1800], ['Sitzplatz', 2, 4200]])
         ->create(['bus_seats' => 10, 'bus_price_cents' => 2500, 'match_date' => today()->addDays(20)]);

@@ -78,17 +78,25 @@ class MemberController extends Controller
             'role' => ['sometimes', Rule::enum(MembershipRole::class)],
             'advance_access' => ['sometimes', Rule::enum(AdvanceAccess::class)],
             'is_club_member' => ['sometimes', 'boolean'],
+            // roles as checkboxes: admin maps to the role, treasurer is a separate flag (never implied by admin)
+            'is_admin' => ['sometimes', 'boolean'],
+            'is_treasurer' => ['sometimes', 'boolean'],
         ]);
 
         $actor = $request->user();
         $before = [
             'status' => $membership->status,
             'role' => $membership->role,
+            'is_treasurer' => $membership->is_treasurer,
             'advance_access' => $membership->advance_access,
             'is_club_member' => $membership->is_club_member,
         ];
         $newStatus = isset($data['status']) ? MembershipStatus::from($data['status']) : $membership->status;
-        $newRole = isset($data['role']) ? MembershipRole::from($data['role']) : $membership->role;
+        $newRole = match (true) {
+            isset($data['is_admin']) => $data['is_admin'] ? MembershipRole::Admin : MembershipRole::Member,
+            isset($data['role']) => MembershipRole::from($data['role']),
+            default => $membership->role,
+        };
 
         $changesOwnAccess = $membership->user_id === $actor->getKey()
             && ($newStatus !== $before['status'] || $newRole !== $before['role']);
@@ -117,6 +125,9 @@ class MemberController extends Controller
             $membership->role = $newRole;
             if (isset($data['advance_access'])) {
                 $membership->advance_access = AdvanceAccess::from($data['advance_access']);
+            }
+            if (isset($data['is_treasurer'])) {
+                $membership->is_treasurer = (bool) $data['is_treasurer'];
             }
             if (isset($data['is_club_member'])) {
                 $membership->is_club_member = (bool) $data['is_club_member'];

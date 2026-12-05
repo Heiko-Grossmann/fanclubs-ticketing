@@ -2,7 +2,7 @@
     <div class="card mx-auto max-w-lg">
         <h2 class="text-3xl">Zwei-Faktor-Anmeldung einrichten</h2>
         <p class="mt-2 text-sm text-zinc-600">
-            Admin-Bereiche sind zusätzlich mit einem Code aus einer Authenticator-App geschützt
+            Admin-Bereiche und die Kasse sind zusätzlich mit einem Code aus einer Authenticator-App geschützt
             (z. B. 2FAS, Aegis, Google oder Microsoft Authenticator).
         </p>
 

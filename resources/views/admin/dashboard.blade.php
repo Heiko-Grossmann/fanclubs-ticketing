@@ -30,6 +30,9 @@
         <a href="{{ route('fanclub.admin.trips.index') }}" class="btn btn-dark">Fahrten verwalten</a>
         <a href="{{ route('fanclub.admin.members.index') }}" class="btn btn-dark">Mitglieder verwalten</a>
         <a href="{{ route('fanclub.admin.member-list.index') }}" class="btn">Mitgliederliste (Abgleich)</a>
+        @if ($isTreasurer)
+            <a href="{{ route('fanclub.treasury.index') }}" class="btn">Kasse</a>
+        @endif
         <a href="{{ route('fanclub.admin.settings.edit') }}" class="btn">Einstellungen</a>
         <a href="{{ route('fanclub.home') }}" class="btn">Zur Mitgliederansicht</a>
     </div>

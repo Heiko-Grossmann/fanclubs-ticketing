@@ -18,7 +18,7 @@ use LogicException;
 /**
  * A user's access to one fanclub: role, approval status and early booking entitlement.
  */
-#[Fillable(['fanclub_id', 'user_id', 'role', 'status', 'advance_access', 'is_club_member', 'approved_at', 'approved_by', 'rejected_at'])]
+#[Fillable(['fanclub_id', 'user_id', 'role', 'is_treasurer', 'status', 'advance_access', 'is_club_member', 'approved_at', 'approved_by', 'rejected_at'])]
 class Membership extends Model
 {
     use BelongsToFanclub;
@@ -36,6 +36,7 @@ class Membership extends Model
         'status' => 'pending',
         'advance_access' => 'none',
         'is_club_member' => false,
+        'is_treasurer' => false,
     ];
 
     /**
@@ -48,6 +49,7 @@ class Membership extends Model
             'status' => MembershipStatus::class,
             'advance_access' => AdvanceAccess::class,
             'is_club_member' => 'boolean',
+            'is_treasurer' => 'boolean',
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',
         ];
@@ -84,6 +86,12 @@ class Membership extends Model
     public function isActiveAdmin(): bool
     {
         return $this->isActive() && $this->role === MembershipRole::Admin;
+    }
+
+    /** Treasurers record incoming payments; admins need the flag as well, it is never implied. */
+    public function isActiveTreasurer(): bool
+    {
+        return $this->isActive() && $this->is_treasurer;
     }
 
     /** Whether this member may book in the advance phase (board or VIP, fanclub members only). */

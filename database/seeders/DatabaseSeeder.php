@@ -49,6 +49,10 @@ class DatabaseSeeder extends Seeder
         $vip = User::factory()->create(['first_name' => 'Kai', 'last_name' => 'Neumann', 'email' => 'vip@example.test']);
         Membership::factory()->for($fanclub)->for($vip)->create(['advance_access' => AdvanceAccess::Vip]);
 
+        // Treasurer without admin role: records payments, no access to the admin area (2FA on first visit of /kasse).
+        $treasurer = User::factory()->create(['first_name' => 'Petra', 'last_name' => 'Kasse', 'email' => 'kasse@example.test']);
+        Membership::factory()->for($fanclub)->for($treasurer)->treasurer()->create();
+
         $guest = User::factory()->create(['first_name' => 'Tom', 'last_name' => 'Gast', 'email' => 'gast@example.test']);
         Membership::factory()->for($fanclub)->for($guest)->nonMember()->create();
 

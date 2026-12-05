@@ -14,7 +14,7 @@
     $logLabels = [
         'trip.created' => 'Fahrt angelegt', 'trip.updated' => 'Fahrt geändert', 'trip.opened_for_non_members' => 'Für Nichtmitglieder freigegeben',
         'trip.exported' => 'Export', 'order.validated' => 'Als gültig markiert', 'order.payment_requested' => 'Zahlungsaufforderung',
-        'order.paid' => 'Bezahlt', 'order.assigned' => 'Zugewiesen', 'order.message_sent' => 'Nachricht gesendet', 'order.declined' => 'Absage gesendet',
+        'order.paid' => 'Bezahlt', 'order.payment_reverted' => 'Zahlung zurückgenommen', 'order.assigned' => 'Zugewiesen', 'order.message_sent' => 'Nachricht gesendet', 'order.declined' => 'Absage gesendet',
         'order_item.allocate' => 'Zugeteilt', 'order_item.waitlist' => 'Warteliste', 'order_item.reject' => 'Abgelehnt', 'order_item.group_dissolved' => 'Gruppe aufgelöst',
         'order_item.confirm_return' => 'Abgabe bestätigt', 'order_item.decline_return' => 'Abgabe abgelehnt',
         'order_item.email_changed' => 'Ticket-E-Mail geändert', 'order_item.return_requested' => 'Abgabe beantragt',
@@ -97,6 +97,12 @@
             <a class="underline" href="{{ route('fanclub.admin.settings.edit') }}">In den Einstellungen hinterlegen</a>
         </p>
     @endunless
+    @unless ($isTreasurer)
+        <p class="mt-4 rounded-lg border border-zinc-200 bg-chalk px-4 py-3 text-sm">
+            Zahlungseingänge vermerkt der Kassenwart (Euro-Zeichen: grau = offen, grün = bezahlt). Auch Admins brauchen dafür die Rolle Kassenwart
+            (<a class="underline" href="{{ route('fanclub.admin.members.index') }}">Mitglieder</a>).
+        </p>
+    @endunless
     @unless ($hasMemberList)
         <p class="mt-4 rounded-lg border border-zinc-200 bg-chalk px-4 py-3 text-sm">
             Keine Mitgliederliste hinterlegt: Mitglieder-Tickets prüfst du manuell.
@@ -174,7 +180,9 @@
                         <option value="">Bitte wählen</option>
                         <option value="validate">Als gültig markieren</option>
                         <option value="request_payment" @disabled(! $bank)>Zahlungsaufforderung senden</option>
-                        <option value="mark_paid">Als bezahlt markieren</option>
+                        @if ($isTreasurer)
+                            <option value="mark_paid">Als bezahlt markieren (Kassenwart)</option>
+                        @endif
                         <option value="mark_assigned">Als zugewiesen markieren</option>
                         <option value="confirm_returns">Abgabe bestätigen</option>
                         <option value="decline">Absage senden (offene Anfragen und Warteliste)</option>
@@ -245,6 +253,7 @@
                                 <button type="submit" class="btn btn-dark btn-sm">Als gültig markieren</button>
                             </form>
                         @endif
+                        <x-payment-state :order="$order" />
                         <b class="tabular-nums">{{ Money::format($order->openTotalCents()) }}</b>
                     </div>
                 </div>
@@ -319,19 +328,7 @@
                 @if ($order->paymentRequests->isNotEmpty())
                     <div class="mt-3 grid gap-1 rounded-xl bg-chalk px-4 py-3 text-sm">
                         @foreach ($order->paymentRequests as $pr)
-                            <div class="flex flex-wrap justify-between gap-2">
-                                <span>Zahlungsaufforderung <b>{{ $pr->reference }}</b> vom {{ $pr->sent_at->isoFormat('DD.MM.') }}, fällig {{ $pr->due_on->isoFormat('DD.MM.YYYY') }}</span>
-                                <span>
-                                    <b class="tabular-nums">{{ Money::format($pr->amount_cents) }}</b>
-                                    @if ($pr->isPaid())
-                                        <span class="chip bg-green-50 text-green-800">bezahlt {{ $pr->paid_at->isoFormat('DD.MM.') }}</span>
-                                    @elseif ($pr->due_on->lt(today()))
-                                        <span class="chip bg-red-50 text-red-800">überfällig</span>
-                                    @else
-                                        <span class="chip">offen</span>
-                                    @endif
-                                </span>
-                            </div>
+                            <x-payment-row :payment="$pr" :editable="$isTreasurer" />
                         @endforeach
                     </div>
                 @endif

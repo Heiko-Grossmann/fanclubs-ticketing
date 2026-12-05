@@ -89,6 +89,24 @@ class Order extends Model
         return sprintf('%d-%04d', $year, $sequence);
     }
 
+    /**
+     * Payment state over all payment requests: null (none sent), "open", "partial" or "paid".
+     */
+    public function paymentState(): ?string
+    {
+        $requests = $this->paymentRequests;
+        if ($requests->isEmpty()) {
+            return null;
+        }
+        $paid = $requests->filter->isPaid()->count();
+
+        return match (true) {
+            $paid === 0 => 'open',
+            $paid === $requests->count() => 'paid',
+            default => 'partial',
+        };
+    }
+
     public function hasItemWithStatus(OrderItemStatus ...$statuses): bool
     {
         return $this->items->contains(fn (OrderItem $i) => in_array($i->status, $statuses, true));

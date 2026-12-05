@@ -3,6 +3,7 @@
 use App\Http\Middleware\ClearFanclubContext;
 use App\Http\Middleware\EnsureFanclubAdmin;
 use App\Http\Middleware\EnsureFanclubMember;
+use App\Http\Middleware\EnsureFanclubTreasurer;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsurePlatformSupport;
 use App\Http\Middleware\RequireTwoFactor;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'fanclub' => ResolveFanclub::class,
             'fanclub.admin' => EnsureFanclubAdmin::class,
             'fanclub.member' => EnsureFanclubMember::class,
+            'fanclub.treasurer' => EnsureFanclubTreasurer::class,
             'platform.admin' => EnsurePlatformAdmin::class,
             'platform.support' => EnsurePlatformSupport::class,
             'two-factor' => RequireTwoFactor::class,
