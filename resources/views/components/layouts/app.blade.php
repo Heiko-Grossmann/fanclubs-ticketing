@@ -33,6 +33,8 @@
             </a>
             @auth
                 <x-account-menu :fanclub="$fanclub" :support-session="$supportSession ?? null" />
+            @else
+                <a href="{{ $fanclub ? route('fanclub.help') : route('help') }}" class="shrink-0 rounded-md bg-white/15 px-3 py-1.5 text-sm font-medium hover:bg-white/25">Hilfe</a>
             @endauth
         </div>
     </header>

@@ -1,5 +1,5 @@
-<x-layouts.app title="Mein Konto">
-    <h1 class="text-4xl">Mein Konto</h1>
+<x-layouts.app title="Über mich">
+    <h1 class="text-4xl">Über mich</h1>
 
     <div class="mt-6 grid gap-6">
         <section class="card">

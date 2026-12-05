@@ -13,12 +13,14 @@ use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\FanclubHomeController;
 use App\Http\Controllers\FanclubLogoController;
 use App\Http\Controllers\FanclubRequestController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LogoUploadController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Platform\FanclubAdminController;
 use App\Http\Controllers\Platform\FanclubController;
 use App\Http\Controllers\Platform\SupportController;
 use App\Http\Controllers\Platform\SupportTeamController;
+use App\Http\Controllers\SupportRequestController;
 use App\Http\Controllers\TreasuryController;
 use App\Http\Controllers\TripController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +33,7 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'home')->name('home');
 Route::view('/impressum', 'legal.imprint')->name('imprint');
 Route::view('/datenschutz', 'legal.privacy')->name('privacy');
+Route::get('/hilfe', HelpController::class)->name('help');
 
 Route::get('/fanclub-anfragen', [FanclubRequestController::class, 'create'])->name('fanclub-request.create');
 Route::post('/fanclub-anfragen', [FanclubRequestController::class, 'store'])
@@ -40,6 +43,8 @@ Route::post('/fanclub-anfragen', [FanclubRequestController::class, 'store'])
 Route::middleware('auth')->group(function () {
     Route::get('/konto', [AccountController::class, 'show'])->name('account');
     Route::post('/konto/abmelden-ueberall', [AccountController::class, 'logoutOtherDevices'])->name('account.logout-others');
+    Route::get('/support', [SupportRequestController::class, 'create'])->name('support-request.create');
+    Route::post('/support', [SupportRequestController::class, 'store'])->middleware('throttle:support-request')->name('support-request.store');
 });
 
 Route::middleware('auth')->prefix('zwei-faktor')->name('two-factor.')->group(function () {
@@ -98,6 +103,9 @@ Route::prefix('{fanclub}')
         Route::post('/mitgliedschaft', [FanclubHomeController::class, 'requestMembership'])->middleware('auth')->name('membership.request');
         Route::get('/konto', [AccountController::class, 'show'])->middleware('auth')->name('account');
         Route::post('/konto/abmelden-ueberall', [AccountController::class, 'logoutOtherDevices'])->middleware('auth')->name('account.logout-others');
+        Route::get('/hilfe', HelpController::class)->name('help');
+        Route::get('/support', [SupportRequestController::class, 'create'])->middleware('auth')->name('support-request.create');
+        Route::post('/support', [SupportRequestController::class, 'store'])->middleware(['auth', 'throttle:support-request'])->name('support-request.store');
 
         Route::get('/anmelden', [LoginController::class, 'showEmailForm'])->name('login');
         Route::post('/anmelden', [LoginController::class, 'sendCode'])->name('login.send');

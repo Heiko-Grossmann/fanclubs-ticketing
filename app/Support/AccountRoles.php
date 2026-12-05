@@ -51,11 +51,20 @@ final class AccountRoles
             return $platform;
         }
 
-        $membership = Membership::acrossFanclubs()
+        $membership = self::membershipIn($user, $fanclub);
+
+        return $membership === null ? ['Kein Zugang zu diesem Fanclub'] : self::membership($membership);
+    }
+
+    public static function membershipIn(User $user, ?Fanclub $fanclub): ?Membership
+    {
+        if ($fanclub === null) {
+            return null;
+        }
+
+        return Membership::acrossFanclubs()
             ->where('fanclub_id', $fanclub->getKey())
             ->where('user_id', $user->getKey())
             ->first();
-
-        return $membership === null ? ['Kein Zugang zu diesem Fanclub'] : self::membership($membership);
     }
 }

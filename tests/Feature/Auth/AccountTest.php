@@ -18,7 +18,7 @@ it('shows e-mail and the role in the current fanclub in the header menu', functi
     actingWithTwoFactor($this->user)->get("/{$this->fanclub->slug}")->assertOk()
         ->assertSee($this->user->email)
         ->assertSee('Admin · Kassenwart · Mitglied')
-        ->assertSee('Mein Konto');
+        ->assertSee('Über mich');
 
     actingWithTwoFactor($this->user)->get("/{$this->other->slug}")->assertOk()
         ->assertSee('Nichtmitglied')
@@ -35,7 +35,7 @@ it('shows platform roles for platform staff', function () {
 
 it('lists all fanclubs with roles on the account page, nothing of other users', function () {
     $response = $this->actingAs($this->user)->get('/konto')->assertOk()
-        ->assertSee('Mein Konto')
+        ->assertSee('Über mich')
         ->assertSee($this->user->email)
         ->assertSee('Nordkurve Süd')
         ->assertSee('Admin · Kassenwart · Mitglied')

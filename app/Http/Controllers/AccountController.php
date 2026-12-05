@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
- * "Mein Konto": e-mail, access and roles in every fanclub, two-factor status and signed-in devices.
+ * "Über mich" (menu): e-mail, access and roles in every fanclub, two-factor status and signed-in devices.
  * Reachable as /konto and /{slug}/konto (same page, the latter keeps the fanclub's look).
  */
 class AccountController extends Controller

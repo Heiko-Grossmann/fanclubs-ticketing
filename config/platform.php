@@ -12,6 +12,12 @@ return [
     'support_session_minutes' => (int) env('SUPPORT_SESSION_MINUTES', 120),
 
     /*
+    | Recipient of the support form (menu → Support). Empty: the form and the menu entry are hidden.
+    | Later support@ of the platform domain; until then set per environment in the server .env only.
+    */
+    'support_email' => env('SUPPORT_EMAIL'),
+
+    /*
     | Limits for login code mails (abuse protection, not plan limits). "Known" = an account exists or the address
     | is on the fanclub's member list; members at a booking start are never affected by the caps for new addresses.
     | New addresses beyond the hourly caps get no mail (same response, warning in the log), so the caps reveal nothing.

@@ -39,7 +39,7 @@ class Fanclub extends Model
     public const RESERVED_SLUGS = [
         'plattform', 'admin', 'api', 'anmelden', 'abmelden', 'registrieren', 'fanclub-anfragen',
         'zwei-faktor', 'impressum', 'datenschutz', 'agb', 'hilfe', 'kontakt', 'login', 'logout',
-        'up', 'build', 'storage', 'fonts', 'livewire', 'vendor', 'robots', 'favicon', 'neu', 'konto',
+        'up', 'build', 'storage', 'fonts', 'livewire', 'vendor', 'robots', 'favicon', 'neu', 'konto', 'support',
     ];
 
     /** Payment must arrive before the tickets are assigned on the club's website. */

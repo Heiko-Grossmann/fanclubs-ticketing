@@ -43,5 +43,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('booking', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
         // Free-seat polling of the booking form (every 15 s per open form, several tabs allowed).
         RateLimiter::for('availability', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
+        // Support form (menu → Support): mail to the platform team per account.
+        RateLimiter::for('support-request', fn (Request $request) => Limit::perHour(5)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
     }
 }
