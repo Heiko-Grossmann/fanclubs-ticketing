@@ -1,0 +1,66 @@
+# Mail-Anbieter: Vergleich als Ersatz für Brevo
+
+Stand 05.12.2026. Alle Aussagen aus den offiziellen Seiten der Anbieter (Doku, Preise, AVV), abgerufen am 05.12.2026. Was nicht belegbar war, steht als **offen**. Die Kernaussagen zu Scaleway und Lettermint wurden ein zweites Mal direkt an der Quelle geprüft (wörtliche Zitate). Unabhängige Messungen der Zustellbarkeit bei GMX, Web.de oder T-Online gibt es für keinen Anbieter; das klärt nur ein eigener Probeversand.
+
+## Warum ein Wechsel
+
+Brevo schreibt in Transaktionsmails alle Links auf `sendibt3.com` um, setzt ein Öffnungs-Pixel und einen List-Unsubscribe-Header. GMX stuft die Mails deshalb als Spam ein (`junk:10`), obwohl SPF, DKIM und DMARC bestehen. Abschalten lässt sich das laut Brevo nur im Enterprise-Tarif auf Anfrage; der API-Parameter `removeTrackingPixel` wirkt ebenfalls nur dort, und die Link-Umschreibung bleibt auch bei „anonymem Tracking“ ([Anymail-Doku](https://anymail.readthedocs.io/esps/brevo/), [Brevo-API](https://developers.brevo.com/reference/send-transac-email), [Brevo-Community](https://community.brevo.com/t/no-way-to-disable-by-option-tracking-in-transactional-e-mail/201/28)).
+
+## K.-o.-Kriterien
+
+1. Kein erzwungenes Tracking: keine Pixel, keine Link-Umschreibung (mindestens dauerhaft abschaltbar, belegt in der Doku).
+2. Kein automatischer List-Unsubscribe bei Transaktionsmails.
+3. Verarbeitung in der EU, AVV nach Art. 28 DSGVO.
+4. SMTP oder Laravel-Treiber, eigene Domain mit DKIM/SPF.
+
+## Übersicht
+
+| | Scaleway TEM | Lettermint | Mailgun (EU) | Mailjet | Sweego | Postmark | Amazon SES (Frankfurt) | Brevo |
+|---|---|---|---|---|---|---|---|---|
+| Tracking | **gibt es nicht** | standardmäßig aus | per Header/Domain abschaltbar, Standard offen | per Header abschaltbar, Standard offen | je Domain; Klick-Tracking nicht je Mail abschaltbar | standardmäßig aus | nur mit Configuration Set | **erzwungen** |
+| List-Unsubscribe bei Transaktion | nein (Inhalt unverändert) | nein | nur wenn eingeschaltet | offen | nein (`transac`) | nein | nur auf Anforderung | **ja, erzwungen** |
+| Firma / Daten | FR / nur Paris | NL / NL, DE | US-Firma (Sinch) / EU-Region, Kontodaten global | Sinch (SE) / EU | FR / FR, NL | US / **nur USA** | US / Frankfurt, Zusage offen | FR / FR |
+| Unterauftragsverarbeiter außerhalb EU | keine für TEM | keine | ja (Google LLC, Mailgun Inc. u. a.) | ja (u. a. Mailgun Inc., Support) | keine | ja | ja | offen |
+| Laravel | SMTP | **eigener Treiber** | eigener Treiber | SMTP | SMTP | eigener Treiber | eigener Treiber | SMTP |
+| Absender-Domain | eigene, DKIM + SPF; eigener Return-Path offen | eigene, DKIM + Return-Path-CNAME | Subdomain empfohlen | eigene; Return-Path per Ticket | **Subdomain Pflicht** | eigene, DKIM + Return-Path | eigene, Easy DKIM + MAIL FROM | eigene |
+| Kosten 5.000 / 50.000 Mails | ≈ 1,20 € / ≈ 12,50 € | 10 € / 40 € | 15 $ / 35 $ | ab 16,20 € / offen | 10 € / 25 € | 15 $ / 55 $ | ≈ 0,50 $ / ≈ 5 $ | offen |
+| Inhalte gespeichert | bis Zustellung, Backups 7 Tage | **28 Tage** (änderbar nur Pro) | 1–5 Tage Logs | offen | 7–90 Tage Logs | 45 Tage | keine Logs ohne Zusatzdienst | offen |
+| Bewertung | **Empfehlung** | Ersatzkandidat | möglich, US-Bezug | Fragen offen | Subdomain-Zwang | Daten in USA | US, Aufwand | ausgeschlossen |
+
+## Empfehlung: Scaleway Transactional Email
+
+**Gründe:**
+- Tracking ist nicht nur abschaltbar, es existiert nicht: „Transactional Email does not add tracking pixels, rewrite links, track clicks, or measure recipient engagement.“ Inhalt und Header gehen unverändert hinaus, ergänzt werden nur technische Header zur Absenderdomain ([Datenschutz-Doku](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/), Quelle im [Doku-Repository](https://github.com/scaleway/docs-content/blob/main/pages/transactional-email/reference-content/data-privacy.mdx)).
+- Nur Region Paris; laut Doku wird nichts außerhalb der EU repliziert, zwischengespeichert oder gesichert. Für TEM keine eigenen Unterauftragsverarbeiter ([Unterauftragsverarbeiter](https://www.scaleway.com/en/subprocessorlist/)). AVV: [Vertragsseite](https://www.scaleway.com/en/contracts/).
+- Inhalte werden nach der Zustellung gelöscht (spätestens nach den Zustellversuchen), verschlüsselte Backups bleiben 7 Tage. Für Login-Codes und Zahlungsaufforderungen besser als 28 Tage (Lettermint) oder 45 Tage (Postmark).
+- SMTP `smtp.tem.scaleway.com`, Port 587 mit STARTTLS; in Laravel nur `.env`, kein neues Paket ([SMTP-Doku](https://www.scaleway.com/en/docs/transactional-email/reference-content/smtp-configuration/)).
+- Günstig: 300 Mails im Monat frei, danach 0,25 € je 1.000, keine Grundgebühr.
+- Am Markt seit Mai 2023, Betreiber ist ein großer europäischer Cloud-Anbieter.
+
+**Einschränkungen, vor dem Livegang zu klären:**
+- **Kontingent:** Standard sind 10.000 Mails im Monat. Erhöhung über den Support nach Prüfung von Zahlungsmittel und Identität ([Limits](https://www.scaleway.com/en/docs/transactional-email/reference-content/tem-capabilities-and-limits/)). Rechtzeitig beantragen; außerdem nach Grenzen je Minute fragen (Spitzen am Buchungsstart).
+- **Metadaten** (Absender, Empfänger, Betreff, IP, Zustellversuche) bleiben gespeichert, solange die Domain aktiv ist; Scaleway will das 2027 verkürzen. In Datenschutzerklärung und Löschkonzept aufnehmen; Betreffzeilen enthalten bei uns Fanclub-Namen, aber keine Login-Codes.
+- **Eigener Return-Path** nicht dokumentiert (offen). DMARC besteht trotzdem über DKIM auf der eigenen Domain; SPF bekommt `include:_spf.tem.scaleway.com`.
+- Höchstens 10 Empfänger je Mail (bei uns immer 1). Keine rekursiven SPF-Includes.
+- Wie der AVV abgeschlossen wird (automatisch mit den AGB oder Unterschrift): offen, beim Anlegen des Kontos prüfen.
+- Keine eigene Mail-Ansicht im Dashboard wie bei Brevo; Fehlersuche über Status und Webhooks.
+
+**Ersatzkandidat: Lettermint** (NL, Tracking standardmäßig aus, eigener Laravel-Treiber, keine Unterauftragsverarbeiter außerhalb der EU, [Tracking](https://lettermint.co/docs/platform/emails/tracking/introduction), [AVV](https://lettermint.co/dpa)). Nachteile: Inhalte werden 28 Tage gespeichert, kürzer nur im Pro-Tarif ([Aufbewahrung](https://lettermint.co/docs/platform/emails/data-retention)); sehr junges Unternehmen (seit 2025); Teamprüfung vor dem Produktivversand.
+
+**Nicht empfohlen:**
+- Postmark: technisch sauber, aber Daten nur in den USA, keine EU-Server geplant ([EU-Datenschutz](https://postmarkapp.com/eu-privacy)).
+- Amazon SES: Tracking nur mit Configuration Set, sehr günstig, aber US-Konzern ohne ausdrückliche Zusage zum Datenort, Sandbox-Antrag und eigener SNS-Endpunkt für Bounces nötig.
+- Mailgun EU: Tracking abschaltbar, aber US-Gesellschaft mit US-Unterauftragsverarbeitern; Logs im kleinen Tarif nur 1 Tag.
+- Mailjet: EU-Hosting, aber Standard des Trackings und List-Unsubscribe bei SMTP offen; Doku nicht automatisch prüfbar. Nur nach Testversand.
+- Sweego: Versand nur über Subdomain (`noreply@mail.…`), Klick-Tracking nicht je Mail abschaltbar.
+- Brevo: Tracking und List-Unsubscribe erzwungen.
+
+## Umstellung (zusammen mit dem Domainwechsel)
+
+1. Scaleway-Konto (CUADRUM) anlegen, Zahlungsmittel und Identität bestätigen, AVV prüfen und ablegen.
+2. Neue Domain in TEM hinzufügen; Scaleway zeigt SPF-, DKIM- und ggf. MX-Werte. Diese in die gesammelte Hoster-Mail aufnehmen (siehe `docs/offene-punkte.md`, Domainwechsel). SPF gemeinsam mit Microsoft 365, z. B. `v=spf1 include:_spf.tem.scaleway.com include:spf.protection.outlook.com -all` (endgültig nach den Angaben beider Dienste).
+3. Kontingent-Erhöhung beantragen (Bedarf bis 50.000 im Monat, Spitzen am Buchungsstart).
+4. Probeversand an eigene Adressen bei GMX, Web.de, Gmail und Outlook: Posteingang statt Spam, Header ohne Tracking, Links unverändert.
+5. `.env` Staging, dann Produktion: `MAIL_HOST=smtp.tem.scaleway.com`, `MAIL_PORT=587`, `MAIL_USERNAME=<Project-ID>`, `MAIL_PASSWORD=<IAM-API-Schlüssel>` (nur in der Server-`.env`), `MAIL_ENCRYPTION=tls`; `.env.*.example` anpassen.
+6. Datenschutzerklärung (`LEGAL_MAIL_PROVIDER`), AVV-Anlage Unterauftragsverarbeiter, TOM, `docs/architektur.md`, `SERVER.md`, CLAUDE.md (Tabelle Technik, Abschnitt Mails) aktualisieren.
+7. Brevo-Konto kündigen, Brevo-DNS-Einträge der alten Domain entfernen lassen.
