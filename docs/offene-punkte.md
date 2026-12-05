@@ -20,7 +20,8 @@ Sammelliste aller offenen Wünsche und Aufgaben (Stand 05.12.2026). Punkte, die 
   - [x] Messbarkeit hergestellt (05.12.2026): Slow-Query-Log ab 0,5 s, Antwortzeit je Anfrage in `~/logs/timing_log`, FPM-Status (`fct-fpm-status`, root), `sysstat` minütlich. Details in `docs/performance.md` → M1–M4.
   - [ ] Vom Nutzer: Uhrzeit, Umgebung und Seite des nächsten Hängers notieren, dann Logs auswerten.
   - Vor dem Livegang: statische Dateien direkt über nginx mit langen Cache-Headern, `innodb_buffer_pool_size` 1 GB, FPM-Pools nach Lasttest dimensionieren (Staging klein).
-  - Lasttest mit k6 (Docker in WSL) gegen Staging, Szenarien S0–S6 in `docs/performance.md`; braucht einen Testdaten-Befehl `app:loadtest-seed` mit vorbereiteten Sitzungen (Code-Sitzung). Ergebnis legt die Obergrenze für das Startzeit-Raster fest.
+  - [x] Lasttest-Werkzeuge gebaut (05.12.2026): `app:loadtest-seed`/`-report`/`-cleanup` und k6-Skripte unter `loadtest/` (Bedienung `loadtest/README.md`), lokal erprobt.
+  - [ ] Lasttest gegen Staging ausführen, Szenarien S0–S6 in `docs/performance.md`. Vorher: Hoster-Fragen, Termin abends unter der Woche, Deploy-Stopp, Fail2Ban-Ausnahme, Mitschnitt auf dem Server (Freigabe nötig). Ergebnis legt die Obergrenze für das Startzeit-Raster fest.
   - Code-Kandidaten nach dem Test: Belegung für die Freiplatz-Abfrage kurz cachen und Intervall streuen, Session- und Rate-Limiter-Schreibzugriffe je Abfrage vermeiden, Login-Code nicht synchron per SMTP.
   - Hardware: vorerst nicht aufrüsten; nach dem Lasttest entscheiden. Beim Hoster klären, ob die 4 vCPU garantiert sind und was ein Upgrade kostet.
 

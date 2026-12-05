@@ -155,6 +155,8 @@ Lastquelle: zuerst der eigene Rechner (WSL). Für mehr als ca. 300 Anfragen/s od
 
 ### Voraussetzungen (App, in der Code-Sitzung umzusetzen)
 
+**Umgesetzt am 05.12.2026, lokal gegen Sail erprobt, auf Staging noch nicht ausgeführt:** `app:loadtest-seed`, `app:loadtest-report` (Überbuchungsprüfung), `app:loadtest-cleanup` und die k6-Skripte `baseline.js` (S0), `availability.js` (S1, S5), `booking-start.js` (S2–S4) mit `loadtest/run.sh`. Bedienung: `loadtest/README.md`. Lokaler Probelauf: 40 Mitglieder auf 2 Fanclubs, Kontingent 20 je Fahrt, 34 Buchungen in 20 s, Warteliste gefüllt, keine Überbuchung, keine Fehler.
+
 1. **Testdaten-Befehl nur für Staging/lokal**, z. B. `php artisan app:loadtest-seed {fanclubs=2} {members=1000}`. Er legt Fanclubs `lasttest-1…n` mit N aktiven Mitgliedern und je einer Fahrt an (Kontingent z. B. 300, Warteliste an, Buchungsstart in X Minuten) und erzeugt für jedes Mitglied eine gültige Sitzung (Zeile in `sessions` plus Cookie-Wert). Ausgabe: CSV mit Cookie je Mitglied, ohne Personendaten. Der Befehl verweigert die Ausführung, wenn `APP_ENV=production`. Ohne ihn müsste jeder virtuelle Nutzer den Login-Code aus dem Log holen; das testet den Mailweg statt der Buchung.
 2. **Aufräum-Befehl** `app:loadtest-cleanup` (löscht die Lasttest-Fanclubs über `DeleteFanclub`).
 3. Mails für Testadressen (`@example.test`) gehen auf Staging ohnehin nicht raus (`RestrictMailRecipients`). Dadurch misst der Test den SMTP-Weg nicht; den separat messen (Szenario S6).
