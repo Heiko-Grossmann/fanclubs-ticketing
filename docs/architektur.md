@@ -300,6 +300,19 @@ flowchart TB
 | Deploy | Datenbank der Umgebung | vor jeder Migration, 5 behalten, nach 30 Tagen gelöscht (`app:apply-retention`) | `shared/backups/` | nur Datenbank (keine Logos aus `shared/storage`); nach 30 Tagen ohne Deploy kein Dump mehr |
 | Offen | externe Kopie per SFTP | – | anderer Anbieter, verschlüsselt | noch einzurichten |
 
+### Messung und Leistung
+
+Seit 05.12.2026, Details, Auswertung und Rückbau in `docs/performance.md`:
+
+| Was | Wo | Aufbewahrung |
+| --- | --- | --- |
+| Antwortzeit je Anfrage (Apache `%D`, ohne IP und Query-String) | `~/logs/timing_log` bzw. `~/logs/staging.fanclubs-ticketing.de/timing_log` (als `fct` lesbar) | 14 Tage |
+| Langsame Datenbankabfragen ab 0,5 s (alle DBs des Servers) | `/var/log/mariadb-slow/slow.log` (nur root) | 14 Tage |
+| Auslastung der PHP-FPM-Pools | `fct-fpm-status` (root, über den FPM-Socket, nicht per HTTP) | live |
+| CPU, Last, RAM, Platte (`sar`) | `/var/log/sa`, jede Minute | 28 Tage |
+
+Eckwerte des Servers: 4 vCPU (Xeon E5-2680 v3), 6 GB RAM; je Umgebung ein FPM-Pool `ondemand` mit höchstens 10 Prozessen; Anfragen laufen nginx → Apache (ModSecurity) → PHP-FPM. Engpass am Buchungsstart ist voraussichtlich die CPU; die Kapazität je Startfenster wird per Lasttest (k6 gegen Staging) bestimmt.
+
 ### Sicherheit (Kurzfassung, Grundlage für die TOM)
 
 - HTTPS mit Let's Encrypt, HTTP leitet um; bis zum Livegang HTTP-Passwort vor der Produktion.
@@ -324,3 +337,4 @@ flowchart TB
 - Eigenes Plesk-Abonnement bzw. eigener Systembenutzer für Staging, sobald weitere Fanclubs dazukommen.
 - Zahlungsabgleich per FinTS auf eigenem Banking-Server (Idee, rechtlich offen), siehe `docs/idee-bankabruf.md`.
 - Externe Überwachung der Erreichbarkeit.
+- Lasttest für den Buchungsstart und Dimensionierung (FPM-Pools, ggf. Hardware-Upgrade, Staging auf eigenen Server), siehe `docs/performance.md`.

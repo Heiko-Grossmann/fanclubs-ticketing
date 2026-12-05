@@ -16,6 +16,14 @@ Sammelliste aller offenen Wünsche und Aufgaben (Stand 05.12.2026). Punkte, die 
 
 ## Betrieb
 
+- [ ] **Performance und Lasttest** (Diagnose 05.12.2026, Details: `docs/performance.md`). Befund: Der Server liegt im Leerlauf (Load 0,2, RAM frei), es gibt keine 5xx-Fehler, keine Sperrkonflikte und keinen Queue-Stau. Der minütliche Cron erzeugt keine Spitzen. Die Hänger beim Testen kommen also nicht von zu schwacher Hardware. Wahrscheinliche Ursachen sind Warten auf Mails (Login-Code synchron über Brevo, GMX-Spam), Deploys während des Testens und Apache-Neustarts durch Plesk. Belegen lässt sich das nicht, weil die Logs keine Antwortzeiten enthalten.
+  - [x] Messbarkeit hergestellt (05.12.2026): Slow-Query-Log ab 0,5 s, Antwortzeit je Anfrage in `~/logs/timing_log`, FPM-Status (`fct-fpm-status`, root), `sysstat` minütlich. Details in `docs/performance.md` → M1–M4.
+  - [ ] Vom Nutzer: Uhrzeit, Umgebung und Seite des nächsten Hängers notieren, dann Logs auswerten.
+  - Vor dem Livegang: statische Dateien direkt über nginx mit langen Cache-Headern, `innodb_buffer_pool_size` 1 GB, FPM-Pools nach Lasttest dimensionieren (Staging klein).
+  - Lasttest mit k6 (Docker in WSL) gegen Staging, Szenarien S0–S6 in `docs/performance.md`; braucht einen Testdaten-Befehl `app:loadtest-seed` mit vorbereiteten Sitzungen (Code-Sitzung). Ergebnis legt die Obergrenze für das Startzeit-Raster fest.
+  - Code-Kandidaten nach dem Test: Belegung für die Freiplatz-Abfrage kurz cachen und Intervall streuen, Session- und Rate-Limiter-Schreibzugriffe je Abfrage vermeiden, Login-Code nicht synchron per SMTP.
+  - Hardware: vorerst nicht aufrüsten; nach dem Lasttest entscheiden. Beim Hoster klären, ob die 4 vCPU garantiert sind und was ein Upgrade kostet.
+
 - [ ] **Postfächer `info@` und `support@` über Microsoft 365 (Konto der CUADRUM)**, Umsetzung später (entschieden 04.12.2026). Zwei freigegebene Postfächer ohne Lizenz; MX, SPF, Autodiscover und DKIM beim Hoster per Support-Anfrage. Danach im Code: Kontaktadressen (Absage-Mail, Datenschutz) auf die Postfächer, `SUPPORT_EMAIL` (heute übergangsweise `info@cuadrum.de` bzw. Firmenadresse) auf `support@`, `Reply-To: support@` für Mails von `noreply@`. Schritte im Detail: `docs/produktion.md` → „Livegang“. Erst nach der Entscheidung zur Domain (`fanclub-ticketing.de`) einrichten, sonst doppelte Arbeit; den SPF-Eintrag mit dem neuen Mail-Anbieter abstimmen.
 
 ## Funktionen
@@ -48,7 +56,7 @@ Sammelliste aller offenen Wünsche und Aufgaben (Stand 05.12.2026). Punkte, die 
 - [ ] **Fanclub-Logo in Mails** (Variante C, zurückgestellt 05.12.2026): erst nach dem Wechsel des Mailversands (Scaleway) entscheiden; nur eingebettet (CID), keine externen Bilder.
 - [ ] **Nutzungsbedingungen: Rechte am Logo.** Der Fanclub sichert zu, das hochgeladene Logo verwenden zu dürfen (beim Hochladen bestätigt); in die Nutzungsbedingungen aufnehmen.
 - [ ] **Nutzungsbedingungen/AGB, die Fanclub-Admins annehmen müssen.** Beim ersten Admin-Login bzw. bei neuer Fassung annehmen lassen (Version und Zeitpunkt je Admin speichern, im Audit-Log), ohne Annahme kein Zugriff auf den Admin-Bereich. Text: siehe `docs/produktion.md` → „Recht und Datenschutz“ (Vertrag/Nutzungsbedingungen CUADRUM ↔ Fanclub), vorher prüfen lassen.
-- [ ] **Startzeit-Raster und Kapazität** (entschieden 01.12.2026): Termine nur im 30-Minuten-Raster; plattformweite Obergrenze je Fenster nur für den Buchungsstart der Mitglieder (Mitgliederzahl, anfangs ca. 2.000, konfigurierbar), volle Fenster ausgegraut ohne Namen anderer Fanclubs.
+- [ ] **Startzeit-Raster und Kapazität** (entschieden 01.12.2026): Termine nur im 30-Minuten-Raster; plattformweite Obergrenze je Fenster nur für den Buchungsstart der Mitglieder (Mitgliederzahl, anfangs ca. 2.000, konfigurierbar), volle Fenster ausgegraut ohne Namen anderer Fanclubs. Die Obergrenze kommt aus dem Lasttest (`docs/performance.md`); nach grober Rechnung sind 2.000 auf der heutigen Hardware knapp.
 
 ## Später: Banking
 
