@@ -6,6 +6,16 @@ Stand 05.12.2026. Alle Aussagen aus den offiziellen Seiten der Anbieter (Doku, P
 
 Brevo schreibt in Transaktionsmails alle Links auf `sendibt3.com` um, setzt ein Öffnungs-Pixel und einen List-Unsubscribe-Header. GMX stuft die Mails deshalb als Spam ein (`junk:10`), obwohl SPF, DKIM und DMARC bestehen. Abschalten lässt sich das laut Brevo nur im Enterprise-Tarif auf Anfrage; der API-Parameter `removeTrackingPixel` wirkt ebenfalls nur dort, und die Link-Umschreibung bleibt auch bei „anonymem Tracking“ ([Anymail-Doku](https://anymail.readthedocs.io/esps/brevo/), [Brevo-API](https://developers.brevo.com/reference/send-transac-email), [Brevo-Community](https://community.brevo.com/t/no-way-to-disable-by-option-tracking-in-transactional-e-mail/201/28)).
 
+**Antwort des Brevo-Supports vom 07.12.2026 (Ticket #5713784): abgelehnt.** Weder Öffnungs- und Klick-Tracking noch Abmeldelink oder List-Unsubscribe-Header lassen sich für unser Konto abschalten, weil es die Voraussetzungen nicht erfüllt (welche, nennt Brevo nicht). Angeboten wurden:
+
+| Angebot | Bewertung |
+|---|---|
+| Anonymes Tracking | Ist schon eingeschaltet. Brevo bestätigt, dass die Tracking-Elemente in der Mail bleiben. |
+| Einwilligung für Tracking-Pixel je Kontakt | Regelt laut Antwort nur, für wen Öffnungen und Klicks erfasst werden. Dass Pixel oder Link-Umschreibung entfallen, sagt Brevo nicht. |
+| Marken-Subdomain (für unser Konto freigeschaltet) | Tracking-Links laufen über eine eigene Subdomain statt über die Brevo-Domain. Könnte die Spam-Einstufung verbessern (ungetestet), Umschreibung und List-Unsubscribe bleiben; braucht voraussichtlich DNS-Einträge beim Hoster. Höchstens Übergangslösung, nicht eingerichtet. |
+
+K.-o.-Kriterien 1 und 2 bleiben verletzt; die Entscheidung für Scaleway gilt weiter.
+
 ## K.-o.-Kriterien
 
 1. Kein erzwungenes Tracking: keine Pixel, keine Link-Umschreibung (mindestens dauerhaft abschaltbar, belegt in der Doku).
