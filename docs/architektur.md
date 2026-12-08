@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: 05.12.2026. Überblick über Nutzer, Komponenten und Infrastruktur der Plattform. Details zu Entscheidungen stehen in `CLAUDE.md`, zum Server in `~/code/server/SERVER.md`, zur Produktion in `docs/produktion.md`. Keine Passwörter oder Schlüssel in diese Datei schreiben.
+Stand: 08.12.2026. Überblick über Nutzer, Komponenten und Infrastruktur der Plattform. Details zu Entscheidungen stehen in `CLAUDE.md`, zum Server in `~/code/server/SERVER.md`, zur Produktion in `docs/produktion.md`. Keine Passwörter oder Schlüssel in diese Datei schreiben.
 
 Die Diagramme sind Mermaid und werden auf GitHub direkt angezeigt.
 
@@ -15,7 +15,7 @@ flowchart LR
     SU["Support (CUADRUM)<br/>Firmenkonto + Authenticator-App"]
     I["Interessent<br/>neuer Fanclub"]
 
-    P(["Fanclubs-Ticketing<br/>fanclubs-ticketing.de"])
+    P(["Fanclubs-Ticketing<br/>fanclub-ticketing.de"])
 
     B["Brevo (EU)<br/>Mailversand per SMTP"]
     BANK["Bank des Fanclubs<br/>Überweisung per GiroCode"]
@@ -231,17 +231,17 @@ flowchart TB
     end
 
     subgraph Hoster["webspace-verkauf.de (Deutschland)"]
-        DNS["DNS fanclubs-ticketing.de<br/>A, SPF, DKIM, DMARC"]
+        DNS["DNS fanclub-ticketing.de: Website<br/>fanclubs-ticketing.de: Servername, Mail-Absender<br/>(SPF, DKIM, DMARC)"]
         SNAP["Server-Sicherung täglich<br/>+ Snapshots"]
         subgraph VS["vServer: AlmaLinux 9, Plesk Obsidian, OpenVZ-Container"]
             NGX["nginx + Apache<br/>Let's Encrypt, HTTP-Passwort bis Livegang"]
             FPM["PHP-FPM 8.4<br/>Systembenutzer fct"]
             subgraph STG["Staging"]
-                S_APP["staging.fanclubs-ticketing.de<br/>releases/ current/ shared/"]
+                S_APP["staging.fanclub-ticketing.de<br/>releases/ current/ shared/"]
                 S_DB[("fct_staging")]
             end
             subgraph PRD["Produktion"]
-                P_APP["fanclubs-ticketing.de<br/>releases/ current/ shared/"]
+                P_APP["fanclub-ticketing.de<br/>releases/ current/ shared/"]
                 P_DB[("fct_production")]
             end
             CRON["Plesk-Cron minütlich<br/>schedule:run je Umgebung"]
@@ -277,12 +277,14 @@ flowchart TB
 
 | | Lokal | Staging | Produktion |
 | --- | --- | --- | --- |
-| Adresse | `localhost:8000` | `staging.fanclubs-ticketing.de` | `fanclubs-ticketing.de` |
+| Adresse | `localhost:8000` | `staging.fanclub-ticketing.de` | `fanclub-ticketing.de` |
 | Schutz | – | HTTP-Passwort | HTTP-Passwort bis Livegang |
 | Deploy | – | automatisch nach grünen Tests (manuell nur `main`) | manuell, nur `main` mit grünen Tests, nach Staging und Checkliste |
 | Datenbank | Sail `mariadb:11.8` | `fct_staging` | `fct_production` |
 | Mail | Log-Datei | Brevo, nur erlaubte Domains | Brevo, alle Adressen |
 | Daten | Seeder | Testdaten | echte Daten, kein Seeder |
+
+Domainwechsel (08.12.2026): Die neuen Adressen liegen im bestehenden Plesk-Abonnement `fanclubs-ticketing.de` und nutzen dieselben Verzeichnisse, deren Pfade den alten Namen behalten. Die alten Adressen leiten per 301 (nginx) weiter, bis die gekündigte alte Domain abgeschaltet wird. Servername (`server.fanclubs-ticketing.de`) und Mail-Absender hängen noch an der alten Domain.
 
 ### Deploy-Ablauf (`deploy/deploy.sh`)
 
@@ -306,7 +308,7 @@ Seit 05.12.2026, Details, Auswertung und Rückbau in `docs/performance.md`:
 
 | Was | Wo | Aufbewahrung |
 | --- | --- | --- |
-| Antwortzeit je Anfrage (Apache `%D`, ohne IP und Query-String) | `~/logs/timing_log` bzw. `~/logs/staging.fanclubs-ticketing.de/timing_log` (als `fct` lesbar) | 14 Tage |
+| Antwortzeit je Anfrage (Apache `%D`, ohne IP und Query-String) | `~/logs/timing_log` bzw. `~/logs/staging.fanclubs-ticketing.de/timing_log` (als `fct` lesbar); seit dem Domainwechsel für die neuen Adressen noch nicht eingerichtet | 14 Tage |
 | Langsame Datenbankabfragen ab 0,5 s (alle DBs des Servers) | `/var/log/mariadb-slow/slow.log` (nur root) | 14 Tage |
 | Auslastung der PHP-FPM-Pools | `fct-fpm-status` (root, über den FPM-Socket, nicht per HTTP) | live |
 | CPU, Last, RAM, Platte (`sar`) | `/var/log/sa`, jede Minute | 28 Tage |
@@ -333,7 +335,8 @@ Eckwerte des Servers: 4 vCPU (Xeon E5-2680 v3), 6 GB RAM; je Umgebung ein FPM-Po
 ## 4. Offene Architekturthemen
 
 - Externe Sicherung per SFTP (verschlüsselt, anderer Anbieter).
-- Wechsel des Mailversands von Brevo zu Scaleway Transactional Email zusammen mit dem Domainwechsel auf `fanclub-ticketing.de` (Kontingent erhöhen, DNS beim Hoster), siehe `docs/mail-anbieter-vergleich.md` und `docs/offene-punkte.md`.
+- Wechsel des Mailversands von Brevo zu Scaleway Transactional Email mit Absender der neuen Domain `fanclub-ticketing.de` (Kontingent erhöhen, DNS beim Hoster), siehe `docs/mail-anbieter-vergleich.md` und `docs/offene-punkte.md`.
+- Servername, Plesk-Zertifikat und Deploy-Secrets auf `server.fanclub-ticketing.de` umstellen, bevor die alte Domain abgeschaltet wird, siehe `docs/offene-punkte.md`.
 - Eigenes Plesk-Abonnement bzw. eigener Systembenutzer für Staging, sobald weitere Fanclubs dazukommen.
 - Zahlungsabgleich per FinTS auf eigenem Banking-Server (Idee, rechtlich offen), siehe `docs/idee-bankabruf.md`.
 - Externe Überwachung der Erreichbarkeit.
