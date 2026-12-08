@@ -46,7 +46,7 @@ K.-o.-Kriterien 1 und 2 bleiben verletzt; die Entscheidung für Scaleway gilt we
 - Nur Region Paris; laut Doku wird nichts außerhalb der EU repliziert, zwischengespeichert oder gesichert. Für TEM keine eigenen Unterauftragsverarbeiter ([Unterauftragsverarbeiter](https://www.scaleway.com/en/subprocessorlist/)). AVV: [Vertragsseite](https://www.scaleway.com/en/contracts/).
 - Inhalte werden nach der Zustellung gelöscht (spätestens nach den Zustellversuchen), verschlüsselte Backups bleiben 7 Tage. Für Login-Codes und Zahlungsaufforderungen besser als 28 Tage (Lettermint) oder 45 Tage (Postmark).
 - SMTP `smtp.tem.scaleway.com`, Port 587 mit STARTTLS; in Laravel nur `.env`, kein neues Paket ([SMTP-Doku](https://www.scaleway.com/en/docs/transactional-email/reference-content/smtp-configuration/)).
-- Günstig: 300 Mails im Monat frei, danach 0,25 € je 1.000, keine Grundgebühr.
+- Günstig: 300 Mails im Monat frei, danach 0,25 € je 1.000, keine Grundgebühr. **Ab 01.01.2027 0,40 € je 1.000** (5.000 Mails ≈ 1,90 €, 50.000 ≈ 19,90 €; [Preisänderung](https://www.scaleway.com/en/transactional-email-tem/pricing-update-january-2027/), geprüft 08.12.2026). Die Empfehlung ändert sich dadurch nicht.
 - Am Markt seit Mai 2023, Betreiber ist ein großer europäischer Cloud-Anbieter.
 
 **Einschränkungen, vor dem Livegang zu klären:**
@@ -85,7 +85,7 @@ Bewertung:
 
 ## Umstellung (zusammen mit dem Domainwechsel)
 
-1. Scaleway-Konto (CUADRUM) anlegen, Zahlungsmittel und Identität bestätigen, AVV prüfen und ablegen.
+1. Scaleway-Konto (CUADRUM) ist angelegt (08.12.2026, Projekt „Ticketing“, Region Paris); noch kein Tarif gebucht (vorgesehen: Essential). Offen: Identität bestätigen, Zahlungsmittel prüfen, AVV prüfen und ablegen.
 2. Neue Domain in TEM hinzufügen; Scaleway zeigt SPF-, DKIM- und ggf. MX-Werte. Diese in die gesammelte Hoster-Mail aufnehmen (siehe `docs/offene-punkte.md`, Domainwechsel). SPF gemeinsam mit Microsoft 365, z. B. `v=spf1 include:_spf.tem.scaleway.com include:spf.protection.outlook.com -all` (endgültig nach den Angaben beider Dienste).
 3. Kontingent-Erhöhung beantragen (Bedarf bis 50.000 im Monat, Spitzen am Buchungsstart).
 4. Probeversand an eigene Adressen bei GMX, Web.de, Gmail und Outlook: Posteingang statt Spam, Header ohne Tracking, Links unverändert.
