@@ -32,7 +32,7 @@ Bei einem dringenden Fix gilt dieselbe Liste in Kurzform: Punkte 1, 2, 6 und 7.
 
 | | Staging | Produktion |
 | --- | --- | --- |
-| URL | `staging.fanclubs-ticketing.de` | `fanclubs-ticketing.de`, `www` → 301 auf ohne `www` |
+| URL | `staging.fanclub-ticketing.de` | `fanclubs-ticketing.de`, `www` → 301 auf ohne `www` |
 | Verzeichnis | `…/staging.fanclubs-ticketing.de/{releases,shared,current}` | `…/httpdocs/{releases,shared,current}` |
 | Docroot | `…/current/public` | `…/httpdocs/current/public` |
 | Datenbank | `fct_staging` | `fct_production`, Benutzer `fct_production`, nur localhost |

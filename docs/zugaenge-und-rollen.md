@@ -6,7 +6,7 @@ Wie man sich in welcher Umgebung mit welcher Rolle anmeldet. Keine Passwörter o
 
 | | Lokal | Staging | Produktion |
 | --- | --- | --- | --- |
-| Basis-URL | http://localhost:8000 | https://staging.fanclubs-ticketing.de | https://fanclubs-ticketing.de (eingerichtet, noch nicht live) |
+| Basis-URL | http://localhost:8000 | https://staging.fanclub-ticketing.de | https://fanclubs-ticketing.de (eingerichtet, noch nicht live) |
 | Vorgeschalteter Schutz | – | HTTP-Passwort (Plesk), Benutzer `staging` | bis zum Livegang HTTP-Passwort (Plesk), Benutzer `vorab` |
 | Mails (inkl. Login-Codes) | Log: `storage/logs/laravel.log` | echter Versand über Brevo, nur an `@cuadrum.de`/`@gmx.de` | echter Versand über Brevo an alle Adressen |
 | Daten | Testdaten aus `migrate:fresh --seed` | Testdaten, von Hand angelegt | echte Daten; bis zum Livegang nur Tests mit eigenen Adressen, kein Seeder |

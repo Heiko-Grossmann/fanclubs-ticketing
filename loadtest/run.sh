@@ -3,7 +3,7 @@
 #
 #   loadtest/run.sh baseline.js
 #   loadtest/run.sh booking-start.js START_AT=2026-12-10T19:30:00+01:00 MEMBERS=50
-#   BASE_URL=https://staging.fanclubs-ticketing.de SESSIONS_CSV=~/loadtest/sessions.csv \
+#   BASE_URL=https://staging.fanclub-ticketing.de SESSIONS_CSV=~/loadtest/sessions.csv \
 #     BASIC_USER=staging BASIC_PASS=... loadtest/run.sh availability.js LEVELS=250,500
 #
 # BASE_URL      target (default: local Sail container http://laravel.test)

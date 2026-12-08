@@ -49,7 +49,7 @@ Vorher: Fragen an den Hoster geklärt, Termin abends unter der Woche, Deploy-Sto
    ```
 3. Lauf starten; Basic-Auth-Passwort nur in der Shell setzen (`read -s BASIC_PASS; export BASIC_PASS`), nie in Dateien:
    ```bash
-   export BASE_URL=https://staging.fanclubs-ticketing.de SESSIONS_CSV=~/loadtest/sessions.csv BASIC_USER=staging
+   export BASE_URL=https://staging.fanclub-ticketing.de SESSIONS_CSV=~/loadtest/sessions.csv BASIC_USER=staging
    loadtest/run.sh booking-start.js START_AT=<Wert aus Schritt 1> MEMBERS=1000
    ```
    Optional Kontrolle der Produktion während des Laufs: `CONTROL_URL=https://fanclubs-ticketing.de/ CONTROL_USER=vorab` (Passwort ebenfalls per `read -s CONTROL_PASS`).
