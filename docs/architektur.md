@@ -308,7 +308,7 @@ Seit 05.12.2026, Details, Auswertung und Rückbau in `docs/performance.md`:
 
 | Was | Wo | Aufbewahrung |
 | --- | --- | --- |
-| Antwortzeit je Anfrage (Apache `%D`, ohne IP und Query-String) | `~/logs/timing_log` bzw. `~/logs/staging.fanclubs-ticketing.de/timing_log` (als `fct` lesbar); für die neuen Adressen seit 08.12.2026 eingetragen, Hardlink für `fct` unter `~/logs/<domain>/` noch offen | 14 Tage |
+| Antwortzeit je Anfrage (Apache `%D`, ohne IP und Query-String) | `~/logs/fanclub-ticketing.de/timing_log` bzw. `~/logs/staging.fanclub-ticketing.de/timing_log` (als `fct` lesbar) | 14 Tage |
 | Langsame Datenbankabfragen ab 0,5 s (alle DBs des Servers) | `/var/log/mariadb-slow/slow.log` (nur root) | 14 Tage |
 | Auslastung der PHP-FPM-Pools | `fct-fpm-status` (root, über den FPM-Socket, nicht per HTTP) | live |
 | CPU, Last, RAM, Platte (`sar`) | `/var/log/sa`, jede Minute | 28 Tage |
