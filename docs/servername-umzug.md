@@ -1,8 +1,8 @@
 # Umzug des Servernamens auf `server.fanclub-ticketing.de`
 
-Stand: 08.12.2026, geplant, noch nicht freigegeben. Anlass: Die alte Domain `fanclubs-ticketing.de` ist gekündigt. Ohne Umzug sind Plesk und Deployments nach der Abschaltung nicht mehr unter ihrem Namen erreichbar, und das Plesk-Zertifikat lässt sich nicht mehr verlängern.
+Stand: 08.12.2026, durchgeführt (Schritt 4 bis auf die Hardlinks für `fct`). Das Zertifikat hat Plesk nach der Änderung des Hostnamens selbst neu ausgestellt (gültig bis 08.03.2027), Schritt 3 war nicht von Hand nötig. Die Produktions-Secrets sind gesetzt, aber noch durch kein Release erprobt. Anlass: Die alte Domain `fanclubs-ticketing.de` ist gekündigt. Ohne Umzug sind Plesk und Deployments nach der Abschaltung nicht mehr unter ihrem Namen erreichbar, und das Plesk-Zertifikat lässt sich nicht mehr verlängern.
 
-## Geprüft (nur lesend)
+## Vor dem Umzug geprüft (nur lesend)
 
 - DNS: `server.fanclub-ticketing.de` zeigt schon auf 37.218.255.177, keine Hoster-Mail nötig.
 - SSH: Unter beiden Namen antwortet derselbe Server mit demselben Host-Schlüssel (ed25519). Deployments lassen sich deshalb vorab und unabhängig von Plesk umstellen.

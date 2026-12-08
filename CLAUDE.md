@@ -73,8 +73,8 @@ Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub
 - DNS von `fanclub-ticketing.de` und `fanclubs-ticketing.de` liegt beim Hoster (nicht in Plesk); neue Einträge per Support-Anfrage.
 
 - vServer Linux 1 bei webspace-verkauf.de, AlmaLinux 9.9, Plesk Obsidian 18.0.82 (Web Host Edition), OpenVZ/Virtuozzo-Container, Standort Deutschland.
-- Hostname/Plesk: `https://server.fanclubs-ticketing.de:8443`
-- Domainwechsel auf `fanclub-ticketing.de` (ohne s) läuft: Staging und Produktion umgestellt am 08.12.2026, Servername und Mail-Absender noch nicht; die alte Domain ist gekündigt (Stand und Schritte in `docs/offene-punkte.md`). Verzeichnisse auf dem Server behalten den alten Namen.
+- Hostname/Plesk: `https://server.fanclub-ticketing.de:8443` (umgestellt 08.12.2026)
+- Domainwechsel auf `fanclub-ticketing.de` (ohne s) läuft: Staging, Produktion und Servername umgestellt am 08.12.2026, Mail-Absender noch nicht; die alte Domain ist gekündigt (Stand und Schritte in `docs/offene-punkte.md`). Verzeichnisse auf dem Server behalten den alten Namen.
 - Staging: `https://staging.fanclub-ticketing.de` (HTTP-Basic-Auth über Plesk, Benutzer `staging`; die alte Adresse `staging.fanclubs-ticketing.de` leitet per 301 weiter), Docroot `/var/www/vhosts/fanclubs-ticketing.de/staging.fanclubs-ticketing.de`
 - Produktion (eingerichtet 30.11.2026, noch nicht live): `https://fanclub-ticketing.de`, bis zum Livegang HTTP-Basic-Auth über Plesk (Benutzer `vorab`; die alte Adresse `fanclubs-ticketing.de` leitet samt `www` per 301 weiter), Docroot `/var/www/vhosts/fanclubs-ticketing.de/httpdocs/current/public`, DB `fct_production` (Benutzer `fct_production`, nur localhost), Cron (Plesk) minütlich `…/httpdocs/current/artisan schedule:run`, Brevo-SMTP-Schlüssel „production“, Deploy-Schlüssel `github-actions-deploy-production`, bevorzugte Domain ohne `www`.
 - Systembenutzer/Deploy: `fct` (SSH nur per Schlüssel, `/bin/bash`), Home `/var/www/vhosts/fanclubs-ticketing.de`

@@ -22,7 +22,7 @@ Staging ist die Prüfstufe. Ein Commit geht erst auf Produktion, wenn er auf Sta
 5. **Plattform:** `/plattform` mit 2FA, Fanclub-Liste und eine Detailseite laden.
 6. **Geänderte Funktion:** das, was der Commit ändert, gezielt auf Staging durchspielen.
 7. **Fehler:** keine neuen Einträge der Stufe `ERROR` im Log, keine fehlgeschlagenen Jobs (Prüfung nur lesend als `fct`, Ubuntu):
-   `ssh fct@server.fanclubs-ticketing.de 'cd /var/www/vhosts/fanclubs-ticketing.de/staging.fanclubs-ticketing.de/current && grep -c "\.ERROR" storage/logs/laravel-$(date +%F).log; /opt/plesk/php/8.4/bin/php artisan queue:failed'`
+   `ssh fct@server.fanclub-ticketing.de 'cd /var/www/vhosts/fanclubs-ticketing.de/staging.fanclubs-ticketing.de/current && grep -c "\.ERROR" storage/logs/laravel-$(date +%F).log; /opt/plesk/php/8.4/bin/php artisan queue:failed'`
 8. Zeitpunkt: nicht während oder kurz vor einem Buchungsstart. Enthält der Commit Migrationen, ist die Seite einige Sekunden im Wartungsmodus.
 9. Erst dann „Deploy production“ mit Häkchen starten.
 
@@ -93,6 +93,7 @@ Erledigt am 30.11.2026.
 - [ ] Technik-Header abschalten (Staging und Produktion): `x-powered-by: PHP/8.4.x` über `expose_php = Off` in den PHP-Einstellungen der Domain, `x-powered-by: PleskLin` in den Apache-/nginx-Einstellungen der Domain. Keine Lücke, verrät aber die genaue Version (gefunden 04.12.2026). Danach prüfen (Ubuntu): `curl -sI -u vorab https://fanclub-ticketing.de/impressum`.
 - [ ] Suchmaschinen: Das Layout setzt auf allen Seiten `<meta name="robots" content="noindex">`. Für Startseite, Impressum und Datenschutz (Plattform) auf indexierbar umstellen, Fanclub-, Admin- und Plattformseiten bleiben `noindex`; dazu `robots.txt` prüfen. Umsetzung im Code, gefunden 04.12.2026.
 - [ ] Postfächer `info@` und `support@fanclub-ticketing.de` (Entscheidung 04.12.2026: Microsoft 365 der CUADRUM, Umsetzung später). Schritte: Domain im M365 Admin Center hinzufügen (TXT-Bestätigung), zwei freigegebene Postfächer anlegen (ohne Lizenz); beim Hoster per Support-Anfrage MX auf den im M365 Admin Center angezeigten Host für `fanclub-ticketing.de`, SPF um `include:spf.protection.outlook.com` erweitern, Autodiscover-CNAME und die beiden DKIM-CNAMEs von Microsoft; Brevo bleibt für `noreply@`. Danach im Code: Kontaktadressen (Absage-Mail, Datenschutz) auf die neuen Postfächer, `Reply-To: support@` für Mails von `noreply@`; Belegung in `SERVER.md` nachtragen. Bis dahin zeigt der MX auf den ungenutzten Plesk-Mailserver.
+- [ ] Zugriffslogs: Sie enthalten volle IP-Adressen, die Anonymisierung in Plesk (Servereinstellungen, „IP-Adressen während der Protokollrotation … anonymisieren“) ist aus (gefunden 08.12.2026). Entscheiden: einschalten oder Frist und Zweck in Datenschutzerklärung und TOM festhalten.
 - [ ] HTTP-Passwort entfernen.
 - [ ] Erreichbarkeit überwachen (externer Uptime-Check, z. B. Brevo-unabhängig; keine Tracker auf den Seiten).
 

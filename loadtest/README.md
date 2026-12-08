@@ -45,7 +45,7 @@ Vorher: Fragen an den Hoster geklärt, Termin abends unter der Woche, Deploy-Sto
    ```
 2. CSV auf den eigenen Rechner holen (WSL):
    ```bash
-   mkdir -p ~/loadtest && scp fct@server.fanclubs-ticketing.de:/var/www/vhosts/fanclubs-ticketing.de/staging.fanclubs-ticketing.de/shared/storage/app/private/loadtest/sessions.csv ~/loadtest/
+   mkdir -p ~/loadtest && scp fct@server.fanclub-ticketing.de:/var/www/vhosts/fanclubs-ticketing.de/staging.fanclubs-ticketing.de/shared/storage/app/private/loadtest/sessions.csv ~/loadtest/
    ```
 3. Lauf starten; Basic-Auth-Passwort nur in der Shell setzen (`read -s BASIC_PASS; export BASIC_PASS`), nie in Dateien:
    ```bash

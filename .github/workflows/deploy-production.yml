@@ -9,8 +9,8 @@ name: Deploy production
 #
 # Repository secrets (environments need a paid plan for private repositories):
 #   PRODUCTION_SSH_KEY          private deploy key (public part in ~fct/.ssh/authorized_keys)
-#   PRODUCTION_SSH_KNOWN_HOSTS  output of: ssh-keyscan -t ed25519 server.fanclubs-ticketing.de
-#   PRODUCTION_SSH_TARGET       fct@server.fanclubs-ticketing.de
+#   PRODUCTION_SSH_KNOWN_HOSTS  output of: ssh-keyscan -t ed25519 server.fanclub-ticketing.de
+#   PRODUCTION_SSH_TARGET       fct@server.fanclub-ticketing.de
 #   PRODUCTION_PATH             /var/www/vhosts/fanclubs-ticketing.de/httpdocs
 
 on:

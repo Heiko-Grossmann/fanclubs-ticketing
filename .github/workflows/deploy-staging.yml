@@ -6,8 +6,8 @@ name: Deploy staging
 #
 # Repository secrets (environments need a paid plan for private repositories):
 #   STAGING_SSH_KEY          private deploy key (public part in ~fct/.ssh/authorized_keys)
-#   STAGING_SSH_KNOWN_HOSTS  output of: ssh-keyscan -t ed25519 server.fanclubs-ticketing.de
-#   STAGING_SSH_TARGET       fct@server.fanclubs-ticketing.de
+#   STAGING_SSH_KNOWN_HOSTS  output of: ssh-keyscan -t ed25519 server.fanclub-ticketing.de
+#   STAGING_SSH_TARGET       fct@server.fanclub-ticketing.de
 #   STAGING_PATH             /var/www/vhosts/fanclubs-ticketing.de/staging.fanclubs-ticketing.de
 
 on:

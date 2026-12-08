@@ -231,7 +231,7 @@ flowchart TB
     end
 
     subgraph Hoster["webspace-verkauf.de (Deutschland)"]
-        DNS["DNS fanclub-ticketing.de: Website<br/>fanclubs-ticketing.de: Servername, Mail-Absender<br/>(SPF, DKIM, DMARC)"]
+        DNS["DNS fanclub-ticketing.de: Website, Servername<br/>fanclubs-ticketing.de: Mail-Absender<br/>(SPF, DKIM, DMARC)"]
         SNAP["Server-Sicherung täglich<br/>+ Snapshots"]
         subgraph VS["vServer: AlmaLinux 9, Plesk Obsidian, OpenVZ-Container"]
             NGX["nginx + Apache<br/>Let's Encrypt, HTTP-Passwort bis Livegang"]
@@ -284,7 +284,7 @@ flowchart TB
 | Mail | Log-Datei | Brevo, nur erlaubte Domains | Brevo, alle Adressen |
 | Daten | Seeder | Testdaten | echte Daten, kein Seeder |
 
-Domainwechsel (08.12.2026): Die neuen Adressen liegen im bestehenden Plesk-Abonnement `fanclubs-ticketing.de` und nutzen dieselben Verzeichnisse, deren Pfade den alten Namen behalten. Die alten Adressen leiten per 301 (nginx) weiter, bis die gekündigte alte Domain abgeschaltet wird. Servername (`server.fanclubs-ticketing.de`) und Mail-Absender hängen noch an der alten Domain.
+Domainwechsel (08.12.2026): Die neuen Adressen liegen im bestehenden Plesk-Abonnement `fanclubs-ticketing.de` und nutzen dieselben Verzeichnisse, deren Pfade den alten Namen behalten. Die alten Adressen leiten per 301 (nginx) weiter, bis die gekündigte alte Domain abgeschaltet wird. Der Server heißt seit demselben Tag `server.fanclub-ticketing.de`. Nur der Mail-Absender hängt noch an der alten Domain.
 
 ### Deploy-Ablauf (`deploy/deploy.sh`)
 
@@ -308,7 +308,7 @@ Seit 05.12.2026, Details, Auswertung und Rückbau in `docs/performance.md`:
 
 | Was | Wo | Aufbewahrung |
 | --- | --- | --- |
-| Antwortzeit je Anfrage (Apache `%D`, ohne IP und Query-String) | `~/logs/timing_log` bzw. `~/logs/staging.fanclubs-ticketing.de/timing_log` (als `fct` lesbar); seit dem Domainwechsel für die neuen Adressen noch nicht eingerichtet | 14 Tage |
+| Antwortzeit je Anfrage (Apache `%D`, ohne IP und Query-String) | `~/logs/timing_log` bzw. `~/logs/staging.fanclubs-ticketing.de/timing_log` (als `fct` lesbar); für die neuen Adressen seit 08.12.2026 eingetragen, Hardlink für `fct` unter `~/logs/<domain>/` noch offen | 14 Tage |
 | Langsame Datenbankabfragen ab 0,5 s (alle DBs des Servers) | `/var/log/mariadb-slow/slow.log` (nur root) | 14 Tage |
 | Auslastung der PHP-FPM-Pools | `fct-fpm-status` (root, über den FPM-Socket, nicht per HTTP) | live |
 | CPU, Last, RAM, Platte (`sar`) | `/var/log/sa`, jede Minute | 28 Tage |
@@ -336,7 +336,6 @@ Eckwerte des Servers: 4 vCPU (Xeon E5-2680 v3), 6 GB RAM; je Umgebung ein FPM-Po
 
 - Externe Sicherung per SFTP (verschlüsselt, anderer Anbieter).
 - Wechsel des Mailversands von Brevo zu Scaleway Transactional Email mit Absender der neuen Domain `fanclub-ticketing.de` (Kontingent erhöhen, DNS beim Hoster), siehe `docs/mail-anbieter-vergleich.md` und `docs/offene-punkte.md`.
-- Servername, Plesk-Zertifikat und Deploy-Secrets auf `server.fanclub-ticketing.de` umstellen, bevor die alte Domain abgeschaltet wird, siehe `docs/offene-punkte.md`.
 - Eigenes Plesk-Abonnement bzw. eigener Systembenutzer für Staging, sobald weitere Fanclubs dazukommen.
 - Zahlungsabgleich per FinTS auf eigenem Banking-Server (Idee, rechtlich offen), siehe `docs/idee-bankabruf.md`.
 - Externe Überwachung der Erreichbarkeit.
