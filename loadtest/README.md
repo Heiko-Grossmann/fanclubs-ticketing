@@ -52,7 +52,7 @@ Vorher: Fragen an den Hoster geklärt, Termin abends unter der Woche, Deploy-Sto
    export BASE_URL=https://staging.fanclub-ticketing.de SESSIONS_CSV=~/loadtest/sessions.csv BASIC_USER=staging
    loadtest/run.sh booking-start.js START_AT=<Wert aus Schritt 1> MEMBERS=1000
    ```
-   Optional Kontrolle der Produktion während des Laufs: `CONTROL_URL=https://fanclubs-ticketing.de/ CONTROL_USER=vorab` (Passwort ebenfalls per `read -s CONTROL_PASS`).
+   Optional Kontrolle der Produktion während des Laufs: `CONTROL_URL=https://fanclub-ticketing.de/ CONTROL_USER=vorab` (Passwort ebenfalls per `read -s CONTROL_PASS`).
 4. Danach auf dem Server `app:loadtest-report`, Ergebnisse in `docs/performance.md` eintragen, zum Schluss `app:loadtest-cleanup` und `rm ~/loadtest/sessions.csv`.
 
 k6 bricht von selbst ab, wenn mehr als 5 % der Anfragen fehlschlagen oder p95 über 5 s steigt. Zusätzlich jederzeit mit Strg+C abbrechen, wenn die Produktion leidet.

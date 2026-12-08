@@ -70,13 +70,13 @@ Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub
 ## Server und Umgebungen
 
 - Serverweite Regeln, DNS/Mail beim Hoster bzw. Brevo und die Belegung aller Projekte auf dem vServer: Repo `server` (`~/code/server/SERVER.md`, github.com/Heiko-Grossmann/server). Bei Änderungen am Server (Abonnement, Benutzer, DB, Cronjob, Schlüssel) dort die Belegung mitpflegen.
-- DNS von `fanclubs-ticketing.de` liegt beim Hoster (nicht in Plesk); neue Einträge per Support-Anfrage.
+- DNS von `fanclub-ticketing.de` und `fanclubs-ticketing.de` liegt beim Hoster (nicht in Plesk); neue Einträge per Support-Anfrage.
 
 - vServer Linux 1 bei webspace-verkauf.de, AlmaLinux 9.9, Plesk Obsidian 18.0.82 (Web Host Edition), OpenVZ/Virtuozzo-Container, Standort Deutschland.
 - Hostname/Plesk: `https://server.fanclubs-ticketing.de:8443`
-- Domainwechsel auf `fanclub-ticketing.de` (ohne s) läuft: Staging umgestellt am 08.12.2026, Produktion, Servername und Mail-Absender noch nicht; die alte Domain ist gekündigt (Stand und Schritte in `docs/offene-punkte.md`). Verzeichnisse auf dem Server behalten den alten Namen.
+- Domainwechsel auf `fanclub-ticketing.de` (ohne s) läuft: Staging und Produktion umgestellt am 08.12.2026, Servername und Mail-Absender noch nicht; die alte Domain ist gekündigt (Stand und Schritte in `docs/offene-punkte.md`). Verzeichnisse auf dem Server behalten den alten Namen.
 - Staging: `https://staging.fanclub-ticketing.de` (HTTP-Basic-Auth über Plesk, Benutzer `staging`; die alte Adresse `staging.fanclubs-ticketing.de` leitet per 301 weiter), Docroot `/var/www/vhosts/fanclubs-ticketing.de/staging.fanclubs-ticketing.de`
-- Produktion (eingerichtet 30.11.2026, noch nicht live): `https://fanclubs-ticketing.de`, bis zum Livegang HTTP-Basic-Auth über Plesk (Benutzer `vorab`), Docroot `/var/www/vhosts/fanclubs-ticketing.de/httpdocs/current/public`, DB `fct_production` (Benutzer `fct_production`, nur localhost), Cron (Plesk) minütlich `…/httpdocs/current/artisan schedule:run`, Brevo-SMTP-Schlüssel „production“, Deploy-Schlüssel `github-actions-deploy-production`, bevorzugte Domain ohne `www`.
+- Produktion (eingerichtet 30.11.2026, noch nicht live): `https://fanclub-ticketing.de`, bis zum Livegang HTTP-Basic-Auth über Plesk (Benutzer `vorab`; die alte Adresse `fanclubs-ticketing.de` leitet samt `www` per 301 weiter), Docroot `/var/www/vhosts/fanclubs-ticketing.de/httpdocs/current/public`, DB `fct_production` (Benutzer `fct_production`, nur localhost), Cron (Plesk) minütlich `…/httpdocs/current/artisan schedule:run`, Brevo-SMTP-Schlüssel „production“, Deploy-Schlüssel `github-actions-deploy-production`, bevorzugte Domain ohne `www`.
 - Systembenutzer/Deploy: `fct` (SSH nur per Schlüssel, `/bin/bash`), Home `/var/www/vhosts/fanclubs-ticketing.de`
 - Datenbank Staging: `fct_staging`, Benutzer `fct_staging`, nur localhost. Zugangsdaten nur in `.env` auf dem Server.
 - Bei Laravel-Installation: Docroot auf `…/public` setzen (Laravel Toolkit in Plesk ist installiert) und danach den Passwortschutz für Staging neu setzen.
@@ -90,7 +90,7 @@ Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub
 
 ## Mandanten und URLs
 
-- Eine App, eine Datenbank, Fanclubs per Pfad: `fanclubs-ticketing.de/{fanclub-slug}` (Admin: `/{slug}/admin`, Plattform-Admin: `/plattform`).
+- Eine App, eine Datenbank, Fanclubs per Pfad: `fanclub-ticketing.de/{fanclub-slug}` (Admin: `/{slug}/admin`, Plattform-Admin: `/plattform`).
 - Jede fanclubbezogene Tabelle hat `fanclub_id`; ein globaler Query-Scope erzwingt die Trennung. Jede neue Abfrage auf Mandantensicherheit prüfen, Tests dafür sind Pflicht.
 
 ## Rollen und Anmeldung

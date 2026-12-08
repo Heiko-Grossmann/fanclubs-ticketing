@@ -1,6 +1,6 @@
 # Produktionsumgebung – Plan und Checkliste
 
-Stand: 30.11.2026. Ziel: `https://fanclubs-ticketing.de` wird so aufgebaut wie Staging, aber mit eigenen Daten, eigenem Mail-Schlüssel und manuellem Deploy, und bleibt bis zum Livegang hinter einem HTTP-Passwort.
+Stand: 08.12.2026 (Domain umgestellt, vorher `fanclubs-ticketing.de`). Ziel: `https://fanclub-ticketing.de` wird so aufgebaut wie Staging, aber mit eigenen Daten, eigenem Mail-Schlüssel und manuellem Deploy, und bleibt bis zum Livegang hinter einem HTTP-Passwort.
 Keine Passwörter oder Schlüssel in diese Datei schreiben. Jede Änderung am Server vorher bestätigen lassen; Belegung in `~/code/server/SERVER.md` mitpflegen.
 
 ## Leitplanken bis zum Livegang
@@ -32,7 +32,7 @@ Bei einem dringenden Fix gilt dieselbe Liste in Kurzform: Punkte 1, 2, 6 und 7.
 
 | | Staging | Produktion |
 | --- | --- | --- |
-| URL | `staging.fanclub-ticketing.de` | `fanclubs-ticketing.de`, `www` → 301 auf ohne `www` |
+| URL | `staging.fanclub-ticketing.de` | `fanclub-ticketing.de`, `www` → 301 auf ohne `www` |
 | Verzeichnis | `…/staging.fanclubs-ticketing.de/{releases,shared,current}` | `…/httpdocs/{releases,shared,current}` |
 | Docroot | `…/current/public` | `…/httpdocs/current/public` |
 | Datenbank | `fct_staging` | `fct_production`, Benutzer `fct_production`, nur localhost |
@@ -72,6 +72,7 @@ Erledigt am 30.11.2026.
 - [x] Neuer Deploy-Schlüssel `github-actions-deploy-production` in `~fct/.ssh/authorized_keys`, Secrets in GitHub.
 - [x] Erster Deploy per Hand anstoßen; danach Docroot auf `httpdocs/current/public` (Laravel Toolkit) und Passwortschutz erneut prüfen.
 - [x] SSL: Let's Encrypt für `fanclubs-ticketing.de` und `www` gültig, HTTP → HTTPS per 301; bevorzugte Domain ohne `www` (Weiterleitung hinter dem Passwort noch nicht geprüft).
+- [x] Domainwechsel am 08.12.2026: `fanclub-ticketing.de` mit `www` im selben Abonnement (gleicher Docroot, ohne Mail-Dienst), Passwortschutz `vorab`, Let's Encrypt, `www` → ohne `www` geprüft, `APP_URL` umgestellt; alte Adresse leitet per 301 weiter.
 - [x] Cronjob im Abonnement: minütlich `/opt/plesk/php/8.4/bin/php …/httpdocs/current/artisan schedule:run`.
 - [x] `php artisan app:platform-admin grossmann@cuadrum.de`; 2FA bei der ersten Anmeldung einrichten (siehe Abnahme).
 - [x] `SERVER.md` (Belegung: DB, Cron, Schlüssel, Brevo-Schlüssel) aktualisieren.
@@ -89,9 +90,9 @@ Erledigt am 30.11.2026.
 - [ ] Rechtstexte final: Datenschutzerklärung geprüft, `LEGAL_PRIVACY_DRAFT=false`; AVV mit Hoster, Brevo und dem ersten Fanclub unterschrieben (Details: Abschnitt „Recht und Datenschutz“).
 - [ ] `_dmarc` ggf. von `p=none` auf `p=quarantine` anheben, wenn die Brevo-Berichte sauber sind.
 - [ ] Testdaten entfernen bzw. Datenbank neu aufsetzen (siehe Leitplanken).
-- [ ] Technik-Header abschalten (Staging und Produktion): `x-powered-by: PHP/8.4.x` über `expose_php = Off` in den PHP-Einstellungen der Domain, `x-powered-by: PleskLin` in den Apache-/nginx-Einstellungen der Domain. Keine Lücke, verrät aber die genaue Version (gefunden 04.12.2026). Danach prüfen (Ubuntu): `curl -sI -u vorab https://fanclubs-ticketing.de/impressum`.
+- [ ] Technik-Header abschalten (Staging und Produktion): `x-powered-by: PHP/8.4.x` über `expose_php = Off` in den PHP-Einstellungen der Domain, `x-powered-by: PleskLin` in den Apache-/nginx-Einstellungen der Domain. Keine Lücke, verrät aber die genaue Version (gefunden 04.12.2026). Danach prüfen (Ubuntu): `curl -sI -u vorab https://fanclub-ticketing.de/impressum`.
 - [ ] Suchmaschinen: Das Layout setzt auf allen Seiten `<meta name="robots" content="noindex">`. Für Startseite, Impressum und Datenschutz (Plattform) auf indexierbar umstellen, Fanclub-, Admin- und Plattformseiten bleiben `noindex`; dazu `robots.txt` prüfen. Umsetzung im Code, gefunden 04.12.2026.
-- [ ] Postfächer `info@` und `support@fanclubs-ticketing.de` (Entscheidung 04.12.2026: Microsoft 365 der CUADRUM, Umsetzung später). Schritte: Domain im M365 Admin Center hinzufügen (TXT-Bestätigung), zwei freigegebene Postfächer anlegen (ohne Lizenz); beim Hoster per Support-Anfrage MX auf `fanclubs-ticketing-de.mail.protection.outlook.com`, SPF um `include:spf.protection.outlook.com` erweitern, Autodiscover-CNAME und die beiden DKIM-CNAMEs von Microsoft; Brevo bleibt für `noreply@`. Danach im Code: Kontaktadressen (Absage-Mail, Datenschutz) auf die neuen Postfächer, `Reply-To: support@` für Mails von `noreply@`; Belegung in `SERVER.md` nachtragen. Bis dahin zeigt der MX auf den ungenutzten Plesk-Mailserver.
+- [ ] Postfächer `info@` und `support@fanclub-ticketing.de` (Entscheidung 04.12.2026: Microsoft 365 der CUADRUM, Umsetzung später). Schritte: Domain im M365 Admin Center hinzufügen (TXT-Bestätigung), zwei freigegebene Postfächer anlegen (ohne Lizenz); beim Hoster per Support-Anfrage MX auf den im M365 Admin Center angezeigten Host für `fanclub-ticketing.de`, SPF um `include:spf.protection.outlook.com` erweitern, Autodiscover-CNAME und die beiden DKIM-CNAMEs von Microsoft; Brevo bleibt für `noreply@`. Danach im Code: Kontaktadressen (Absage-Mail, Datenschutz) auf die neuen Postfächer, `Reply-To: support@` für Mails von `noreply@`; Belegung in `SERVER.md` nachtragen. Bis dahin zeigt der MX auf den ungenutzten Plesk-Mailserver.
 - [ ] HTTP-Passwort entfernen.
 - [ ] Erreichbarkeit überwachen (externer Uptime-Check, z. B. Brevo-unabhängig; keine Tracker auf den Seiten).
 
