@@ -85,8 +85,8 @@ Bewertung:
 
 ## Umstellung (zusammen mit dem Domainwechsel)
 
-1. Scaleway-Konto (CUADRUM) ist angelegt (08.12.2026, Projekt „Ticketing“, Region Paris); noch kein Tarif gebucht (vorgesehen: Essential). Offen: Identität bestätigen, Zahlungsmittel prüfen, AVV prüfen und ablegen.
-2. Neue Domain in TEM hinzufügen; Scaleway zeigt SPF-, DKIM- und ggf. MX-Werte. Diese in die gesammelte Hoster-Mail aufnehmen (siehe `docs/offene-punkte.md`, Domainwechsel). SPF gemeinsam mit Microsoft 365, z. B. `v=spf1 include:_spf.tem.scaleway.com include:spf.protection.outlook.com -all` (endgültig nach den Angaben beider Dienste).
+1. Scaleway-Konto (CUADRUM, Projekt „Ticketing“, Region Paris): angelegt 08.12.2026, Identität bestätigt, **Essential gebucht am 09.12.2026**. Zahlungsmittel: Karte, **läuft im Januar 2027 ab** (neue Karte oder SEPA-Lastschrift hinterlegen, sonst droht Ausfall). Offen: AVV prüfen und ablegen.
+2. Domain `fanclub-ticketing.de` in TEM angelegt (09.12.2026). SMTP-Benutzername ist die Projekt-ID, die auch im DKIM-Namen steht (`<Projekt-ID>._domainkey`). DNS-Einträge und Text der Hoster-Mail: `docs/hoster-mail-dns-2026-12.md` (ohne den vorgeschlagenen Blackhole-MX und ohne Microsoft 365).
 3. Kontingent-Erhöhung beantragen (Bedarf bis 50.000 im Monat, Spitzen am Buchungsstart).
 4. Probeversand an eigene Adressen bei GMX, Web.de, Gmail und Outlook: Posteingang statt Spam, Header ohne Tracking, Links unverändert.
 5. `.env` Staging, dann Produktion: `MAIL_HOST=smtp.tem.scaleway.com`, `MAIL_PORT=587`, `MAIL_USERNAME=<Project-ID>`, `MAIL_PASSWORD=<IAM-API-Schlüssel>` (nur in der Server-`.env`), `MAIL_ENCRYPTION=tls`; `.env.*.example` anpassen.
