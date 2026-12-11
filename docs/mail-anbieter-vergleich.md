@@ -94,4 +94,4 @@ Bewertung:
    - 11.12.2026, Staging → GMX und Gmail (Mails „Dein Fanclub ist freigeschaltet“ aus dem echten Ablauf): beide zugestellt (1 s bzw. 13 s) und laut Nutzer angekommen. Web.de nicht getestet (gleiche Infrastruktur wie GMX), T-Online und Outlook.com nicht getestet (Staging lässt nur cuadrum.de, gmx.de, gmail.com zu).
 5. **Staging und Produktion umgestellt am 11.12.2026** (Probemails zugestellt), dazu `LEGAL_MAIL_PROVIDER` auf Scaleway. `.env` Staging, dann Produktion: `MAIL_HOST=smtp.tem.scaleway.com`, `MAIL_PORT=587`, `MAIL_USERNAME=<Project-ID>`, `MAIL_PASSWORD=<IAM-API-Schlüssel>` (nur in der Server-`.env`), `MAIL_ENCRYPTION=tls`; `.env.*.example` anpassen.
 6. Datenschutzerklärung (`LEGAL_MAIL_PROVIDER`), AVV-Anlage Unterauftragsverarbeiter, TOM, `docs/architektur.md`, `SERVER.md`, CLAUDE.md (Tabelle Technik, Abschnitt Mails) aktualisieren.
-7. Brevo-Konto kündigen, Brevo-DNS-Einträge der alten Domain entfernen lassen.
+7. **Brevo-Konto gelöscht am 11.12.2026.** Die Brevo-DNS-Einträge der alten Domain `fanclubs-ticketing.de` wirken ohne Konto nicht mehr und entfallen mit der gekündigten Domain.

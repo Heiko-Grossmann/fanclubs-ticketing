@@ -335,7 +335,7 @@ Eckwerte des Servers: 4 vCPU (Xeon E5-2680 v3), 6 GB RAM; je Umgebung ein FPM-Po
 ## 4. Offene Architekturthemen
 
 - Externe Sicherung per SFTP (verschlüsselt, anderer Anbieter).
-- Mailversand: Scaleway-Kontingent vor dem Livegang erhöhen, Brevo kündigen, DMARC nach sauberen Berichten verschärfen (siehe `docs/mail-anbieter-vergleich.md`, `docs/offene-punkte.md`).
+- Mailversand: Scaleway-Kontingent vor dem Livegang erhöhen, DMARC nach sauberen Berichten verschärfen (siehe `docs/mail-anbieter-vergleich.md`, `docs/offene-punkte.md`).
 - Eigenes Plesk-Abonnement bzw. eigener Systembenutzer für Staging, sobald weitere Fanclubs dazukommen.
 - Zahlungsabgleich per FinTS auf eigenem Banking-Server (Idee, rechtlich offen), siehe `docs/idee-bankabruf.md`.
 - Externe Überwachung der Erreichbarkeit.
