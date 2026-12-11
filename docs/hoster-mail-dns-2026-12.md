@@ -1,6 +1,6 @@
 # Hoster-Mail: DNS-Einträge für `fanclub-ticketing.de` (Scaleway, Microsoft 365)
 
-Stand: 11.12.2026, **Mail 1 verschickt am 09.12.2026 und umgesetzt** (bis auf Autodiscover), Mail 2 vorbereitet. Zwei Mails: Microsoft zeigt MX und DKIM erst, wenn die Domain per TXT bestätigt ist (Domain am 09.12.2026 im M365 Admin Center hinzugefügt, Status „Setup unvollständig“); diese Werte sind je Tenant verschieden und lassen sich nicht vorab ableiten. Empfänger: Support von webspace-verkauf.de (DNS liegt dort, nicht in Plesk). Werte aus der Scaleway-Konsole (Transactional Email → Domain `fanclub-ticketing.de` → DNS Records). Der DKIM-Wert ist ein öffentlicher Schlüssel und darf im Repo stehen.
+Stand: 11.12.2026, **Mail 1 verschickt am 09.12.2026 und umgesetzt** (bis auf Autodiscover), Mail 2 verschickt am 11.12.2026. Zwei Mails: Microsoft zeigt MX und DKIM erst, wenn die Domain per TXT bestätigt ist (Domain am 09.12.2026 im M365 Admin Center hinzugefügt, Status „Setup unvollständig“); diese Werte sind je Tenant verschieden und lassen sich nicht vorab ableiten. Empfänger: Support von webspace-verkauf.de (DNS liegt dort, nicht in Plesk). Werte aus der Scaleway-Konsole (Transactional Email → Domain `fanclub-ticketing.de` → DNS Records). Der DKIM-Wert ist ein öffentlicher Schlüssel und darf im Repo stehen.
 
 Stand der Zone vorher (geprüft 09.12.2026): MX `0 mail.fanclub-ticketing.de` (zeigt auf den vServer), TXT `v=spf1 a mx  -all`, kein DMARC, kein DKIM.
 
@@ -38,7 +38,7 @@ Vielen Dank und viele Grüße
 
 Am Nameserver des Hosters gesetzt: SPF, `MS=ms52511613`, Scaleway-DKIM (Wert identisch), DMARC, PTR (`server.fanclub-ticketing.de`). **Fehlt:** Autodiscover-CNAME, daher in Mail 2 erneut. Scaleway führt die Domain seit 11.12.2026 als „Verified“ (alle Einträge gültig; den Blackhole-MX verlangt die Prüfung nicht, sie akzeptiert den vorhandenen MX). Microsoft 365: Domain am 11.12.2026 per TXT bestätigt, DKIM-Schlüssel erzeugt (Signatur noch aus).
 
-## Mail 2 (Entwurf 11.12.2026, noch nicht verschickt)
+## Mail 2 (verschickt 11.12.2026)
 
 Betreff: Weitere DNS-Einträge für fanclub-ticketing.de
 
