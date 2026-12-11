@@ -36,7 +36,7 @@ Vielen Dank und viele Grüße
 
 ### Ergebnis Mail 1 (geprüft 11.12.2026)
 
-Am Nameserver des Hosters gesetzt: SPF, `MS=ms52511613`, Scaleway-DKIM (Wert identisch), DMARC, PTR (`server.fanclub-ticketing.de`). **Fehlt:** Autodiscover-CNAME, daher in Mail 2 erneut. Scaleway führt die Domain seit 11.12.2026 als „Verified“ (alle Einträge gültig; den Blackhole-MX verlangt die Prüfung nicht, sie akzeptiert den vorhandenen MX). Microsoft 365: Domain am 11.12.2026 per TXT bestätigt, DKIM-Schlüssel erzeugt (Signatur noch aus).
+Am Nameserver des Hosters gesetzt: SPF, `MS=ms52511613`, Scaleway-DKIM (Wert identisch), DMARC, PTR (`server.fanclub-ticketing.de`). **Fehlt:** Autodiscover-CNAME, daher in Mail 2 erneut. Antwort des Hosters: Einträge gesetzt; den PTR kann der Kunde künftig selbst im Control Panel setzen, der Name muss aber in der DNS-Zone stehen. Scaleway führt die Domain seit 11.12.2026 als „Verified“ (alle Einträge gültig; den Blackhole-MX verlangt die Prüfung nicht, sie akzeptiert den vorhandenen MX). Microsoft 365: Domain am 11.12.2026 per TXT bestätigt, DKIM-Schlüssel erzeugt (Signatur noch aus).
 
 ## Mail 2 (verschickt 11.12.2026)
 
