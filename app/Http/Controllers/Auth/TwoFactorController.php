@@ -63,7 +63,7 @@ class TwoFactorController extends Controller
 
     /**
      * Name shown in the authenticator app. Outside production the environment is added,
-     * so staging and production entries can be told apart ("Fanclubs-Ticketing (staging)").
+     * so staging and production entries can be told apart ("Fanclub-Ticketing (staging)").
      */
     public static function issuer(): string
     {

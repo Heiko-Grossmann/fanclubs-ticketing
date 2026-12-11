@@ -10,7 +10,7 @@ Wie man sich in welcher Umgebung mit welcher Rolle anmeldet. Keine Passwörter o
 | Vorgeschalteter Schutz | – | HTTP-Passwort (Plesk), Benutzer `staging` | bis zum Livegang HTTP-Passwort (Plesk), Benutzer `vorab` |
 | Mails (inkl. Login-Codes) | Log: `storage/logs/laravel.log` | echter Versand über Scaleway, nur an `@cuadrum.de`/`@gmx.de`/`@gmail.com` | echter Versand über Scaleway an alle Adressen |
 | Daten | Testdaten aus `migrate:fresh --seed` | Testdaten, von Hand angelegt | echte Daten; bis zum Livegang nur Tests mit eigenen Adressen, kein Seeder |
-| Name in der Authenticator-App | „Fanclubs-Ticketing (local)“ | „Fanclubs-Ticketing (staging)“ | „Fanclubs-Ticketing“ |
+| Name in der Authenticator-App | „Fanclub-Ticketing (local)“ | „Fanclub-Ticketing (staging)“ | „Fanclub-Ticketing“ |
 
 Anmeldung immer mit E-Mail-Adresse und 6-stelligem Code per Mail (10 Minuten gültig). Ein Passwort gibt es nicht.
 Admins brauchen zusätzlich einen Code aus der Authenticator-App, einmal pro Sitzung, sobald sie den Admin-Bereich öffnen.

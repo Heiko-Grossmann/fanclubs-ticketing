@@ -1,4 +1,4 @@
-# Fanclubs-Ticketing
+# Fanclub-Ticketing
 
 Mandantenfähige Plattform zur Vergabe von Auswärtsfahrten (Ticket + Busplatz) an Fanclub-Mitglieder.
 Fachliche und technische Vorgaben: siehe [CLAUDE.md](CLAUDE.md).

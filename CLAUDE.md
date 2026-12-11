@@ -1,4 +1,4 @@
-# CLAUDE.md – Fanclubs-Ticketing
+# CLAUDE.md – Fanclub-Ticketing
 
 Diese Datei liest Claude Code bei jedem Start. Sie fasst alle fachlichen und technischen Entscheidungen zusammen.
 Ausführlicher Projektplan: https://claude.ai/artifact/R4o67QxhWY7xRFFQbt9QH1

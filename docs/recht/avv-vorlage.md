@@ -13,7 +13,7 @@ und
 – nachfolgend „Auftragsverarbeiter“ –
 
 ## § 1 Gegenstand und Dauer
-1. Der Auftragsverarbeiter stellt dem Verantwortlichen die Plattform „Fanclubs-Ticketing“ zur Vergabe von Fahrten (Ticket und Busplatz) an dessen Mitglieder bereit und verarbeitet dabei personenbezogene Daten im Auftrag des Verantwortlichen. Einzelheiten zu Art, Zweck, Daten und betroffenen Personen: **Anlage 1**.
+1. Der Auftragsverarbeiter stellt dem Verantwortlichen die Plattform „Fanclub-Ticketing“ zur Vergabe von Fahrten (Ticket und Busplatz) an dessen Mitglieder bereit und verarbeitet dabei personenbezogene Daten im Auftrag des Verantwortlichen. Einzelheiten zu Art, Zweck, Daten und betroffenen Personen: **Anlage 1**.
 2. Der Vertrag gilt für die Dauer des Hauptvertrags und endet mit ihm.
 3. Nicht Gegenstand dieses Vertrags sind Verarbeitungen, für die der Auftragsverarbeiter selbst verantwortlich ist: Benutzerkonten und Anmeldung als solche, Anfragen neuer Fanclubs, Server-Protokolle für Betrieb und Sicherheit, Abrechnung gegenüber dem Verantwortlichen. `[Abgrenzung prüfen lassen]`
 

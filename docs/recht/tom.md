@@ -3,7 +3,7 @@
 **Entwurf, Stand 01.12.2026 – rechtlich und fachlich noch nicht geprüft.** Grundlage: tatsächlicher Stand von Anwendung und Server (`docs/architektur.md`, `SERVER.md`). Anlage 2 zum Auftragsverarbeitungsvertrag (`docs/recht/avv-vorlage.md`). Platzhalter in `[eckigen Klammern]`.
 
 Auftragsverarbeiter: CUADRUM GmbH, Simonsgasse 7, 96489 Niederfüllbach
-Verarbeitung: Betrieb der Plattform Fanclubs-Ticketing (`fanclub-ticketing.de`)
+Verarbeitung: Betrieb der Plattform Fanclub-Ticketing (`fanclub-ticketing.de`)
 
 ## 1. Vertraulichkeit (Art. 32 Abs. 1 lit. b)
 

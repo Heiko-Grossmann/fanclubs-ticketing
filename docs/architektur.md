@@ -15,7 +15,7 @@ flowchart LR
     SU["Support (CUADRUM)<br/>Firmenkonto + Authenticator-App"]
     I["Interessent<br/>neuer Fanclub"]
 
-    P(["Fanclubs-Ticketing<br/>fanclub-ticketing.de"])
+    P(["Fanclub-Ticketing<br/>fanclub-ticketing.de"])
 
     B["Scaleway TEM (Paris)<br/>Mailversand per SMTP"]
     BANK["Bank des Fanclubs<br/>Überweisung per GiroCode"]
