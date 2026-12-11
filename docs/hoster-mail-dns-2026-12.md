@@ -1,6 +1,6 @@
 # Hoster-Mail: DNS-Einträge für `fanclub-ticketing.de` (Scaleway, Microsoft 365)
 
-Stand: 09.12.2026, **Mail 1 verschickt am 09.12.2026**, Mail 2 offen. Zwei Mails: Microsoft zeigt MX und DKIM erst, wenn die Domain per TXT bestätigt ist (Domain am 09.12.2026 im M365 Admin Center hinzugefügt, Status „Setup unvollständig“); diese Werte sind je Tenant verschieden und lassen sich nicht vorab ableiten. Empfänger: Support von webspace-verkauf.de (DNS liegt dort, nicht in Plesk). Werte aus der Scaleway-Konsole (Transactional Email → Domain `fanclub-ticketing.de` → DNS Records). Der DKIM-Wert ist ein öffentlicher Schlüssel und darf im Repo stehen.
+Stand: 11.12.2026, **Mail 1 verschickt am 09.12.2026 und umgesetzt** (bis auf Autodiscover), Mail 2 vorbereitet. Zwei Mails: Microsoft zeigt MX und DKIM erst, wenn die Domain per TXT bestätigt ist (Domain am 09.12.2026 im M365 Admin Center hinzugefügt, Status „Setup unvollständig“); diese Werte sind je Tenant verschieden und lassen sich nicht vorab ableiten. Empfänger: Support von webspace-verkauf.de (DNS liegt dort, nicht in Plesk). Werte aus der Scaleway-Konsole (Transactional Email → Domain `fanclub-ticketing.de` → DNS Records). Der DKIM-Wert ist ein öffentlicher Schlüssel und darf im Repo stehen.
 
 Stand der Zone vorher (geprüft 09.12.2026): MX `0 mail.fanclub-ticketing.de` (zeigt auf den vServer), TXT `v=spf1 a mx  -all`, kein DMARC, kein DKIM.
 
@@ -34,14 +34,38 @@ Den MX-Eintrag bitte vorerst **unverändert** lassen; dazu und zu zwei weiteren 
 
 Vielen Dank und viele Grüße
 
-## Mail 2 (nach der Bestätigung bei Microsoft)
+### Ergebnis Mail 1 (geprüft 11.12.2026)
 
-Sobald `MS=ms52511613` im DNS steht: im M365 Admin Center → Domänen → `fanclub-ticketing.de` → „Einrichtung starten“ → „Überprüfen“. Danach zeigt Microsoft:
+Am Nameserver des Hosters gesetzt: SPF, `MS=ms52511613`, Scaleway-DKIM (Wert identisch), DMARC, PTR (`server.fanclub-ticketing.de`). **Fehlt:** Autodiscover-CNAME, daher in Mail 2 erneut. Scaleway führt die Domain seit 11.12.2026 als „Verified“ (alle Einträge gültig; den Blackhole-MX verlangt die Prüfung nicht, sie akzeptiert den vorhandenen MX). Microsoft 365: Domain am 11.12.2026 per TXT bestätigt, DKIM-Schlüssel erzeugt (Signatur noch aus).
 
-- **MX** (ersetzt den heutigen `0 mail.fanclub-ticketing.de`). Zum Vergleich hat `cuadrum.de` `cuadrum-de.mail.eo.outlook.com`; den Wert für die neue Domain aus dem Admin Center übernehmen, nicht ableiten.
-- **DKIM:** zwei CNAMEs `selector1._domainkey` und `selector2._domainkey` (Defender-Portal → E-Mail-Authentifizierung → DKIM), danach dort aktivieren.
+## Mail 2 (Entwurf 11.12.2026, noch nicht verschickt)
 
-Der TXT `MS=ms52511613` darf nach der Bestätigung bleiben.
+Betreff: Weitere DNS-Einträge für fanclub-ticketing.de
+
+Guten Tag,
+
+vielen Dank für die Einrichtung der ersten Einträge. Bitte setzen Sie für **fanclub-ticketing.de** (Kundennummer: _bitte eintragen_) noch folgende Einträge:
+
+1. **MX ersetzen:** den bestehenden Eintrag `0 mail.fanclub-ticketing.de` ersetzen durch
+
+   Priorität `0`, Ziel `fanclubticketing-de01i.mail.protection.outlook.com`
+
+2. **Autodiscover** (CNAME, aus der letzten Mail noch offen): `autodiscover.fanclub-ticketing.de` → `autodiscover.outlook.com`
+
+3. **DKIM Microsoft** (zwei CNAMEs):
+   - `selector1._domainkey.fanclub-ticketing.de` → `selector1-fanclubticketing-de01i._domainkey.gitcon2.q-v1.dkim.mail.microsoft`
+   - `selector2._domainkey.fanclub-ticketing.de` → `selector2-fanclubticketing-de01i._domainkey.gitcon2.q-v1.dkim.mail.microsoft`
+
+Alle übrigen Einträge (SPF, DMARC, Scaleway-DKIM, `MS=…`) bitte unverändert lassen.
+
+Vielen Dank und viele Grüße
+
+### Danach
+
+- DKIM im Defender-Portal (E-Mail-Authentifizierung → DKIM → `fanclub-ticketing.de`) aktivieren.
+- M365 Admin Center → Domänen → `fanclub-ticketing.de`: Status „Fehlerfrei“ prüfen. Den SPF-Vorschlag von Microsoft (`v=spf1 include:spf.protection.outlook.com -all`) **nicht** übernehmen, der gemeinsame SPF enthält ihn schon.
+- Ab dem MX-Wechsel landen Mails an `@fanclub-ticketing.de` bei Microsoft; ohne Postfach werden sie dort abgewiesen (wie bisher auf dem vServer). Postfächer `info@`, `support@` als freigegebene Postfächer anlegen.
+- Der TXT `MS=ms52511613` darf bleiben.
 
 ## Bewusst nicht enthalten
 
