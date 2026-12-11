@@ -17,7 +17,7 @@ flowchart LR
 
     P(["Fanclubs-Ticketing<br/>fanclub-ticketing.de"])
 
-    B["Brevo (EU)<br/>Mailversand per SMTP"]
+    B["Scaleway TEM (Paris)<br/>Mailversand per SMTP"]
     BANK["Bank des Fanclubs<br/>Überweisung per GiroCode"]
     GH["GitHub<br/>Code, CI, Deploy"]
     V["Verein / Ticketstelle<br/>erhält CSV-Export"]
@@ -37,9 +37,9 @@ flowchart LR
     GH -- "Deploy per SSH/rsync" --> P
 ```
 
-Rollen nach DSGVO: Der **Fanclub** ist Verantwortlicher für die Daten seiner Mitglieder und Bestellungen, **CUADRUM** ist Auftragsverarbeiter, **webspace-verkauf.de** (Hosting) und **Brevo** (Mail) sind Unterauftragsverarbeiter. GitHub enthält nur Code, keine Personendaten.
+Rollen nach DSGVO: Der **Fanclub** ist Verantwortlicher für die Daten seiner Mitglieder und Bestellungen, **CUADRUM** ist Auftragsverarbeiter, **webspace-verkauf.de** (Hosting) und **Scaleway** (Mailversand) sind Unterauftragsverarbeiter. Microsoft 365 der CUADRUM nimmt nur Antworten an `info@`/`support@` entgegen. GitHub enthält nur Code, keine Personendaten.
 
-Der Mailversand soll von Brevo zu Scaleway Transactional Email wechseln (entschieden 05.12.2026, Umstellung mit dem Domainwechsel, siehe `docs/mail-anbieter-vergleich.md`); bis dahin gilt das Diagramm mit Brevo.
+Der Mailversand läuft seit 11.12.2026 über Scaleway Transactional Email statt Brevo (Brevo erzwang Link- und Öffnungs-Tracking, Details in `docs/mail-anbieter-vergleich.md`). Absender `noreply@fanclub-ticketing.de`, SPF/DKIM/DMARC beim Hoster.
 
 Kassenwart ist eine Rolle je Mitgliedschaft (`memberships.is_treasurer`) neben Admin/Mitglied. Nur Kassenwarte vermerken Zahlungseingänge, auch Admins nur mit dieser Rolle; Support-Sitzungen nie.
 
@@ -79,7 +79,7 @@ flowchart TB
     end
 
     DB[("MariaDB 11.8<br/>eine DB je Umgebung")]
-    MAIL["Mailer SMTP → Brevo<br/>Staging: nur erlaubte Domains"]
+    MAIL["Mailer SMTP → Scaleway TEM<br/>Staging: nur erlaubte Domains"]
 
     PUB --> RF
     AUTH --> RF
@@ -183,14 +183,14 @@ sequenceDiagram
     actor Mitglied
     participant App as Plattform
     participant DB as MariaDB
-    participant Brevo
+    participant TEM as Scaleway TEM
     actor Admin as Fanclub-Admin
     actor KW as Kassenwart
     participant Bank as Bank des Fanclubs
 
     Mitglied->>App: Anmelden (E-Mail)
-    App->>Brevo: Login-Code (sofort)
-    Brevo-->>Mitglied: Mail mit Code
+    App->>TEM: Login-Code (sofort)
+    TEM-->>Mitglied: Mail mit Code
     Mitglied->>App: Code eingeben, Fahrt öffnen
     loop alle 15 s, solange das Formular offen ist
         Mitglied->>App: freie Plätze abfragen (nur Anzeige)
@@ -198,22 +198,22 @@ sequenceDiagram
     end
     Mitglied->>App: Buchung absenden
     App->>DB: BookingLock, Regeln prüfen (Phase, Limits, Kontingent), Bestellung speichern
-    App->>Brevo: Bestellbestätigung (Queue): vorgemerkt / Warteliste / Anfrage notiert
+    App->>TEM: Bestellbestätigung (Queue): vorgemerkt / Warteliste / Anfrage notiert
     opt Warteliste: Abgabe bestätigt oder Kontingent erhöht
         App->>DB: PromoteWaitlist (älteste zuerst, Gruppen vollständig)
-        App->>Brevo: "Du bist nachgerückt" (Queue)
+        App->>TEM: "Du bist nachgerückt" (Queue)
     end
     opt Ohne Kontingent oder Warteliste
         Admin->>App: zuteilen oder "Absage senden"
-        App->>Brevo: Absage an Besteller ohne Zuteilung (Queue)
+        App->>TEM: Absage an Besteller ohne Zuteilung (Queue)
     end
     Admin->>App: Bestellung prüfen (Mitgliederliste), "gültig"
     Admin->>App: Zahlungsaufforderung senden
-    App->>Brevo: Zahlungsaufforderung mit GiroCode (Queue)
+    App->>TEM: Zahlungsaufforderung mit GiroCode (Queue)
     Mitglied->>Bank: Überweisung (Verwendungszweck = Bestellnummer, bei Nachbuchung -2, -3)
     KW->>Bank: Zahlungseingang prüfen
     KW->>App: Euro-Symbol je Zahlungsaufforderung: "bezahlt" (Rücknahme bis zur Zuweisung)
-    App->>Brevo: Zahlungseingang bestätigt (Queue)
+    App->>TEM: Zahlungseingang bestätigt (Queue)
     Admin->>App: "zugewiesen"
 ```
 
@@ -251,7 +251,7 @@ flowchart TB
         end
     end
 
-    BREVO["Brevo (EU)<br/>SMTP smtp-relay.brevo.com:587<br/>Schlüssel je Umgebung"]
+    MAILSVC["Scaleway TEM (Paris)<br/>SMTP smtp.tem.scaleway.com:587<br/>IAM-Schlüssel je Umgebung, nur Versandrecht"]
     USERS["Nutzer"]
 
     DEV -- "git push" --> REPO --> CI --> DS
@@ -267,10 +267,10 @@ flowchart TB
     P_DB --- MDB
     CRON --> S_APP
     CRON --> P_APP
-    S_APP -- "SMTP, nur erlaubte Domains" --> BREVO
-    P_APP -- "SMTP" --> BREVO
+    S_APP -- "SMTP, nur erlaubte Domains" --> MAILSVC
+    P_APP -- "SMTP" --> MAILSVC
     DNS -.-> NGX
-    DNS -.-> BREVO
+    DNS -.-> MAILSVC
 ```
 
 ### Umgebungen
@@ -281,10 +281,10 @@ flowchart TB
 | Schutz | – | HTTP-Passwort | HTTP-Passwort bis Livegang |
 | Deploy | – | automatisch nach grünen Tests (manuell nur `main`) | manuell, nur `main` mit grünen Tests, nach Staging und Checkliste |
 | Datenbank | Sail `mariadb:11.8` | `fct_staging` | `fct_production` |
-| Mail | Log-Datei | Brevo, nur erlaubte Domains | Brevo, alle Adressen |
+| Mail | Log-Datei | Scaleway, nur erlaubte Domains | Scaleway, alle Adressen |
 | Daten | Seeder | Testdaten | echte Daten, kein Seeder |
 
-Domainwechsel (08.12.2026): Die neuen Adressen liegen im bestehenden Plesk-Abonnement `fanclubs-ticketing.de` und nutzen dieselben Verzeichnisse, deren Pfade den alten Namen behalten. Die alten Adressen leiten per 301 (nginx) weiter, bis die gekündigte alte Domain abgeschaltet wird. Der Server heißt seit demselben Tag `server.fanclub-ticketing.de`. Nur der Mail-Absender hängt noch an der alten Domain.
+Domainwechsel (08.12.2026): Die neuen Adressen liegen im bestehenden Plesk-Abonnement `fanclubs-ticketing.de` und nutzen dieselben Verzeichnisse, deren Pfade den alten Namen behalten. Die alten Adressen leiten per 301 (nginx) weiter, bis die gekündigte alte Domain abgeschaltet wird. Der Server heißt seit demselben Tag `server.fanclub-ticketing.de`. Seit 11.12.2026 nutzt auch der Mail-Absender die neue Domain.
 
 ### Deploy-Ablauf (`deploy/deploy.sh`)
 
@@ -335,7 +335,7 @@ Eckwerte des Servers: 4 vCPU (Xeon E5-2680 v3), 6 GB RAM; je Umgebung ein FPM-Po
 ## 4. Offene Architekturthemen
 
 - Externe Sicherung per SFTP (verschlüsselt, anderer Anbieter).
-- Wechsel des Mailversands von Brevo zu Scaleway Transactional Email mit Absender der neuen Domain `fanclub-ticketing.de` (Kontingent erhöhen, DNS beim Hoster), siehe `docs/mail-anbieter-vergleich.md` und `docs/offene-punkte.md`.
+- Mailversand: Scaleway-Kontingent vor dem Livegang erhöhen, Brevo kündigen, DMARC nach sauberen Berichten verschärfen (siehe `docs/mail-anbieter-vergleich.md`, `docs/offene-punkte.md`).
 - Eigenes Plesk-Abonnement bzw. eigener Systembenutzer für Staging, sobald weitere Fanclubs dazukommen.
 - Zahlungsabgleich per FinTS auf eigenem Banking-Server (Idee, rechtlich offen), siehe `docs/idee-bankabruf.md`.
 - Externe Überwachung der Erreichbarkeit.
