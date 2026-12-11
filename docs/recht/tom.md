@@ -42,7 +42,7 @@ Verarbeitung: Betrieb der Plattform Fanclubs-Ticketing (`fanclub-ticketing.de`)
 ### 2.1 Weitergabekontrolle
 - Alle Verbindungen zur Plattform nur verschlüsselt (HTTPS mit TLS, Zertifikat Let's Encrypt; HTTP wird umgeleitet; in der Produktion zusätzlich HSTS, damit Browser die Seite nur noch verschlüsselt aufrufen).
 - Sicherheits-Header im Browser: Die Seiten dürfen nicht in fremde Seiten eingebettet werden (Schutz vor untergeschobenen Klicks), keine Weitergabe der aufgerufenen Adresse an fremde Seiten, kein Zugriff auf Kamera, Mikrofon oder Standort.
-- Mailversand über Brevo per SMTP mit TLS; Absender-Domain mit SPF, DKIM und DMARC abgesichert.
+- Mailversand über Scaleway Transactional Email (Paris) per SMTP mit TLS, Zugang über eigene IAM-Anwendung nur mit Versandrecht, ohne Öffnungs- und Klick-Tracking; Absender-Domain mit SPF, DKIM und DMARC abgesichert.
 - Übertragungen auf den Server (Deploy) nur per SSH.
 - Exporte (CSV für Verein, Busliste) nur für Fanclub-Admins, mit Schutz gegen Formel-Einschleusung.
 

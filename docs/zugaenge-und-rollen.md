@@ -8,7 +8,7 @@ Wie man sich in welcher Umgebung mit welcher Rolle anmeldet. Keine Passwörter o
 | --- | --- | --- | --- |
 | Basis-URL | http://localhost:8000 | https://staging.fanclub-ticketing.de | https://fanclub-ticketing.de (eingerichtet, noch nicht live) |
 | Vorgeschalteter Schutz | – | HTTP-Passwort (Plesk), Benutzer `staging` | bis zum Livegang HTTP-Passwort (Plesk), Benutzer `vorab` |
-| Mails (inkl. Login-Codes) | Log: `storage/logs/laravel.log` | echter Versand über Brevo, nur an `@cuadrum.de`/`@gmx.de` | echter Versand über Brevo an alle Adressen |
+| Mails (inkl. Login-Codes) | Log: `storage/logs/laravel.log` | echter Versand über Scaleway, nur an `@cuadrum.de`/`@gmx.de`/`@gmail.com` | echter Versand über Scaleway an alle Adressen |
 | Daten | Testdaten aus `migrate:fresh --seed` | Testdaten, von Hand angelegt | echte Daten; bis zum Livegang nur Tests mit eigenen Adressen, kein Seeder |
 | Name in der Authenticator-App | „Fanclubs-Ticketing (local)“ | „Fanclubs-Ticketing (staging)“ | „Fanclubs-Ticketing“ |
 
@@ -76,6 +76,6 @@ Deploy nur manuell: GitHub → Actions → „Deploy production“ → „Run wo
 - **2FA-App verloren:** Fanclub-Admins setzt der Plattform-Admin in der Fanclub-Detailseite zurück. Support-Benutzer und andere Plattform-Admins unter `<basis>/plattform/support` (Support-Team → „2FA zurücksetzen“). Die eigene 2FA setzt ein anderer Plattform-Admin zurück; ohne zweiten Admin per Konsole: `php artisan app:reset-two-factor <email>`.
 - **Plattform-Admin im Admin-Bereich eines Fanclubs:** nur über eine Support-Sitzung (`<basis>/plattform/support`), nicht dauerhaft.
 - **Code „ungültig“ (2FA):** richtigen Eintrag in der Authenticator-App wählen; jeder Code gilt nur einmal, ggf. auf den nächsten warten.
-- **Keine Mail auf Staging:** Spam-Ordner prüfen; Empfänger muss auf `@cuadrum.de` oder `@gmx.de` enden. Versandprotokoll in Brevo unter „Transaktionale“ → „Logs“, Fehler in `shared/storage/logs/laravel-<Datum>.log` im Staging-Verzeichnis.
+- **Keine Mail auf Staging:** Spam-Ordner prüfen; Empfänger muss auf `@cuadrum.de`, `@gmx.de` oder `@gmail.com` enden. Versandprotokoll in der Scaleway-Konsole unter Transactional Email → `fanclub-ticketing.de` → „Email activity“, Fehler in `shared/storage/logs/laravel-<Datum>.log` im Staging-Verzeichnis.
 - Konsole auf dem Server: als `fct` per SSH, PHP mit `/opt/plesk/php/8.4/bin/php`, im Verzeichnis `…/staging.fanclubs-ticketing.de/current` bzw. für Produktion `…/httpdocs/current`.
 - Datenbank mit HeidiSQL o. Ä.: nur per SSH-Tunnel als `fct` (Port 3306 ist von außen zu), dann `127.0.0.1:3306` mit dem DB-Benutzer aus der Server-`.env`. In Produktion möglichst nur lesen.

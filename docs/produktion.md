@@ -37,7 +37,7 @@ Bei einem dringenden Fix gilt dieselbe Liste in Kurzform: Punkte 1, 2, 6 und 7.
 | Docroot | `…/current/public` | `…/httpdocs/current/public` |
 | Datenbank | `fct_staging` | `fct_production`, Benutzer `fct_production`, nur localhost |
 | Deploy | automatisch nach grünen Tests | `deploy-production.yml`, nur manuell (`workflow_dispatch`), nur nach erfolgreichem Staging-Deploy desselben Commits und abgehakter Checkliste |
-| Mail | Brevo, Schlüssel `staging`, nur erlaubte Domains | Brevo, Schlüssel `production`, keine Einschränkung |
+| Mail | Scaleway TEM, Schlüssel `staging`, nur erlaubte Domains | Scaleway TEM, Schlüssel `production`, keine Einschränkung |
 | Cron | minütlich `schedule:run` (Staging) | zusätzlich minütlich `schedule:run` (Produktion) |
 | `.env` | `APP_ENV=staging`, `LOG_LEVEL=debug` | `APP_ENV=production`, `LOG_LEVEL=warning`, `APP_DEBUG=false` |
 
@@ -50,7 +50,7 @@ Systembenutzer bleibt `fct` (gleiches Plesk-Abonnement). Folge: Staging und Prod
 - [x] Datensicherung geklärt: Der Provider sichert den Server täglich, dazu läuft in Plesk eine tägliche inkrementelle Sicherung. Diese liegt allerdings auf demselben Server.
 - [ ] Später: Plesk-Sicherung zusätzlich per SFTP auf einen externen Speicher legen, damit eine Kopie außerhalb des Servers existiert. Vor dem Livegang erledigen oder bewusst zurückstellen.
 - [x] MariaDB 10.5 → 11.8.10 am 30.11.2026 über das Plesk-Upgrade-Tool (vorher Provider-Snapshot, vollständige Plesk-Sicherung, Dumps beider Datenbanken; `bind-address` in `/etc/my.cnf` vorher von `::ffff:127.0.0.1` auf `127.0.0.1` gestellt, Plesk KB 23816515440407). Sail und `tests.yml` nutzen `mariadb:11.8`, `deploy.sh` nutzt `mariadb-dump`.
-- [ ] Mailversand-Kapazität vor dem Livegang entscheiden. Stand 30.11.2026: Brevo-Free mit **300 Mails pro Tag** (in Brevo unter „Nutzung und Paket“ geprüft: „298 verbleibende E-Mails bis 30/11/2026“, also Tageskontingent). Engpass ist der Buchungsstart: Login-Codes müssen sofort ankommen, sonst kann niemand buchen. Optionen:
+- [ ] Mailversand-Kapazität vor dem Livegang entscheiden. **Entschieden 07.12.2026, umgesetzt 11.12.2026: Scaleway TEM** (Essential, Standardkontingent 10.000 Mails/Monat; vor dem Livegang Erhöhung beantragen, siehe `docs/mail-anbieter-vergleich.md`). Historie: Stand 30.11.2026: Brevo-Free mit **300 Mails pro Tag** (in Brevo unter „Nutzung und Paket“ geprüft: „298 verbleibende E-Mails bis 30/11/2026“, also Tageskontingent). Engpass ist der Buchungsstart: Login-Codes müssen sofort ankommen, sonst kann niemand buchen. Optionen:
   - Brevo-Abo (ohne Tageslimit, Versandprotokoll und Reputation bleiben bei Brevo, Umstellung ohne Code-Änderung).
   - Mailserver des Providers (webspace-verkauf.de hat zugestimmt): kein weiterer Auftragsverarbeiter, aber Zustellbarkeit selbst sicherstellen (DKIM in Plesk + DNS beim Hoster, Reverse-DNS der Server-IP, Blacklists beobachten, keine Versandlogs/Bounces wie bei Brevo).
   - Laravel-Failover-Mailer (Brevo zuerst, bei Fehler lokaler Server) als Notlösung; setzt DKIM für beide Wege voraus.
@@ -87,8 +87,8 @@ Erledigt am 30.11.2026.
 
 ### 4. Livegang
 
-- [ ] Rechtstexte final: Datenschutzerklärung geprüft, `LEGAL_PRIVACY_DRAFT=false`; AVV mit Hoster, Brevo und dem ersten Fanclub unterschrieben (Details: Abschnitt „Recht und Datenschutz“).
-- [ ] `_dmarc` ggf. von `p=none` auf `p=quarantine` anheben, wenn die Brevo-Berichte sauber sind.
+- [ ] Rechtstexte final: Datenschutzerklärung geprüft, `LEGAL_PRIVACY_DRAFT=false`; AVV mit Hoster, Scaleway und dem ersten Fanclub unterschrieben (Details: Abschnitt „Recht und Datenschutz“).
+- [ ] `_dmarc` ggf. von `p=none` auf `p=quarantine` anheben, wenn die Zustellung sauber ist (vorher `rua` für Berichte einrichten).
 - [ ] Testdaten entfernen bzw. Datenbank neu aufsetzen (siehe Leitplanken).
 - [ ] Technik-Header abschalten (Staging und Produktion): `x-powered-by: PHP/8.4.x` über `expose_php = Off` in den PHP-Einstellungen der Domain, `x-powered-by: PleskLin` in den Apache-/nginx-Einstellungen der Domain. Keine Lücke, verrät aber die genaue Version (gefunden 04.12.2026). Danach prüfen (Ubuntu): `curl -sI -u vorab https://fanclub-ticketing.de/impressum`.
 - [ ] Suchmaschinen: Das Layout setzt auf allen Seiten `<meta name="robots" content="noindex">`. Für Startseite, Impressum und Datenschutz (Plattform) auf indexierbar umstellen, Fanclub-, Admin- und Plattformseiten bleiben `noindex`; dazu `robots.txt` prüfen. Umsetzung im Code, gefunden 04.12.2026.
@@ -104,7 +104,7 @@ Umgesetzt:
 - Datenschutzerklärung der Plattform `/datenschutz` und je Fanclub `/{slug}/datenschutz` (Fanclub als Verantwortlicher aus den Einstellungen); noch als Entwurf markiert (`LEGAL_PRIVACY_DRAFT`).
 - Nur technisch notwendige Cookies (kein Cookie-Banner nötig), Schriften lokal, keine Tracker.
 - Datenminimierung, Löschkonzept (Anonymisierung nach dem Spiel, Fristen für Login-Codes, Registrierungen, Audit-Log, Logs), Audit-Log der Admin-Aktionen.
-- Rollen: Fanclub = Verantwortlicher, CUADRUM = Auftragsverarbeiter, Hoster und Brevo = Unterauftragsverarbeiter.
+- Rollen: Fanclub = Verantwortlicher, CUADRUM = Auftragsverarbeiter, Hoster und Scaleway (Mailversand) = Unterauftragsverarbeiter.
 
 Offen:
 - [ ] Datenschutzerklärung fachlich prüfen lassen (Datenschutzberater/Anwalt), danach `LEGAL_PRIVACY_DRAFT=false`.
