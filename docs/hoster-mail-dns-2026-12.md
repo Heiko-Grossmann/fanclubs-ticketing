@@ -85,7 +85,7 @@ Vielen Dank und viele Grüße
 
 ### Ergebnis Mail 3 (geprüft 14.12.2026)
 
-Zone `2026121407`, alle drei Nameserver gleich. **Richtig:** `selector1._domainkey` und `selector2._domainkey` sind jetzt CNAMEs mit den Sollwerten. **Weiter falsch:** MX unverändert `0 mail.fanclub-ticketing.de`, `autodiscover` weiterhin TXT statt CNAME. SPF, DMARC, Scaleway-DKIM und `MS=…` unverändert in Ordnung. Defender zeigt für die Domain noch `CnameMissing` (Signatur aus). Die DKIM-Ziele bei Microsoft lösen weiterhin nicht auf (NXDOMAIN); nach dem Einschalten prüfen.
+Zone `2026121407`, alle drei Nameserver gleich. **Richtig:** `selector1._domainkey` und `selector2._domainkey` sind jetzt CNAMEs mit den Sollwerten. **Weiter falsch:** MX unverändert `0 mail.fanclub-ticketing.de`, `autodiscover` weiterhin TXT statt CNAME. SPF, DMARC, Scaleway-DKIM und `MS=…` unverändert in Ordnung. **DKIM bei Microsoft am 14.12.2026 eingeschaltet** (Defender-Portal, Status `Valid`). Die DKIM-Ziele bei Microsoft lösten vorher nicht auf (NXDOMAIN) und waren direkt nach dem Einschalten abrufbar; Microsoft veröffentlicht die Schlüssel also erst dann.
 
 ## Mail 4 (Restkorrektur, Entwurf 14.12.2026)
 
@@ -93,7 +93,7 @@ Betreff: fanclub-ticketing.de: zwei DNS-Einträge noch offen (MX, Autodiscover)
 
 Guten Tag,
 
-vielen Dank, die beiden DKIM-Einträge sind jetzt richtig. Für **fanclub-ticketing.de** (Kundennummer: _bitte eintragen_) fehlen noch zwei Änderungen:
+vielen Dank, die beiden DKIM-Einträge für **fanclub-ticketing.de** (Kundennummer: _bitte eintragen_) sind jetzt richtig. Zwei Änderungen aus unseren Mails vom 11.12. und 14.12. sind an Ihren Nameservern aber noch nicht umgesetzt (geprüft am 14.12., Zone 2026121407):
 
 1. **MX-Eintrag ersetzen**
    - löschen: `fanclub-ticketing.de` MX `0 mail.fanclub-ticketing.de`
@@ -109,7 +109,7 @@ Vielen Dank und viele Grüße
 
 ### Danach
 
-- DKIM im Defender-Portal (E-Mail-Authentifizierung → DKIM → `fanclub-ticketing.de`) aktivieren.
+- ~~DKIM im Defender-Portal (E-Mail-Authentifizierung → DKIM → `fanclub-ticketing.de`) aktivieren.~~ Erledigt 14.12.2026.
 - M365 Admin Center → Domänen → `fanclub-ticketing.de`: Status „Fehlerfrei“ prüfen. Den SPF-Vorschlag von Microsoft (`v=spf1 include:spf.protection.outlook.com -all`) **nicht** übernehmen, der gemeinsame SPF enthält ihn schon.
 - Ab dem MX-Wechsel landen Mails an `@fanclub-ticketing.de` bei Microsoft; ohne Postfach werden sie dort abgewiesen (wie bisher auf dem vServer). Postfächer `info@`, `support@` als freigegebene Postfächer anlegen.
 - Der TXT `MS=ms52511613` darf bleiben.
