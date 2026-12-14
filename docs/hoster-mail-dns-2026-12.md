@@ -1,6 +1,6 @@
 # Hoster-Mail: DNS-Einträge für `fanclub-ticketing.de` (Scaleway, Microsoft 365)
 
-Stand: 11.12.2026, **Mail 1 verschickt am 09.12.2026 und umgesetzt** (bis auf Autodiscover), Mail 2 verschickt am 11.12.2026. Zwei Mails: Microsoft zeigt MX und DKIM erst, wenn die Domain per TXT bestätigt ist (Domain am 09.12.2026 im M365 Admin Center hinzugefügt, Status „Setup unvollständig“); diese Werte sind je Tenant verschieden und lassen sich nicht vorab ableiten. Empfänger: Support von webspace-verkauf.de (DNS liegt dort, nicht in Plesk). Werte aus der Scaleway-Konsole (Transactional Email → Domain `fanclub-ticketing.de` → DNS Records). Der DKIM-Wert ist ein öffentlicher Schlüssel und darf im Repo stehen.
+Stand: 14.12.2026, **Mail 1 verschickt am 09.12.2026 und umgesetzt** (bis auf Autodiscover), Mail 2 verschickt am 11.12.2026, vom Hoster fehlerhaft umgesetzt, Korrektur in Mail 3. Ursprünglich zwei Mails: Microsoft zeigt MX und DKIM erst, wenn die Domain per TXT bestätigt ist (Domain am 09.12.2026 im M365 Admin Center hinzugefügt, Status „Setup unvollständig“); diese Werte sind je Tenant verschieden und lassen sich nicht vorab ableiten. Empfänger: Support von webspace-verkauf.de (DNS liegt dort, nicht in Plesk). Werte aus der Scaleway-Konsole (Transactional Email → Domain `fanclub-ticketing.de` → DNS Records). Der DKIM-Wert ist ein öffentlicher Schlüssel und darf im Repo stehen.
 
 Stand der Zone vorher (geprüft 09.12.2026): MX `0 mail.fanclub-ticketing.de` (zeigt auf den vServer), TXT `v=spf1 a mx  -all`, kein DMARC, kein DKIM.
 
@@ -57,6 +57,29 @@ vielen Dank für die Einrichtung der ersten Einträge. Bitte setzen Sie für **f
    - `selector2._domainkey.fanclub-ticketing.de` → `selector2-fanclubticketing-de01i._domainkey.gitcon2.q-v1.dkim.mail.microsoft`
 
 Alle übrigen Einträge (SPF, DMARC, Scaleway-DKIM, `MS=…`) bitte unverändert lassen.
+
+Vielen Dank und viele Grüße
+
+### Ergebnis Mail 2 (geprüft 14.12.2026)
+
+Vom Hoster als umgesetzt gemeldet, an allen drei Nameservern aber falsch (Zone `2026121403`): MX unverändert `0 mail.fanclub-ticketing.de`; `autodiscover`, `selector1._domainkey` und `selector2._domainkey` als **TXT** statt CNAME angelegt (Werte richtig). Sollwerte am 14.12.2026 im Defender-Portal abgeglichen, sie stimmen. Übrige Einträge (SPF, DMARC, Scaleway-DKIM, `MS=…`) unverändert in Ordnung, der Versand über Scaleway ist nicht betroffen. Die DKIM-Ziele bei Microsoft lösen noch nicht auf (NXDOMAIN); nach der Korrektur erneut prüfen.
+
+## Mail 3 (Korrektur, Entwurf 14.12.2026)
+
+Betreff: Korrektur der DNS-Einträge für fanclub-ticketing.de
+
+Guten Tag,
+
+vielen Dank für die Umsetzung. Bei der Prüfung an Ihren Nameservern sind uns für **fanclub-ticketing.de** (Kundennummer: _bitte eintragen_) noch zwei Punkte aufgefallen:
+
+1. **Drei Einträge wurden als TXT statt als CNAME angelegt.** Bitte die TXT-Einträge unter diesen Namen löschen und stattdessen als Typ **CNAME** anlegen:
+   - `autodiscover.fanclub-ticketing.de` → `autodiscover.outlook.com`
+   - `selector1._domainkey.fanclub-ticketing.de` → `selector1-fanclubticketing-de01i._domainkey.gitcon2.q-v1.dkim.mail.microsoft`
+   - `selector2._domainkey.fanclub-ticketing.de` → `selector2-fanclubticketing-de01i._domainkey.gitcon2.q-v1.dkim.mail.microsoft`
+
+2. **Der MX-Eintrag ist noch der alte.** Bitte `0 mail.fanclub-ticketing.de` löschen und ersetzen durch: Priorität `0`, Ziel `fanclubticketing-de01i.mail.protection.outlook.com`
+
+Alle übrigen Einträge bitte unverändert lassen.
 
 Vielen Dank und viele Grüße
 
