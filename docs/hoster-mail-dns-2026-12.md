@@ -1,6 +1,6 @@
 # Hoster-Mail: DNS-Einträge für `fanclub-ticketing.de` (Scaleway, Microsoft 365)
 
-Stand: 14.12.2026, **Mail 1 verschickt am 09.12.2026 und umgesetzt** (bis auf Autodiscover), Mail 2 verschickt am 11.12.2026, vom Hoster fehlerhaft umgesetzt, Korrektur in Mail 3 (verschickt 14.12.2026, teilweise umgesetzt), Rest in Mail 4. Ursprünglich zwei Mails: Microsoft zeigt MX und DKIM erst, wenn die Domain per TXT bestätigt ist (Domain am 09.12.2026 im M365 Admin Center hinzugefügt, Status „Setup unvollständig“); diese Werte sind je Tenant verschieden und lassen sich nicht vorab ableiten. Empfänger: Support von webspace-verkauf.de (DNS liegt dort, nicht in Plesk). Werte aus der Scaleway-Konsole (Transactional Email → Domain `fanclub-ticketing.de` → DNS Records). Der DKIM-Wert ist ein öffentlicher Schlüssel und darf im Repo stehen.
+Stand: 14.12.2026, **Mail 1 verschickt am 09.12.2026 und umgesetzt** (bis auf Autodiscover), Mail 2 verschickt am 11.12.2026, vom Hoster fehlerhaft umgesetzt, Korrektur in Mail 3 (verschickt 14.12.2026, teilweise umgesetzt), Rest in Mail 4 (verschickt 14.12.2026). Ursprünglich zwei Mails: Microsoft zeigt MX und DKIM erst, wenn die Domain per TXT bestätigt ist (Domain am 09.12.2026 im M365 Admin Center hinzugefügt, Status „Setup unvollständig“); diese Werte sind je Tenant verschieden und lassen sich nicht vorab ableiten. Empfänger: Support von webspace-verkauf.de (DNS liegt dort, nicht in Plesk). Werte aus der Scaleway-Konsole (Transactional Email → Domain `fanclub-ticketing.de` → DNS Records). Der DKIM-Wert ist ein öffentlicher Schlüssel und darf im Repo stehen.
 
 Stand der Zone vorher (geprüft 09.12.2026): MX `0 mail.fanclub-ticketing.de` (zeigt auf den vServer), TXT `v=spf1 a mx  -all`, kein DMARC, kein DKIM.
 
@@ -87,7 +87,7 @@ Vielen Dank und viele Grüße
 
 Zone `2026121407`, alle drei Nameserver gleich. **Richtig:** `selector1._domainkey` und `selector2._domainkey` sind jetzt CNAMEs mit den Sollwerten. **Weiter falsch:** MX unverändert `0 mail.fanclub-ticketing.de`, `autodiscover` weiterhin TXT statt CNAME. SPF, DMARC, Scaleway-DKIM und `MS=…` unverändert in Ordnung. **DKIM bei Microsoft am 14.12.2026 eingeschaltet** (Defender-Portal, Status `Valid`). Die DKIM-Ziele bei Microsoft lösten vorher nicht auf (NXDOMAIN) und waren direkt nach dem Einschalten abrufbar; Microsoft veröffentlicht die Schlüssel also erst dann.
 
-## Mail 4 (Restkorrektur, Entwurf 14.12.2026)
+## Mail 4 (Restkorrektur, verschickt 14.12.2026)
 
 Betreff: fanclub-ticketing.de: zwei DNS-Einträge noch offen (MX, Autodiscover)
 
