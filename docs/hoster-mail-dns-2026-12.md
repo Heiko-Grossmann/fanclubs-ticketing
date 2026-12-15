@@ -1,6 +1,6 @@
 # Hoster-Mail: DNS-Einträge für `fanclub-ticketing.de` (Scaleway, Microsoft 365)
 
-Stand: 14.12.2026, **Mail 1 verschickt am 09.12.2026 und umgesetzt** (bis auf Autodiscover), Mail 2 verschickt am 11.12.2026, vom Hoster fehlerhaft umgesetzt, Korrektur in Mail 3 (verschickt 14.12.2026, teilweise umgesetzt), Rest in Mail 4 (verschickt 14.12.2026). Ursprünglich zwei Mails: Microsoft zeigt MX und DKIM erst, wenn die Domain per TXT bestätigt ist (Domain am 09.12.2026 im M365 Admin Center hinzugefügt, Status „Setup unvollständig“); diese Werte sind je Tenant verschieden und lassen sich nicht vorab ableiten. Empfänger: Support von webspace-verkauf.de (DNS liegt dort, nicht in Plesk). Werte aus der Scaleway-Konsole (Transactional Email → Domain `fanclub-ticketing.de` → DNS Records). Der DKIM-Wert ist ein öffentlicher Schlüssel und darf im Repo stehen.
+Stand: 15.12.2026, **alle Einträge gesetzt und geprüft, Domain in Microsoft 365 „Fehlerfrei“**; offen sind nur noch die Postfächer. Verlauf: **Mail 1 verschickt am 09.12.2026 und umgesetzt** (bis auf Autodiscover), Mail 2 verschickt am 11.12.2026, vom Hoster fehlerhaft umgesetzt, Korrektur in Mail 3 (verschickt 14.12.2026, teilweise umgesetzt), Rest in Mail 4 (verschickt 14.12.2026, umgesetzt 15.12.2026). Ursprünglich zwei Mails: Microsoft zeigt MX und DKIM erst, wenn die Domain per TXT bestätigt ist (Domain am 09.12.2026 im M365 Admin Center hinzugefügt, Status „Setup unvollständig“); diese Werte sind je Tenant verschieden und lassen sich nicht vorab ableiten. Empfänger: Support von webspace-verkauf.de (DNS liegt dort, nicht in Plesk). Werte aus der Scaleway-Konsole (Transactional Email → Domain `fanclub-ticketing.de` → DNS Records). Der DKIM-Wert ist ein öffentlicher Schlüssel und darf im Repo stehen.
 
 Stand der Zone vorher (geprüft 09.12.2026): MX `0 mail.fanclub-ticketing.de` (zeigt auf den vServer), TXT `v=spf1 a mx  -all`, kein DMARC, kein DKIM.
 
@@ -107,11 +107,15 @@ Alle übrigen Einträge bitte unverändert lassen. Falls bei Ihnen etwas gegen e
 
 Vielen Dank und viele Grüße
 
+### Ergebnis Mail 4 (geprüft 15.12.2026)
+
+Zone `2026121503`, alle drei Nameserver sowie Cloudflare und Google gleich: MX `0 fanclubticketing-de01i.mail.protection.outlook.com`, `autodiscover` als CNAME auf `autodiscover.outlook.com`, beide DKIM-CNAMEs richtig; SPF, DMARC, Scaleway-DKIM und `MS=…` unverändert. Einrichtung im M365 Admin Center abgeschlossen, Status „Fehlerfrei“.
+
 ### Danach
 
 - ~~DKIM im Defender-Portal (E-Mail-Authentifizierung → DKIM → `fanclub-ticketing.de`) aktivieren.~~ Erledigt 14.12.2026.
-- M365 Admin Center → Domänen → `fanclub-ticketing.de`: Status „Fehlerfrei“ prüfen. Den SPF-Vorschlag von Microsoft (`v=spf1 include:spf.protection.outlook.com -all`) **nicht** übernehmen, der gemeinsame SPF enthält ihn schon.
-- Ab dem MX-Wechsel landen Mails an `@fanclub-ticketing.de` bei Microsoft; ohne Postfach werden sie dort abgewiesen (wie bisher auf dem vServer). Postfächer `info@`, `support@` als freigegebene Postfächer anlegen.
+- ~~M365 Admin Center → Domänen → `fanclub-ticketing.de`: Status „Fehlerfrei“ prüfen.~~ Erledigt 15.12.2026. Den SPF-Vorschlag von Microsoft (`v=spf1 include:spf.protection.outlook.com -all`) **nicht** übernehmen, der gemeinsame SPF enthält ihn schon.
+- Seit dem MX-Wechsel (15.12.2026) landen Mails an `@fanclub-ticketing.de` bei Microsoft; ohne Postfach werden sie dort abgewiesen (wie bisher auf dem vServer). Postfächer `info@`, `support@` als freigegebene Postfächer anlegen.
 - Der TXT `MS=ms52511613` darf bleiben.
 
 ## Bewusst nicht enthalten
