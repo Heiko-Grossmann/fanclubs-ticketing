@@ -1,6 +1,6 @@
 # Architektur
 
-Stand: 08.12.2026. Überblick über Nutzer, Komponenten und Infrastruktur der Plattform. Details zu Entscheidungen stehen in `CLAUDE.md`, zum Server in `~/code/server/SERVER.md`, zur Produktion in `docs/produktion.md`. Keine Passwörter oder Schlüssel in diese Datei schreiben.
+Stand: 15.12.2026. Überblick über Nutzer, Komponenten und Infrastruktur der Plattform. Details zu Entscheidungen stehen in `CLAUDE.md`, zum Server in `~/code/server/SERVER.md`, zur Produktion in `docs/produktion.md`. Keine Passwörter oder Schlüssel in diese Datei schreiben.
 
 Die Diagramme sind Mermaid und werden auf GitHub direkt angezeigt.
 
@@ -18,6 +18,7 @@ flowchart LR
     P(["Fanclub-Ticketing<br/>fanclub-ticketing.de"])
 
     B["Scaleway TEM (Paris)<br/>Mailversand per SMTP"]
+    MS["Microsoft 365 (CUADRUM)<br/>Postfächer support@ und info@"]
     BANK["Bank des Fanclubs<br/>Überweisung per GiroCode"]
     GH["GitHub<br/>Code, CI, Deploy"]
     V["Verein / Ticketstelle<br/>erhält CSV-Export"]
@@ -31,13 +32,16 @@ flowchart LR
     P -- "Login-Codes, Bestätigungen, Zahlungsaufforderungen,<br/>Absagen, Nachrücken, Bankänderung" --> B
     B -- "Mails" --> M
     B -- "Mails" --> FA
+    B -- "Anfragen aus dem Support-Formular" --> MS
+    M -. "Antworten auf Mails der Plattform" .-> MS
+    MS -. "Antwort aus dem Postfach" .-> M
     M -. "überweist direkt, nie über die Plattform" .-> BANK
     KW -. "prüft Zahlungseingang, vermerkt bezahlt" .-> BANK
     FA -. "Export Vorname;Nachname;E-Mail;Kategorie" .-> V
     GH -- "Deploy per SSH/rsync" --> P
 ```
 
-Rollen nach DSGVO: Der **Fanclub** ist Verantwortlicher für die Daten seiner Mitglieder und Bestellungen, **CUADRUM** ist Auftragsverarbeiter, **webspace-verkauf.de** (Hosting) und **Scaleway** (Mailversand) sind Unterauftragsverarbeiter. Microsoft 365 der CUADRUM nimmt nur Antworten an `info@`/`support@` entgegen. GitHub enthält nur Code, keine Personendaten.
+Rollen nach DSGVO: Der **Fanclub** ist Verantwortlicher für die Daten seiner Mitglieder und Bestellungen, **CUADRUM** ist Auftragsverarbeiter, **webspace-verkauf.de** (Hosting) und **Scaleway** (Mailversand) sind Unterauftragsverarbeiter. Microsoft 365 der CUADRUM empfängt Anfragen aus dem Support-Formular (`support@`, Versand über Scaleway, `Reply-To` ist der Absender; in der Plattform wird nichts gespeichert), Antworten auf Mails der Plattform (`Reply-To: support@`) und Mails an `info@`. Dabei können Personendaten von Mitgliedern anfallen; ob Microsoft dafür in Datenschutzerklärung und AVV-Anlage gehört, ist offen (`docs/offene-punkte.md`). GitHub enthält nur Code, keine Personendaten.
 
 Der Mailversand läuft seit 11.12.2026 über Scaleway Transactional Email statt Brevo (Brevo erzwang Link- und Öffnungs-Tracking, Details in `docs/mail-anbieter-vergleich.md`). Absender `noreply@fanclub-ticketing.de`, SPF/DKIM/DMARC beim Hoster.
 
@@ -79,7 +83,7 @@ flowchart TB
     end
 
     DB[("MariaDB 11.8<br/>eine DB je Umgebung")]
-    MAIL["Mailer SMTP → Scaleway TEM<br/>Staging: nur erlaubte Domains"]
+    MAIL["Mailer SMTP → Scaleway TEM"]
 
     PUB --> RF
     AUTH --> RF
@@ -267,7 +271,7 @@ flowchart TB
     P_DB --- MDB
     CRON --> S_APP
     CRON --> P_APP
-    S_APP -- "SMTP, nur erlaubte Domains" --> MAILSVC
+    S_APP -- "SMTP" --> MAILSVC
     P_APP -- "SMTP" --> MAILSVC
     DNS -.-> NGX
     DNS -.-> MAILSVC
@@ -281,7 +285,7 @@ flowchart TB
 | Schutz | – | HTTP-Passwort | HTTP-Passwort bis Livegang |
 | Deploy | – | automatisch nach grünen Tests (manuell nur `main`) | manuell, nur `main` mit grünen Tests, nach Staging und Checkliste |
 | Datenbank | Sail `mariadb:11.8` | `fct_staging` | `fct_production` |
-| Mail | Log-Datei | Scaleway, nur erlaubte Domains | Scaleway, alle Adressen |
+| Mail | Log-Datei | Scaleway, alle Adressen (vor einem Lasttest per `MAIL_ALLOWED_DOMAINS` einschränken) | Scaleway, alle Adressen |
 | Daten | Seeder | Testdaten | echte Daten, kein Seeder |
 
 Domainwechsel (08.12.2026): Die neuen Adressen liegen im bestehenden Plesk-Abonnement `fanclubs-ticketing.de` und nutzen dieselben Verzeichnisse, deren Pfade den alten Namen behalten. Die alten Adressen leiten per 301 (nginx) weiter, bis die gekündigte alte Domain abgeschaltet wird. Der Server heißt seit demselben Tag `server.fanclub-ticketing.de`. Seit 11.12.2026 nutzt auch der Mail-Absender die neue Domain.
