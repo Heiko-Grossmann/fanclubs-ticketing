@@ -159,7 +159,7 @@ Lastquelle: zuerst der eigene Rechner (WSL). Für mehr als ca. 300 Anfragen/s od
 
 1. **Testdaten-Befehl nur für Staging/lokal**, z. B. `php artisan app:loadtest-seed {fanclubs=2} {members=1000}`. Er legt Fanclubs `lasttest-1…n` mit N aktiven Mitgliedern und je einer Fahrt an (Kontingent z. B. 300, Warteliste an, Buchungsstart in X Minuten) und erzeugt für jedes Mitglied eine gültige Sitzung (Zeile in `sessions` plus Cookie-Wert). Ausgabe: CSV mit Cookie je Mitglied, ohne Personendaten. Der Befehl verweigert die Ausführung, wenn `APP_ENV=production`. Ohne ihn müsste jeder virtuelle Nutzer den Login-Code aus dem Log holen; das testet den Mailweg statt der Buchung.
 2. **Aufräum-Befehl** `app:loadtest-cleanup` (löscht die Lasttest-Fanclubs über `DeleteFanclub`).
-3. Mails für Testadressen (`@example.test`) gehen auf Staging ohnehin nicht raus (`RestrictMailRecipients`). Dadurch misst der Test den SMTP-Weg nicht; den separat messen (Szenario S6).
+3. Mails für Testadressen (`@example.test`) dürfen nicht rausgehen: vor dem Test `MAIL_ALLOWED_DOMAINS` auf Staging setzen (seit 15.12.2026 leer, siehe `loadtest/README.md`). Dadurch misst der Test den SMTP-Weg nicht; den separat messen (Szenario S6).
 
 ### Vorbereitung auf dem Server (Freigabe nötig)
 

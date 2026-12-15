@@ -17,7 +17,7 @@ k6 läuft als Docker-Container (`grafana/k6`), unter Windows wird nichts install
 | `availability.js` | S1 Freiplatz-Abfrage in Stufen (`LEVELS`, `STAGE_MINUTES`, `INTERVAL`); mit `BOOK_RATE=2` und einer langen Stufe S5 Dauerlast |
 | `booking-start.js` | S2 Buchungsstart (`START_AT` Pflicht, `MEMBERS`, `RELOAD`, `BOOK`, `MAX_TICKETS`, `AFTER`); S3 = Testdaten mit `--fanclubs=1`, S4 = `--quota=100` |
 
-Alle drei Befehle verweigern die Ausführung in Produktion (`APP_ENV=production`). Mails an die Testadressen gehen lokal ins Log und werden auf Staging nicht verschickt (`MAIL_ALLOWED_DOMAINS`). Szenario S6 (Mailweg) ist kein k6-Skript, sondern ein manueller Test mit echten Postfächern.
+Alle drei Befehle verweigern die Ausführung in Produktion (`APP_ENV=production`). Mails an die Testadressen gehen lokal ins Log und dürfen auf Staging nicht verschickt werden: **Vor dem Lasttest** in der Staging-`.env` `MAIL_ALLOWED_DOMAINS=fanclub-ticketing.de` setzen und `artisan config:cache` ausführen, danach wieder leeren (seit 15.12.2026 gibt es dort sonst keine Einschränkung; unzustellbare Mails kosten Kontingent und schaden dem Ruf der Domain). Szenario S6 (Mailweg) ist kein k6-Skript, sondern ein manueller Test mit echten Postfächern.
 
 ## Lokal ausprobieren (Sail läuft)
 
