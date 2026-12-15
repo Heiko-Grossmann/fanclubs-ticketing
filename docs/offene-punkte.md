@@ -67,6 +67,11 @@ Sammelliste aller offenen Wünsche und Aufgaben (Stand 05.12.2026). Punkte, die 
 - [ ] **Nutzungsbedingungen/AGB, die Fanclub-Admins annehmen müssen.** Beim ersten Admin-Login bzw. bei neuer Fassung annehmen lassen (Version und Zeitpunkt je Admin speichern, im Audit-Log), ohne Annahme kein Zugriff auf den Admin-Bereich. Text: siehe `docs/produktion.md` → „Recht und Datenschutz“ (Vertrag/Nutzungsbedingungen CUADRUM ↔ Fanclub), vorher prüfen lassen.
 - [ ] **Startzeit-Raster und Kapazität** (entschieden 01.12.2026): Termine nur im 30-Minuten-Raster; plattformweite Obergrenze je Fenster nur für den Buchungsstart der Mitglieder (Mitgliederzahl, anfangs ca. 2.000, konfigurierbar), volle Fenster ausgegraut ohne Namen anderer Fanclubs. Die Obergrenze kommt aus dem Lasttest (`docs/performance.md`); nach grober Rechnung sind 2.000 auf der heutigen Hardware knapp.
 
+## Öffentliche Website
+
+- [ ] **KI-generierte Bilder: Kennzeichnungspflicht klären** (notiert 15.12.2026). Vor dem Einsatz auf der Website oder in Werbung prüfen, ob und wie KI-Bilder zu kennzeichnen sind: EU-KI-Verordnung Art. 50 (Transparenzpflichten, u. a. für täuschend echte Bilder), Wettbewerbsrecht (Irreführung), Nutzungsbedingungen des Bild-Werkzeugs. Aktuellen Rechtsstand belegen, nicht aus dem Gedächtnis.
+- [ ] **GEO optimieren** (später, notiert 15.12.2026): Generative Engine Optimization, also gefunden und zitiert werden in KI-Antworten (ChatGPT, Perplexity, Google KI-Übersicht), zusammen mit klassischer SEO. Voraussetzung: öffentliche Seiten indexierbar (`noindex` steht noch überall, siehe `docs/produktion.md`). Fanclub- und Mitgliederseiten bleiben ausgenommen.
+
 ## Später: Banking
 
 - [ ] Stufe 1: Kontoauszug-Export einlesen (CSV der gängigen Banken, camt.053) mit automatischem Abgleich über den Verwendungszweck (Bestellnummer), Vorschläge zur Bestätigung durch den Kassenwart.
