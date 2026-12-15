@@ -33,7 +33,7 @@ Sammelliste aller offenen Wünsche und Aufgaben (Stand 05.12.2026). Punkte, die 
   - Code-Kandidaten nach dem Test: Belegung für die Freiplatz-Abfrage kurz cachen und Intervall streuen, Session- und Rate-Limiter-Schreibzugriffe je Abfrage vermeiden, Login-Code nicht synchron per SMTP.
   - Hardware: vorerst nicht aufrüsten; nach dem Lasttest entscheiden. Beim Hoster klären, ob die 4 vCPU garantiert sind und was ein Upgrade kostet.
 
-- [ ] **Postfächer `info@` und `support@` über Microsoft 365 (Konto der CUADRUM)** (entschieden 04.12.2026). DNS und Domain in M365 sind seit 15.12.2026 fertig. Beide am 15.12.2026 als freigegebene Postfächer ohne Lizenz angelegt, Zugriff für `grossmann@cuadrum.de`. Nächster Schritt: Empfang und Versand testen. Danach im Code: Kontaktadressen (Absage-Mail, Datenschutz) auf die Postfächer, `SUPPORT_EMAIL` (heute übergangsweise `info@cuadrum.de` bzw. Firmenadresse) auf `support@`, `Reply-To: support@` für Mails von `noreply@`. Schritte im Detail: `docs/produktion.md` → „Livegang“.
+- [ ] **Postfächer `info@` und `support@` über Microsoft 365 (Konto der CUADRUM)** (entschieden 04.12.2026). DNS und Domain in M365 sind seit 15.12.2026 fertig. Beide am 15.12.2026 als freigegebene Postfächer ohne Lizenz angelegt, Zugriff für `grossmann@cuadrum.de`. Empfang getestet am 15.12.2026. Nächster Schritt: Versand testen. Danach im Code: Kontaktadressen (Absage-Mail, Datenschutz) auf die Postfächer, `SUPPORT_EMAIL` (heute übergangsweise `info@cuadrum.de` bzw. Firmenadresse) auf `support@`, `Reply-To: support@` für Mails von `noreply@`. Schritte im Detail: `docs/produktion.md` → „Livegang“.
 
 ## Funktionen
 
