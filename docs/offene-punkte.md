@@ -68,7 +68,9 @@ Sammelliste aller offenen Wünsche und Aufgaben (Stand 05.12.2026). Punkte, die 
 - [ ] **Fanclub-Logo in Mails** (Variante C, zurückgestellt 05.12.2026): erst nach dem Wechsel des Mailversands (Scaleway) entscheiden; nur eingebettet (CID), keine externen Bilder.
 - [ ] **Nutzungsbedingungen: Rechte am Logo.** Der Fanclub sichert zu, das hochgeladene Logo verwenden zu dürfen (beim Hochladen bestätigt); in die Nutzungsbedingungen aufnehmen.
 - [ ] **Nutzungsbedingungen/AGB, die Fanclub-Admins annehmen müssen.** Beim ersten Admin-Login bzw. bei neuer Fassung annehmen lassen (Version und Zeitpunkt je Admin speichern, im Audit-Log), ohne Annahme kein Zugriff auf den Admin-Bereich. Text: siehe `docs/produktion.md` → „Recht und Datenschutz“ (Vertrag/Nutzungsbedingungen CUADRUM ↔ Fanclub), vorher prüfen lassen.
-- [ ] **Startzeit-Raster und Kapazität** (entschieden 01.12.2026): Termine nur im 30-Minuten-Raster; plattformweite Obergrenze je Fenster nur für den Buchungsstart der Mitglieder (Mitgliederzahl, anfangs ca. 2.000, konfigurierbar), volle Fenster ausgegraut ohne Namen anderer Fanclubs. Die Obergrenze kommt aus dem Lasttest (`docs/performance.md`); nach grober Rechnung sind 2.000 auf der heutigen Hardware knapp.
+- [x] **Startzeit-Raster und Kapazität** – umgesetzt 15.12.2026 (noch nicht in Produktion): 30-Minuten-Raster für alle Buchungstermine, Buchungsschluss zusätzlich 23:59, Obergrenze 2.000 Mitglieder je Fenster (`LAUNCH_SLOT_CAPACITY`). Details in CLAUDE.md → „Startzeit-Raster“.
+  - [ ] Obergrenze nach dem Lasttest anpassen (`docs/performance.md`), nur per `.env`.
+  - Ursprüngliche Entscheidung vom 01.12.2026: Termine nur im 30-Minuten-Raster; plattformweite Obergrenze je Fenster nur für den Buchungsstart der Mitglieder (Mitgliederzahl, anfangs ca. 2.000, konfigurierbar), volle Fenster ausgegraut ohne Namen anderer Fanclubs. Die Obergrenze kommt aus dem Lasttest (`docs/performance.md`); nach grober Rechnung sind 2.000 auf der heutigen Hardware knapp.
 
 ## Öffentliche Website
 

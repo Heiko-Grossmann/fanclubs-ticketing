@@ -137,7 +137,7 @@
                 <h3 class="text-lg font-semibold">Fahrten anlegen</h3>
                 <ul class="ml-5 list-disc space-y-1">
                     <li>„Fahrten verwalten“ → „Neue Fahrt anlegen“: Gegner, Spielort, Datum, Anstoß (darf noch offen sein), Treffpunkt. Als „Entwurf“ ist die Fahrt für Mitglieder unsichtbar, „Veröffentlicht“ zeigt sie an.</li>
-                    <li><b>Buchungstermine:</b> Vorabbuchung (Vorstand/VIP, mit Vorab-Limit), Buchungsstart für alle Mitglieder, Freigabe für Nichtmitglieder (oder „Nur manuell durch den Admin“, dann Knopf „Jetzt für Nichtmitglieder freigeben“) und Buchungsschluss – als festes Datum oder „X Tage vor dem Spiel um HH:MM“. Vorgaben dafür stehen unter Einstellungen.</li>
+                    <li><b>Buchungstermine:</b> Vorabbuchung (Vorstand/VIP, mit Vorab-Limit), Buchungsstart für alle Mitglieder, Freigabe für Nichtmitglieder (oder „Nur manuell durch den Admin“, dann Knopf „Jetzt für Nichtmitglieder freigeben“) und Buchungsschluss – als festes Datum oder „X Tage vor dem Spiel um HH:MM“, Uhrzeiten im 30-Minuten-Takt. Vorgaben dafür stehen unter Einstellungen. Beim Buchungsstart können Zeiten mit „belegt“ markiert sein: Dann starten schon zu viele andere Buchungen, bitte nehmt eine freie Zeit.</li>
                     <li><b>Vergabemodus:</b> „Festes Kontingent“, „… mit Warteliste“ oder „Ohne Kontingent“ (ihr teilt selbst zu; empfohlen für Top-Spiele).</li>
                     <li><b>Kategorien und Bus:</b> Anzahl und Ticketpreis je Kategorie, Busplätze gesamt und Buspreis. Busplätze über die Ticketzahl hinaus sind „Nur Bus“ buchbar.</li>
                 </ul>

@@ -192,7 +192,7 @@ Lastquelle: zuerst der eigene Rechner (WSL). Für mehr als ca. 300 Anfragen/s od
 | `Innodb_row_lock_time` je Buchung | < 200 ms im Mittel |
 | Queue | Bestätigungsmails spätestens 5 Min. nach der Buchung |
 
-Die Obergrenze für das Startzeit-Raster ist die größte Mitgliederzahl, bei der S2 und S3 alle Ziele einhalten, minus 30 % Sicherheitsabstand.
+Die Obergrenze für das Startzeit-Raster (`LAUNCH_SLOT_CAPACITY`, seit 15.12.2026 im Code, Startwert 2.000) ist die größte Mitgliederzahl, bei der S2 und S3 alle Ziele einhalten, minus 30 % Sicherheitsabstand.
 
 ### Ablauf
 

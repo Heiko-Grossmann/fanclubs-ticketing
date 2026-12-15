@@ -77,12 +77,15 @@ class SettingsController extends Controller
                 ->all(),
         ]);
 
+        // Times set before the 30-minute grid existed stay valid until they are changed.
+        $storedTimes = array_map(fn (array $rule) => [$rule['time']], $fanclub->defaultTripSchedule());
         $scheduleRules = [];
         $scheduleAttributes = [];
         foreach (TripSchedule::FIELDS as $field => $def) {
             $scheduleRules["{$field}_mode"] = ['required', Rule::in([TripSchedule::MODE_NONE, TripSchedule::MODE_RELATIVE])];
             $scheduleRules["{$field}_days"] = ['nullable', "required_if:{$field}_mode,relative", 'integer', 'min:0', 'max:'.TripSchedule::MAX_DAYS];
-            $scheduleRules["{$field}_time"] = ['nullable', "required_if:{$field}_mode,relative", 'date_format:H:i'];
+            $scheduleRules["{$field}_time"] = ['nullable', "required_if:{$field}_mode,relative", 'date_format:H:i',
+                fn ($attr, $value, $fail) => TripSchedule::isAllowedTime($field, (string) $value, $storedTimes[$field] ?? []) ? null : $fail(TripSchedule::gridMessage($field))];
             $scheduleAttributes["{$field}_mode"] = $def['label'];
             $scheduleAttributes["{$field}_days"] = 'Tage vor dem Spiel';
             $scheduleAttributes["{$field}_time"] = 'Uhrzeit';

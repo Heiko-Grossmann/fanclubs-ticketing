@@ -67,6 +67,11 @@
                 {{ session('status') }}
             </div>
         @endif
+        @if (session('warning'))
+            <div class="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900" role="alert">
+                {{ session('warning') }}
+            </div>
+        @endif
 
         {{ $slot }}
     </main>

@@ -11,7 +11,9 @@
     $rows = array_values(old('categories', $categories));
     $scheduleState = collect($schedule)->map(fn (array $s, string $field) => [
         'mode' => old("{$field}_mode", $s['mode']),
-        'at' => (string) old($field, $s['at']),
+        // "2027-02-13T18:30"; incomplete input ("2027-02-13T") survives a failed validation
+        'date' => strstr((string) old($field, $s['at']).'T', 'T', true),
+        'clock' => substr((string) strstr((string) old($field, $s['at']), 'T'), 1, 5),
         'days' => old("{$field}_days", $s['days']),
         'time' => (string) old("{$field}_time", $s['time']),
     ])->all();
@@ -68,6 +70,29 @@
               get busOnly() { return (parseInt(this.busSeats) || 0) - this.tickets },
               matchDate: @js(old('match_date', $trip->match_date?->toDateString() ?? '')),
               sched: @js($scheduleState),
+              full: [],
+              fullDay: null,
+              isoDay(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` },
+              startDay() {
+                  const s = this.sched.booking_from;
+                  if (s.mode === 'date') return s.date;
+                  if (!this.matchDate || s.days === '' || s.days === null) return '';
+                  const d = new Date(this.matchDate + 'T12:00');
+                  d.setDate(d.getDate() - Number(s.days));
+                  return isNaN(d) ? '' : this.isoDay(d);
+              },
+              async loadFull(day) {
+                  if (day === this.fullDay) return;
+                  this.fullDay = day;
+                  this.full = [];
+                  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+                  try {
+                      const url = @js(route('fanclub.admin.trips.start-times', array_filter(['fahrt' => $trip->id])));
+                      const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'datum=' + day, { headers: { Accept: 'application/json' } });
+                      const full = res.ok ? (await res.json()).full : [];
+                      if (day === this.fullDay) this.full = full;
+                  } catch { /* only a hint, the server checks when saving */ }
+              },
               preview(field) {
                   const s = this.sched[field];
                   if (!this.matchDate || s.days === '' || s.days === null || !/^\d{2}:\d{2}$/.test(s.time || '')) return 'Spieldatum, Tage und Uhrzeit angeben';
@@ -125,7 +150,7 @@
                 <h2 class="text-2xl">Buchungstermine</h2>
                 <p class="mt-1 text-sm text-zinc-600">
                     Ablauf: Vorabbuchung → Buchungsstart für alle Mitglieder → Freigabe der Restplätze für Nichtmitglieder → Buchungsschluss (spätestens zum Anstoß).
-                    Termine „vor dem Spiel“ verschieben sich beim Speichern mit, wenn sich das Spieldatum ändert.
+                    Termine „vor dem Spiel“ verschieben sich beim Speichern mit, wenn sich das Spieldatum ändert. Uhrzeiten gibt es im 30-Minuten-Takt.
                 </p>
                 @if ($trip->opened_for_non_members_at)
                     <p class="mt-1 text-sm"><b>Manuell für Nichtmitglieder freigegeben am {{ $trip->opened_for_non_members_at->isoFormat('dd DD.MM. HH:mm') }} Uhr.</b></p>

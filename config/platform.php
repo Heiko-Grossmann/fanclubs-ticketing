@@ -19,6 +19,12 @@ return [
     'support_email' => env('SUPPORT_EMAIL'),
 
     /*
+    | Booking start of the members: maximum number of members per 30-minute window, all fanclubs together
+    | (App\Support\LaunchSlots). 0 = no limit. To be adjusted after the load test (docs/performance.md).
+    */
+    'launch_slot_capacity' => (int) env('LAUNCH_SLOT_CAPACITY', 2000),
+
+    /*
     | Limits for login code mails (abuse protection, not plan limits). "Known" = an account exists or the address
     | is on the fanclub's member list; members at a booking start are never affected by the caps for new addresses.
     | New addresses beyond the hourly caps get no mail (same response, warning in the log), so the caps reveal nothing.

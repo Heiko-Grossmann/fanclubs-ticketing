@@ -10,8 +10,12 @@ use App\Http\Requests\Admin\TripRequest;
 use App\Models\Fanclub;
 use App\Models\Trip;
 use App\Support\Audit;
+use App\Support\LaunchSlots;
 use App\Support\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -63,9 +67,10 @@ class TripController extends Controller
         ]);
     }
 
-    public function store(TripRequest $request, SaveTrip $saveTrip): RedirectResponse
+    public function store(TripRequest $request, Fanclub $fanclub, SaveTrip $saveTrip): RedirectResponse
     {
-        $trip = $saveTrip->handle(null, $request->tripAttributes(), $request->categoryRows());
+        $attributes = $request->tripAttributes();
+        $trip = LaunchSlots::reserve($fanclub, null, $attributes, fn () => $saveTrip->handle(null, $attributes, $request->categoryRows()));
 
         return redirect()->route('fanclub.admin.trips.index')
             ->with('status', "Fahrt „{$trip->opponent}“ angelegt".($trip->status === TripStatus::Draft ? ' (Entwurf, für Mitglieder unsichtbar).' : ' und veröffentlicht.'));
@@ -89,10 +94,28 @@ class TripController extends Controller
 
     public function update(TripRequest $request, Fanclub $fanclub, Trip $trip, SaveTrip $saveTrip): RedirectResponse
     {
-        $saveTrip->handle($trip, $request->tripAttributes(), $request->categoryRows());
+        $attributes = $request->tripAttributes();
+        $moved = LaunchSlots::movesWithMatch($trip, $attributes);
+        LaunchSlots::reserve($fanclub, $trip, $attributes, fn () => $saveTrip->handle($trip, $attributes, $request->categoryRows()));
+
+        // A postponed match is always saved; a full window is only a hint then.
+        $full = $moved && $trip->status === TripStatus::Published && $trip->booking_from->isFuture()
+            ? LaunchSlots::fullMessage($fanclub, $trip->booking_from) : null;
 
         return redirect()->route('fanclub.admin.trips.edit', ['trip' => $trip])
-            ->with('status', "Fahrt „{$trip->opponent}“ gespeichert.");
+            ->with('status', "Fahrt „{$trip->opponent}“ gespeichert.")
+            ->with('warning', $full === null ? null : "Der Buchungsstart hat sich mit dem Spieldatum verschoben. {$full} Bitte verschiebe den Buchungsstart, wenn möglich.");
+    }
+
+    /**
+     * Full windows of a day for the booking start, loaded by the trip form when the date changes. No names, no numbers.
+     */
+    public function fullStartTimes(Request $request, Fanclub $fanclub): JsonResponse
+    {
+        $data = $request->validate(['datum' => ['required', 'date_format:Y-m-d'], 'fahrt' => ['nullable', 'integer']]);
+        $trip = isset($data['fahrt']) ? Trip::query()->find($data['fahrt']) : null;
+
+        return response()->json(['full' => LaunchSlots::fullTimes($fanclub, CarbonImmutable::parse($data['datum']), $trip)]);
     }
 
     /**

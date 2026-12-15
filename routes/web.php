@@ -149,6 +149,7 @@ Route::prefix('{fanclub}')
 
                 Route::get('/fahrten', [AdminTripController::class, 'index'])->name('trips.index');
                 Route::get('/fahrten/neu', [AdminTripController::class, 'create'])->name('trips.create');
+                Route::get('/fahrten/startzeiten', [AdminTripController::class, 'fullStartTimes'])->name('trips.start-times');
                 Route::post('/fahrten', [AdminTripController::class, 'store'])->name('trips.store');
                 Route::whereNumber('trip')->group(function () {
                     Route::get('/fahrten/{trip}/bearbeiten', [AdminTripController::class, 'edit'])->name('trips.edit');

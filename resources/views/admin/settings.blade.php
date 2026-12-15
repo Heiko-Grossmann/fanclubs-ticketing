@@ -2,7 +2,6 @@
     $rows = array_values(old('categories', $categories));
     $scheduleState = collect($schedule)->map(fn (array $s, string $field) => [
         'mode' => old("{$field}_mode", $s['mode']),
-        'at' => '',
         'days' => old("{$field}_days", $s['days']),
         'time' => (string) old("{$field}_time", $s['time']),
     ])->all();

@@ -5,8 +5,10 @@ namespace App\Http\Requests\Admin;
 use App\Enums\AllocationMode;
 use App\Enums\TripStatus;
 use App\Enums\Venue;
+use App\Models\Trip;
 use App\Support\Money;
 use App\Support\TripSchedule;
+use App\Tenancy\CurrentFanclub;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -136,7 +138,10 @@ class TripRequest extends FormRequest
      */
     public function messages(): array
     {
+        $incomplete = collect(TripSchedule::FIELDS)->mapWithKeys(fn (array $def, string $field) => ["{$field}.date_format" => 'Bitte gib Datum und Uhrzeit an.'])->all();
+
         return [
+            ...$incomplete,
             'categories.*.name.distinct' => 'Jede Kategorie braucht einen eigenen Namen.',
             'advance_booking_from.before' => 'Die Vorabbuchung muss vor dem Buchungsstart beginnen.',
             'members_only_until.after' => 'Die Mitgliederphase muss nach dem Buchungsstart enden.',
@@ -155,6 +160,8 @@ class TripRequest extends FormRequest
         return [
             function (Validator $validator): void {
                 $errors = $validator->errors();
+
+                $this->checkTimeGrid($validator);
 
                 if (! $errors->has('bus_seats') && ! $errors->has('categories') && ! $errors->has('categories.*')) {
                     $tickets = array_sum(array_map(fn ($c) => (int) $c['quantity'], $this->input('categories', [])));
@@ -181,6 +188,29 @@ class TripRequest extends FormRequest
                 }
             },
         ];
+    }
+
+    /**
+     * Booking dates are in the 30-minute grid. Times stored before the grid existed stay valid until they are changed.
+     */
+    private function checkTimeGrid(Validator $validator): void
+    {
+        $trip = $this->route('trip');
+        $trip = $trip instanceof Trip ? $trip : null;
+        $rules = $trip !== null ? $trip->schedule : app(CurrentFanclub::class)->require()->defaultTripSchedule();
+
+        foreach (array_keys(TripSchedule::FIELDS) as $field) {
+            $key = $this->input("{$field}_mode") === TripSchedule::MODE_RELATIVE ? "{$field}_time" : $field;
+
+            if ($validator->errors()->hasAny([$field, $key]) || ! $this->filled($field)) {
+                continue;
+            }
+
+            $stored = array_filter([$trip?->{$field}?->format('H:i'), $rules[$field]['time'] ?? null]);
+            if (! TripSchedule::isAllowedTime($field, substr($this->input($field), 11, 5), $stored)) {
+                $validator->errors()->add($key, TripSchedule::gridMessage($field));
+            }
+        }
     }
 
     /**

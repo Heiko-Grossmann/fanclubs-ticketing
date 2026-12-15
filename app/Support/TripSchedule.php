@@ -22,6 +22,12 @@ final class TripSchedule
 
     public const MAX_DAYS = 365;
 
+    /** Booking dates are set in this grid, so booking starts can be spread over windows (LaunchSlots). */
+    public const GRID_MINUTES = 30;
+
+    /** Extra time for the booking end: "end of the day" without having to enter 00:00 of the next day. */
+    public const END_OF_DAY = '23:59';
+
     /**
      * Column => label and meaning of "none" (null = required).
      *
@@ -47,6 +53,40 @@ final class TripSchedule
         return self::isOptional($field)
             ? [self::MODE_NONE, self::MODE_DATE, self::MODE_RELATIVE]
             : [self::MODE_DATE, self::MODE_RELATIVE];
+    }
+
+    /**
+     * Selectable times ("HH:MM") of a booking date, plus stored times off the grid (set before the grid existed).
+     *
+     * @param  array<int, string>  $stored
+     * @return list<string>
+     */
+    public static function times(?string $field = null, array $stored = []): array
+    {
+        $times = array_map(
+            fn (int $minutes) => sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60),
+            range(0, 24 * 60 - self::GRID_MINUTES, self::GRID_MINUTES),
+        );
+
+        if ($field === 'booking_until') {
+            $times[] = self::END_OF_DAY;
+        }
+
+        return collect([...$times, ...$stored])->unique()->sort()->values()->all();
+    }
+
+    /**
+     * @param  array<int, string>  $stored  times that stay valid although they are off the grid
+     */
+    public static function isAllowedTime(string $field, string $time, array $stored = []): bool
+    {
+        return in_array($time, self::times($field, $stored), true);
+    }
+
+    public static function gridMessage(string $field): string
+    {
+        return 'Bitte wähle eine Uhrzeit im 30-Minuten-Takt (z. B. 18:00 oder 18:30)'
+            .($field === 'booking_until' ? ' oder '.self::END_OF_DAY.' Uhr.' : '.');
     }
 
     /**

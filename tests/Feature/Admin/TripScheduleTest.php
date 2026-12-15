@@ -67,7 +67,7 @@ it('resolves "days before the match" into dates and stores the rules', function 
 });
 
 it('mixes fixed dates, relative dates and no advance booking or manual release', function () {
-    $fixedStart = $this->match->copy()->subDays(12)->setTime(20, 15)->format('Y-m-d\TH:i');
+    $fixedStart = $this->match->copy()->subDays(12)->setTime(20, 30)->format('Y-m-d\TH:i');
 
     actingWithTwoFactor($this->admin)->post("{$this->base}/fahrten", relativeTripPayload($this->match, [
         'advance_booking_from' => ['none'],
