@@ -114,10 +114,11 @@ Zone `2026121503`, alle drei Nameserver sowie Cloudflare und Google gleich: MX `
 ### Danach
 
 - ~~DKIM im Defender-Portal (E-Mail-Authentifizierung → DKIM → `fanclub-ticketing.de`) aktivieren.~~ Eingeschaltet 14.12.2026, am 15.12.2026 stand der Schalter wieder auf „Aus“ (Ursache ungeklärt, möglicherweise der Abschluss des Domain-Assistenten am selben Tag); am 15.12.2026 um 15:14 erneut eingeschaltet und nach Neuladen geprüft. Achtung: Der Status „Valid“ heißt nur, dass die CNAMEs stimmen; ob signiert wird, zeigt allein die Spalte „Schalter“.
-- Versandtest 15.12.2026, 15:10 (vor dem erneuten Einschalten): Antworten aus `info@` und `support@` kommen bei GMX an, aber im Spam. Geprüft an der Mail aus `info@`: SPF und DMARC bestanden, DKIM nur mit `d=gitcon2.onmicrosoft.com` signiert. Test wiederholen; erwartet `d=fanclub-ticketing.de`.
+- Versandtest 15.12.2026, 15:10 (vor dem erneuten Einschalten): Antworten aus `info@` und `support@` kommen bei GMX an, aber im Spam. Geprüft an der Mail aus `info@`: SPF und DMARC bestanden, DKIM nur mit `d=gitcon2.onmicrosoft.com` signiert.
+- Zweiter Versandtest 15.12.2026, 15:54 (`support@` → GMX): DKIM jetzt mit `d=fanclub-ticketing.de`, SPF, DKIM und DMARC bestanden, trotzdem Spam (`X-Spam-Flag: YES`, `junk:10`). Spamhaus DBL/ZEN, SURBL, URIBL und SpamCop: kein Eintrag für Domain bzw. Versand-IP. Technisch ist nichts mehr offen; vermutlich Inhalt (weitergeleitete Testmail, Text nur „test“) und neue Domain, nicht belegt. Nächster Test: neue Mail mit normalem Text an GMX und Gmail.
 - ~~M365 Admin Center → Domänen → `fanclub-ticketing.de`: Status „Fehlerfrei“ prüfen.~~ Erledigt 15.12.2026. Den SPF-Vorschlag von Microsoft (`v=spf1 include:spf.protection.outlook.com -all`) **nicht** übernehmen, der gemeinsame SPF enthält ihn schon.
 - Seit dem MX-Wechsel (15.12.2026) landen Mails an `@fanclub-ticketing.de` bei Microsoft; ohne Postfach werden sie dort abgewiesen. Freigegebene Postfächer `info@` und `support@` am 15.12.2026 angelegt (ohne Lizenz), Vollzugriff und „Senden als“ für `grossmann@cuadrum.de`. Angelegt im Exchange Admin Center, weil der interne Kurzname `info` durch `info@cuadrum.de` belegt ist und nur dort ein eigener Alias wählbar ist (`fanclub-ticketing-info`, `fanclub-ticketing-support`).
-- Empfang an beiden Adressen von GMX getestet am 15.12.2026 (beide Mails im Posteingang). Offen: Antwort an eine externe Adresse testen (SPF/DKIM/DMARC der Antwort prüfen), danach `SUPPORT_EMAIL` umstellen.
+- Empfang an beiden Adressen von GMX getestet am 15.12.2026 (beide Mails im Posteingang). Offen: Spam-Einstufung bei GMX klären; `SUPPORT_EMAIL` kann unabhängig davon umgestellt werden (braucht nur Empfang).
 - Der TXT `MS=ms52511613` darf bleiben.
 
 ## Bewusst nicht enthalten
