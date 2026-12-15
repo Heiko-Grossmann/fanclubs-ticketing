@@ -108,6 +108,7 @@ Umgesetzt:
 
 Offen:
 - [ ] Datenschutzerklärung fachlich prüfen lassen (Datenschutzberater/Anwalt), danach `LEGAL_PRIVACY_DRAFT=false`.
+- [ ] Microsoft 365 (Postfächer `support@`, `info@`; in den Entwürfen ergänzt am 15.12.2026): Datenstandort im Microsoft 365 Admin Center prüfen, Vertragspartner und geltendes DPA ablegen, Löschfrist für die Postfächer festlegen und einrichten, Zugriff und Mehr-Faktor-Anmeldung dokumentieren; Übermittlung in Drittländer und Rolle bei Supportanfragen rechtlich prüfen lassen.
 - [ ] AVV-Vorlage CUADRUM ↔ Fanclub (Art. 28 DSGVO) mit Anlagen: Entwurf in `docs/recht/avv-vorlage.md` (Platzhalter füllen, prüfen lassen).
 - [ ] TOM-Dokument (Art. 32): Entwurf in `docs/recht/tom.md` (Platzhalter füllen, bekannte Lücken bewerten, prüfen lassen).
 - [x] Deploy-Dumps zusätzlich nach Alter löschen: `app:apply-retention` löscht täglich Dumps in `shared/backups` nach 30 Tagen (`config/platform.php` `deploy_backups`, per `.env` `DEPLOY_BACKUP_DAYS`/`DEPLOY_BACKUP_PATH`).

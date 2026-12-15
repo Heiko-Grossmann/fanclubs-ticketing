@@ -1,6 +1,6 @@
 # Technische und organisatorische Maßnahmen (TOM) nach Art. 32 DSGVO
 
-**Entwurf, Stand 01.12.2026 – rechtlich und fachlich noch nicht geprüft.** Grundlage: tatsächlicher Stand von Anwendung und Server (`docs/architektur.md`, `SERVER.md`). Anlage 2 zum Auftragsverarbeitungsvertrag (`docs/recht/avv-vorlage.md`). Platzhalter in `[eckigen Klammern]`.
+**Entwurf, Stand 15.12.2026 – rechtlich und fachlich noch nicht geprüft.** Grundlage: tatsächlicher Stand von Anwendung und Server (`docs/architektur.md`, `SERVER.md`). Anlage 2 zum Auftragsverarbeitungsvertrag (`docs/recht/avv-vorlage.md`). Platzhalter in `[eckigen Klammern]`.
 
 Auftragsverarbeiter: CUADRUM GmbH, Simonsgasse 7, 96489 Niederfüllbach
 Verarbeitung: Betrieb der Plattform Fanclub-Ticketing (`fanclub-ticketing.de`)
@@ -30,7 +30,7 @@ Verarbeitung: Betrieb der Plattform Fanclub-Ticketing (`fanclub-ticketing.de`)
 
 ### 1.4 Trennungskontrolle
 - Logische Trennung der Fanclubs (siehe 1.3).
-- Getrennte Umgebungen: Entwicklung (lokal, nur Testdaten), Staging (nur Testdaten, Mailversand nur an freigegebene Domains), Produktion (echte Daten); getrennte Datenbanken und Zugangsdaten.
+- Getrennte Umgebungen: Entwicklung (lokal, nur Testdaten), Staging (nur Testdaten, Tests nur mit eigenen Adressen), Produktion (echte Daten); getrennte Datenbanken und Zugangsdaten.
 - Bekannte Einschränkung: Staging und Produktion laufen unter demselben Systembenutzer. Deshalb werden auch auf Staging nur geprüfte Versionen bereitgestellt (Stand von `main` mit erfolgreichen Tests). `[Bewerten / vor weiteren Kunden trennen]`
 
 ### 1.5 Pseudonymisierung und Datenminimierung
@@ -43,6 +43,7 @@ Verarbeitung: Betrieb der Plattform Fanclub-Ticketing (`fanclub-ticketing.de`)
 - Alle Verbindungen zur Plattform nur verschlüsselt (HTTPS mit TLS, Zertifikat Let's Encrypt; HTTP wird umgeleitet; in der Produktion zusätzlich HSTS, damit Browser die Seite nur noch verschlüsselt aufrufen).
 - Sicherheits-Header im Browser: Die Seiten dürfen nicht in fremde Seiten eingebettet werden (Schutz vor untergeschobenen Klicks), keine Weitergabe der aufgerufenen Adresse an fremde Seiten, kein Zugriff auf Kamera, Mikrofon oder Standort.
 - Mailversand über Scaleway Transactional Email (Paris) per SMTP mit TLS, Zugang über eigene IAM-Anwendung nur mit Versandrecht, ohne Öffnungs- und Klick-Tracking; Absender-Domain mit SPF, DKIM und DMARC abgesichert.
+- Postfächer `support@` und `info@` in Microsoft 365 der CUADRUM (Unterauftragsverarbeiter, AVV Anlage 3): freigegebene Postfächer ohne eigene Anmeldung, Zugriff nur für benannte Personen `[Personen und Mehr-Faktor-Anmeldung der Konten dokumentieren]`; Domain mit SPF, DKIM und DMARC. Supportanfragen aus dem Formular nur von angemeldeten Nutzern, höchstens 5 je Stunde und Konto, ohne Speicherung in der Plattform.
 - Übertragungen auf den Server (Deploy) nur per SSH.
 - Exporte (CSV für Verein, Busliste) nur für Fanclub-Admins, mit Schutz gegen Formel-Einschleusung.
 
@@ -81,6 +82,7 @@ Verarbeitung: Betrieb der Plattform Fanclub-Ticketing (`fanclub-ticketing.de`)
 ## Bekannte Lücken (vor dem Produktivstart bewerten)
 - Inhalte der Plesk-Sicherungen und die Datenbank liegen unverschlüsselt auf dem Server (Verschlüsselung nur der Passwörter in den Sicherungen).
 - Keine Sicherung außerhalb des Servers.
+- Für die Postfächer `support@` und `info@` ist keine Löschfrist festgelegt und keine automatische Löschung eingerichtet.
 - Gemeinsamer Systembenutzer für Staging und Produktion. Die Deploy-Prüfung (nur `main` mit grünen Tests) schützt vor Versehen, nicht vor jemandem mit Schreibrechten im Repository; die Deploy-Schlüssel stehen als Repository-Secrets jedem Branch zur Verfügung.
 - OpenVZ-Container: gemeinsamer Kernel mit anderen Kunden des Hosters.
 - Löschkonzept und Sicherungen: Die Datenbank-Dumps vor Updates (`shared/backups`) werden seit 03.12.2026 täglich nach 30 Tagen gelöscht (`app:apply-retention`), auch der neueste; sie überdauern die Anonymisierungsfrist also nicht mehr. Die Plesk-Sicherungen enthalten Daten bis zu ca. 5 Wochen über ihre Löschung hinaus (in der Datenschutzerklärung erwähnen).

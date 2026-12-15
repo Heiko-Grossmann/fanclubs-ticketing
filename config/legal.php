@@ -35,6 +35,12 @@ return [
     'mail_provider' => env('LEGAL_MAIL_PROVIDER'),
 
     /*
+    | Mailboxes of the platform team (support@, info@): receive support requests and replies to platform mails.
+    | Transfers outside the EU are possible in exceptional cases, see the privacy policy and docs/recht/avv-vorlage.md.
+    */
+    'mailbox_provider' => 'Microsoft Ireland Operations Limited, Dublin, Irland (Microsoft 365)',
+
+    /*
     | Supervisory authority for the operator (Bavaria, private sector).
     */
     'supervisory_authority' => 'Bayerisches Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ansbach, www.lda.bayern.de',

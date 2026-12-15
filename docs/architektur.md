@@ -41,7 +41,7 @@ flowchart LR
     GH -- "Deploy per SSH/rsync" --> P
 ```
 
-Rollen nach DSGVO: Der **Fanclub** ist Verantwortlicher für die Daten seiner Mitglieder und Bestellungen, **CUADRUM** ist Auftragsverarbeiter, **webspace-verkauf.de** (Hosting) und **Scaleway** (Mailversand) sind Unterauftragsverarbeiter. Microsoft 365 der CUADRUM empfängt Anfragen aus dem Support-Formular (`support@`, Versand über Scaleway, `Reply-To` ist der Absender; in der Plattform wird nichts gespeichert), Antworten auf Mails der Plattform (`Reply-To: support@`) und Mails an `info@`. Dabei können Personendaten von Mitgliedern anfallen; ob Microsoft dafür in Datenschutzerklärung und AVV-Anlage gehört, ist offen (`docs/offene-punkte.md`). GitHub enthält nur Code, keine Personendaten.
+Rollen nach DSGVO: Der **Fanclub** ist Verantwortlicher für die Daten seiner Mitglieder und Bestellungen, **CUADRUM** ist Auftragsverarbeiter, **webspace-verkauf.de** (Hosting) und **Scaleway** (Mailversand) sind Unterauftragsverarbeiter. Microsoft 365 der CUADRUM empfängt Anfragen aus dem Support-Formular (`support@`, Versand über Scaleway, `Reply-To` ist der Absender; in der Plattform wird nichts gespeichert), Antworten auf Mails der Plattform (`Reply-To: support@`) und Mails an `info@`. Dabei können Personendaten von Mitgliedern anfallen; Microsoft steht deshalb im Entwurf von Datenschutzerklärung und AVV (Anlage 3), samt möglicher Übermittlung in Drittländer. GitHub enthält nur Code, keine Personendaten.
 
 Der Mailversand läuft seit 11.12.2026 über Scaleway Transactional Email statt Brevo (Brevo erzwang Link- und Öffnungs-Tracking, Details in `docs/mail-anbieter-vergleich.md`). Absender `noreply@fanclub-ticketing.de`, SPF/DKIM/DMARC beim Hoster.
 

@@ -50,6 +50,7 @@
             <li><b>Bestellungen:</b> je Ticket Vorname, Nachname, E-Mail-Adresse für das digitale Ticket, Kategorie und ob die Person Mitglied ist; je Busplatz Vorname und Nachname; optional eine Kontaktadresse oder Telefonnummer für Rückfragen. Ermäßigungsgründe, Geburtsdaten, Anschriften oder Gesundheitsdaten fragen wir nicht ab.</li>
             <li><b>Zahlung:</b> Du überweist direkt auf das Konto des Fanclubs. Die Plattform speichert nur Betrag, Verwendungszweck (Bestellnummer), Frist und ob die Zahlung eingegangen ist, keine Bank- oder Kartendaten von dir.</li>
             <li><b>Änderungsprotokoll:</b> Aktionen der Admins und Änderungen an Bestellungen (z. B. geänderte Ticket-E-Mail) werden mit Zeitpunkt protokolliert, um Abläufe nachvollziehen zu können.</li>
+            <li><b>Supportanfragen und E-Mails an uns:</b> Wenn du das Support-Formular nutzt, erhalten wir per E-Mail deinen Namen, deine E-Mail-Adresse, den Fanclub, deine Rolle und deine Nachricht. In der Plattform selbst wird die Anfrage nicht gespeichert. Auch Antworten auf E-Mails der Plattform landen in unserem Support-Postfach. Bitte schicke uns nur, was wir zur Bearbeitung brauchen.</li>
             <li><b>Server-Protokolle:</b> Beim Aufruf der Seiten verarbeitet der Server technisch notwendige Daten (u. a. IP-Adresse, Zeitpunkt, aufgerufene Seite), um den Betrieb und die Sicherheit zu gewährleisten.</li>
         </ul>
 
@@ -57,7 +58,7 @@
         <ul>
             <li>Art. 6 Abs. 1 lit. b DSGVO: Mitgliedschaft im Fanclub sowie Durchführung von Bestellung, Ticketvergabe und Busfahrt.</li>
             <li>Art. 6 Abs. 1 lit. c DSGVO: gesetzliche Aufbewahrungspflichten des Fanclubs (z. B. für Zahlungen).</li>
-            <li>Art. 6 Abs. 1 lit. f DSGVO: sicherer Betrieb der Plattform, Schutz vor Missbrauch, Nachvollziehbarkeit von Admin-Aktionen.</li>
+            <li>Art. 6 Abs. 1 lit. f DSGVO: sicherer Betrieb der Plattform, Schutz vor Missbrauch, Nachvollziehbarkeit von Admin-Aktionen, Beantwortung von Supportanfragen.</li>
         </ul>
         <p>Für Daten anderer Personen, die du als Ticketinhaber einträgst, bestätigst du bei der Bestellung, dass diese mit der Weitergabe einverstanden sind.</p>
 
@@ -67,8 +68,16 @@
             <li><b>Der Fußballverein</b>, bei dem der Fanclub die Tickets bestellt: Vorname, Nachname, E-Mail-Adresse und Kategorie je Ticket, damit der Verein die Tickets personalisiert zuweisen kann.</li>
             <li><b>Hosting:</b> {{ config('legal.hoster') }}, als Auftragsverarbeiter.</li>
             <li><b>E-Mail-Versand:</b> {{ config('legal.mail_provider') ?: 'über einen Mailserver bzw. Versanddienst in der EU (wird vor dem Produktivstart benannt)' }}.</li>
+            <li><b>Postfächer für Support und Kontakt:</b> {{ config('legal.mailbox_provider') }}, als Auftragsverarbeiter.</li>
         </ul>
-        <p>Eine Übermittlung in Länder außerhalb der EU findet nicht statt. Werbung, Tracking oder Analyse-Dienste setzen wir nicht ein.</p>
+        <p>
+            Die Plattform und ihr E-Mail-Versand laufen ausschließlich in der EU. Für unsere Postfächer gilt: Microsoft speichert und verarbeitet die Daten
+            nach eigenen Angaben grundsätzlich in der EU und den EFTA-Staaten. In Ausnahmefällen, zum Beispiel bei Fernzugriffen zur Störungsbehebung oder
+            zur Abwehr von Angriffen, können Daten in Länder außerhalb der EU gelangen, insbesondere in die USA. Grundlage dafür sind der
+            Angemessenheitsbeschluss zum EU-U.S. Data Privacy Framework (Art. 45 DSGVO), unter dem Microsoft zertifiziert ist, und die
+            Standardvertragsklauseln der EU-Kommission (Art. 46 DSGVO).
+        </p>
+        <p>Werbung, Tracking oder Analyse-Dienste setzen wir nicht ein.</p>
 
         <h2>5. Cookies und Schriften</h2>
         <p>
@@ -84,6 +93,7 @@
             <li>Anfragen neuer Fanclubs, die nicht bearbeitet werden, werden nach 90 Tagen gelöscht (abgelehnte sofort).</li>
             <li>Personenbezogene Details im Änderungsprotokoll werden nach 90 Tagen entfernt, die Einträge selbst nach einem Jahr gelöscht.</li>
             <li>Technische Protokolldateien werden nach 14 Tagen gelöscht.</li>
+            <li>Supportanfragen und E-Mails an uns löschen wir, sobald sie für die Bearbeitung nicht mehr nötig sind und keine gesetzliche Aufbewahrungspflicht besteht.</li>
             <li>Dein Konto und dein Zugang bestehen, bis du oder der Fanclub sie beendet. Einträge der Mitgliederliste pflegt und löscht der Fanclub.</li>
         </ul>
 

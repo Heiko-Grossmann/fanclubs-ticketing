@@ -114,6 +114,13 @@ it('shows imprint and privacy policy, linked in the footer', function () {
     $this->get('/')->assertSee('href="'.url('/impressum').'"', false)->assertSee('href="'.url('/datenschutz').'"', false);
 });
 
+it('names the mailbox provider and possible transfers outside the EU', function () {
+    $this->get('/datenschutz')->assertOk()
+        ->assertSee(config('legal.mailbox_provider'))
+        ->assertSee('Data Privacy Framework')
+        ->assertDontSee('außerhalb der EU findet nicht statt');
+});
+
 it('shows the fanclub as controller on its privacy page', function () {
     $this->get("/{$this->fanclub->slug}/datenschutz")->assertOk()->assertSee('noch nicht hinterlegt');
 

@@ -1,6 +1,6 @@
 # Vertrag über die Auftragsverarbeitung (Art. 28 DSGVO) – Vorlage
 
-**Entwurf, Stand 01.12.2026 – rechtlich noch nicht geprüft. Vor der Verwendung von einer fachkundigen Person (Datenschutz/Recht) prüfen lassen.** Platzhalter in `[eckigen Klammern]`. Ein Vertrag je Fanclub; ergänzt den Hauptvertrag über die Nutzung der Plattform `[Vertrag/Nutzungsbedingungen CUADRUM ↔ Fanclub, noch zu erstellen]`.
+**Entwurf, Stand 15.12.2026 – rechtlich noch nicht geprüft. Vor der Verwendung von einer fachkundigen Person (Datenschutz/Recht) prüfen lassen.** Platzhalter in `[eckigen Klammern]`. Ein Vertrag je Fanclub; ergänzt den Hauptvertrag über die Nutzung der Plattform `[Vertrag/Nutzungsbedingungen CUADRUM ↔ Fanclub, noch zu erstellen]`.
 
 zwischen
 
@@ -15,7 +15,7 @@ und
 ## § 1 Gegenstand und Dauer
 1. Der Auftragsverarbeiter stellt dem Verantwortlichen die Plattform „Fanclub-Ticketing“ zur Vergabe von Fahrten (Ticket und Busplatz) an dessen Mitglieder bereit und verarbeitet dabei personenbezogene Daten im Auftrag des Verantwortlichen. Einzelheiten zu Art, Zweck, Daten und betroffenen Personen: **Anlage 1**.
 2. Der Vertrag gilt für die Dauer des Hauptvertrags und endet mit ihm.
-3. Nicht Gegenstand dieses Vertrags sind Verarbeitungen, für die der Auftragsverarbeiter selbst verantwortlich ist: Benutzerkonten und Anmeldung als solche, Anfragen neuer Fanclubs, Server-Protokolle für Betrieb und Sicherheit, Abrechnung gegenüber dem Verantwortlichen. `[Abgrenzung prüfen lassen]`
+3. Nicht Gegenstand dieses Vertrags sind Verarbeitungen, für die der Auftragsverarbeiter selbst verantwortlich ist: Benutzerkonten und Anmeldung als solche, Anfragen neuer Fanclubs, Server-Protokolle für Betrieb und Sicherheit, Abrechnung gegenüber dem Verantwortlichen. `[Abgrenzung prüfen lassen, auch für Supportanfragen: eigene Verantwortung des Auftragsverarbeiters oder Verarbeitung im Auftrag, sobald sie Daten des Fanclubs enthalten]`
 
 ## § 2 Weisungen
 1. Der Auftragsverarbeiter verarbeitet die Daten nur auf dokumentierte Weisung des Verantwortlichen. Als Weisung gelten dieser Vertrag, der Hauptvertrag und die Nutzung der Funktionen und Einstellungen der Plattform durch die Admins des Verantwortlichen (z. B. Freigaben, Exporte, Löschfristen). Weitere Weisungen erfolgen in Textform.
@@ -28,7 +28,7 @@ und
 3. **Betroffenenrechte:** Der Auftragsverarbeiter unterstützt den Verantwortlichen bei Anträgen betroffener Personen (Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit, Widerspruch). Anträge, die direkt beim Auftragsverarbeiter eingehen, leitet er unverzüglich weiter.
 4. **Unterstützung nach Art. 32–36 DSGVO:** bei Sicherheit, Meldungen von Datenpannen, Datenschutz-Folgenabschätzung und vorheriger Konsultation, soweit ihm Informationen vorliegen.
 5. **Datenpannen:** Der Auftragsverarbeiter meldet dem Verantwortlichen eine Verletzung des Schutzes personenbezogener Daten unverzüglich nach Kenntnis, `[Ziel: innerhalb von 24 Stunden]`, mit den ihm vorliegenden Angaben nach Art. 33 Abs. 3 DSGVO, und ergreift Maßnahmen zur Eindämmung.
-6. **Ort der Verarbeitung:** ausschließlich in der EU/im EWR. Eine Übermittlung in Drittländer findet nicht statt.
+6. **Ort der Verarbeitung:** Die Plattform, ihre Datenbank, die Sicherungen und der Mailversand werden ausschließlich in der EU/im EWR betrieben. Ausnahme sind die Postfächer des Auftragsverarbeiters für Support und Kontakt (Microsoft 365, Anlage 3): Speicherung und Verarbeitung grundsätzlich in der EU und den EFTA-Staaten, Übermittlungen in Drittländer, insbesondere die USA, nur in den von Microsoft dokumentierten Ausnahmefällen und nur auf Grundlage eines Angemessenheitsbeschlusses (Art. 45 DSGVO) oder der Standardvertragsklauseln (Art. 46 DSGVO). Weitere Übermittlungen in Drittländer finden nicht statt. `[prüfen lassen]`
 7. Der Auftragsverarbeiter führt ein Verzeichnis der Verarbeitungstätigkeiten nach Art. 30 Abs. 2 DSGVO.
 8. `[Benennung eines Datenschutzbeauftragten: erforderlich? Falls ja, Kontakt angeben; sonst Ansprechpartner Datenschutz: …]`
 
@@ -69,8 +69,9 @@ Es gilt Art. 82 DSGVO. `[Ergänzende Haftungsregelung im Hauptvertrag – prüfe
    - Bestellungen: je Ticket Vorname, Nachname, E-Mail-Adresse für das digitale Ticket, Kategorie, Mitglied ja/nein; je Busplatz Vorname, Nachname; optional Kontakt-E-Mail oder Telefonnummer; Bestellnummer, Status, Preise.
    - Zahlung: Betrag, Verwendungszweck, Frist, Zahlungsstatus. Keine Bank- oder Kartendaten der Mitglieder; Bankverbindung des Verantwortlichen für den GiroCode.
    - Änderungsprotokoll: Aktionen der Admins und Änderungen an Bestellungen mit Zeitpunkt und handelnder Person.
+   - Support: Name, E-Mail-Adresse, Fanclub, Rolle und Inhalt der Anfrage (per E-Mail, nicht in der Plattform gespeichert); Antworten auf Mails der Plattform.
    - Nicht erhoben: Geburtsdaten, Anschriften, Ermäßigungsgründe, Gesundheitsdaten, besondere Kategorien nach Art. 9 DSGVO.
-5. **Löschfristen:** Ticket- und Bestelldaten werden `[N, Standard 3]` Monate nach dem Spiel anonymisiert (einstellbar durch den Verantwortlichen); abgelehnte Registrierungen nach 30 Tagen; personenbezogene Details im Änderungsprotokoll nach 90 Tagen, Protokolleinträge nach einem Jahr; Mitgliederliste und Zugänge pflegt der Verantwortliche.
+5. **Löschfristen:** Ticket- und Bestelldaten werden `[N, Standard 3]` Monate nach dem Spiel anonymisiert (einstellbar durch den Verantwortlichen); abgelehnte Registrierungen nach 30 Tagen; personenbezogene Details im Änderungsprotokoll nach 90 Tagen, Protokolleinträge nach einem Jahr; Mitgliederliste und Zugänge pflegt der Verantwortliche; Supportanfragen im Postfach des Auftragsverarbeiters nach `[Frist festlegen, z. B. 6 Monate nach Abschluss]`.
 
 ## Anlage 2: Technische und organisatorische Maßnahmen
 Siehe `docs/recht/tom.md` (beizulegen in der jeweils aktuellen Fassung).
@@ -81,5 +82,6 @@ Siehe `docs/recht/tom.md` (beizulegen in der jeweils aktuellen Fassung).
 | --- | --- | --- | --- | --- |
 | Webspace-Verkauf.de ISP e.K. (Inhaber Markus Thumerer), Lichtenfelser Straße 17 a, 96271 Grub am Forst, Deutschland | Hosting des virtuellen Servers inkl. Sicherungen | Deutschland | alle Daten der Plattform | AVV des Hosters nach Art. 28 DSGVO (Vorlage mit TOM „Anhang 2, Version 1.0“) `[für die Kundennummer von CUADRUM unterschreiben und ablegen]`; dessen weitere Auftragsverarbeiter laut seinem Anhang 1 (Version 1.2), alle in der EU |
 | Scaleway SAS, Paris, Frankreich `[Anschrift aus dem Scaleway-DPA übernehmen]` | Versand der E-Mails der Plattform (Einmalcodes, Bestätigungen, Zahlungsaufforderungen, Mitteilungen), Rechenzentrum Paris | EU (Frankreich) | E-Mail-Adresse, Name, Inhalt der Mails (u. a. Bestellnummer, Beträge, Bankverbindung des Fanclubs) | Data Processing Agreement als Teil der Scaleway-Vertragsbedingungen `[Fassung/Datum dokumentieren]` |
+| Microsoft Ireland Operations Limited, One Microsoft Place, South County Business Park, Leopardstown, Dublin 18, Irland `[Vertragspartner anhand von Rechnung/Abonnement prüfen, ggf. Reseller]` | Microsoft 365 (Exchange Online): Postfächer `support@` und `info@` für Supportanfragen, Antworten auf Mails der Plattform und Kontakt | EU und EFTA-Staaten (EU Data Boundary) `[Datenstandort im Microsoft 365 Admin Center prüfen]`; Ausnahmen mit Übermittlung in Drittländer, insbesondere USA (u. a. Fernzugriff, Sicherheitsanalysen), auf Grundlage des EU-U.S. Data Privacy Framework und der Standardvertragsklauseln 2021/914 | Name, E-Mail-Adresse, Fanclub, Rolle und Inhalt der Anfrage; bei Antworten auch der Inhalt der ursprünglichen Mail (u. a. Bestellnummer, Beträge, Namen) | Microsoft Products and Services Data Protection Addendum (DPA), Fassung 01.11.2026, Bestandteil der Product Terms `[geltende Fassung ablegen]` |
 
 Nicht Unterauftragsverarbeiter: GitHub (enthält nur Quellcode, keine personenbezogenen Daten aus der Plattform).
