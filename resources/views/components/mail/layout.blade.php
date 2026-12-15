@@ -1,4 +1,4 @@
-@props(['preheader' => null])
+@props(['preheader' => null, 'replyNote' => null])
 {{--
 | HTML part of all mails (the plain text part stays in resources/views/mail/*.blade.php).
 | Table layout with inline styles for Outlook and webmail; no external images, fonts or trackers.
@@ -32,7 +32,13 @@
                 </tr>
                 <tr>
                     <td style="padding:16px 24px;color:#71717a;font-size:12px;line-height:1.5">
-                        Diese E-Mail wurde automatisch versendet, Antworten an diese Adresse werden nicht gelesen.<br>
+                        @if ($replyNote)
+                            {{ $replyNote }}<br>
+                        @elseif (config('mail.reply_to.address'))
+                            Diese E-Mail wurde automatisch versendet. Antworten gehen an den Support der Plattform, Fragen zu Fahrten und Tickets beantwortet dein Fanclub.<br>
+                        @else
+                            Diese E-Mail wurde automatisch versendet, Antworten an diese Adresse werden nicht gelesen.<br>
+                        @endif
                         {{ config('legal.operator.name') }} · {{ config('legal.operator.street') }} · {{ config('legal.operator.city') }} ·
                         <a href="{{ url('/impressum') }}" style="color:#71717a">Impressum</a> ·
                         <a href="{{ url('/datenschutz') }}" style="color:#71717a">Datenschutz</a>

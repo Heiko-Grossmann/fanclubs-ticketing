@@ -8,6 +8,8 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Symfony\Component\Mime\Address as SymfonyAddress;
+use Symfony\Component\Mime\Email;
 
 /**
  * Support request from a signed-in user to the platform team (platform.support_email). Replies go to the user.
@@ -33,6 +35,8 @@ class SupportRequestMail extends Mailable implements ShouldQueue
         return new Envelope(
             replyTo: [new Address($this->senderEmail, $this->senderName)],
             subject: 'Supportanfrage: '.$this->subjectLine,
+            // Laravel would append to the default Reply-To (mail.reply_to); replies must go to the user only.
+            using: [fn (Email $message) => $message->replyTo(new SymfonyAddress($this->senderEmail, $this->senderName))],
         );
     }
 

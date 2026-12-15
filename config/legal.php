@@ -19,6 +19,12 @@ return [
     ],
 
     /*
+    | Contact address of the platform (privacy policy, mails); the imprint keeps the company address above.
+    | Shared mailbox in Microsoft 365, like support@ (platform.support_email).
+    */
+    'contact_email' => 'info@fanclub-ticketing.de',
+
+    /*
     | Hosting provider named in the privacy policy (processor, data centre in Germany).
     */
     'hoster' => env('LEGAL_HOSTER', 'webspace-verkauf.de (vServer, Standort Deutschland)'),
@@ -38,5 +44,5 @@ return [
     */
     'privacy_draft' => (bool) env('LEGAL_PRIVACY_DRAFT', true),
 
-    'privacy_updated' => '28.11.2026',
+    'privacy_updated' => '15.12.2026',
 ];

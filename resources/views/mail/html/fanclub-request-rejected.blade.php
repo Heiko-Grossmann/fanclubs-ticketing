@@ -5,5 +5,5 @@
         <p style="margin:0 0 4px">Begründung:</p>
         <p style="margin:0 0 14px;padding:10px 14px;background:#f4f1f1;border-radius:8px;white-space:pre-line">{{ $reason }}</p>
     @endif
-    <p style="margin:0">Deine Angaben zur Anfrage haben wir gelöscht. Bei Fragen erreichst du uns unter {{ config('legal.operator.email') }}.</p>
+    <p style="margin:0">Deine Angaben zur Anfrage haben wir gelöscht. Bei Fragen erreichst du uns unter {{ config('legal.contact_email') }}.</p>
 </x-mail.layout>

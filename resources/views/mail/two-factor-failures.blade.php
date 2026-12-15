@@ -4,6 +4,6 @@ bei der Anmeldung mit deinem Konto wurde {{ $failures }}-mal ein falscher Code a
 
 Warst du das, etwa wegen einer falsch gehenden Uhr auf dem Smartphone? Dann ist alles in Ordnung.
 
-Warst du das nicht? Wer bis zu diesem Schritt kommt, hatte bereits einen Anmeldecode aus deinem E-Mail-Postfach. Ändere bitte sofort das Passwort deines E-Mail-Postfachs, prüfe dort Weiterleitungen und melde dich bei uns ({!! config('legal.operator.email', 'Plattform-Betreiber') !!}).
+Warst du das nicht? Wer bis zu diesem Schritt kommt, hatte bereits einen Anmeldecode aus deinem E-Mail-Postfach. Ändere bitte sofort das Passwort deines E-Mail-Postfachs, prüfe dort Weiterleitungen und melde dich bei uns ({!! config('platform.support_email') ?: config('legal.contact_email') !!}).
 
 {!! config('app.name') !!}

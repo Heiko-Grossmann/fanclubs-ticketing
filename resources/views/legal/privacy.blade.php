@@ -38,7 +38,7 @@
         @endif
         <p>
             Betreiber der Plattform und verantwortlich für die Plattform selbst (Konten, Anmeldung, Anfragen neuer Fanclubs, Server-Protokolle):<br>
-            {{ $o['name'] }}, {{ $o['street'] }}, {{ $o['city'] }}, E-Mail: <a href="mailto:{{ $o['email'] }}">{{ $o['email'] }}</a>
+            {{ $o['name'] }}, {{ $o['street'] }}, {{ $o['city'] }}, E-Mail: <a href="mailto:{{ config('legal.contact_email') }}">{{ config('legal.contact_email') }}</a>
             (<a href="{{ route('imprint') }}">Impressum</a>).
         </p>
 

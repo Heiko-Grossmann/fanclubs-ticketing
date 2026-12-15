@@ -13,8 +13,8 @@ return [
     'support_session_minutes' => (int) env('SUPPORT_SESSION_MINUTES', 120),
 
     /*
-    | Recipient of the support form (menu → Support). Empty: the form and the menu entry are hidden.
-    | Later support@ of the platform domain; until then set per environment in the server .env only.
+    | Recipient of the support form (menu → Support) and default Reply-To of all mails (config/mail.php).
+    | Empty: the form and the menu entry are hidden, mails have no Reply-To.
     */
     'support_email' => env('SUPPORT_EMAIL'),
 

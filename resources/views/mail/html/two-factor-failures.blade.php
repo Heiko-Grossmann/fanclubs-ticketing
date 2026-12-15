@@ -5,6 +5,6 @@
     <p style="margin:0;padding:10px 14px;background:#fef3c7;border-radius:8px">
         <b>Warst du das nicht?</b> Wer bis zu diesem Schritt kommt, hatte bereits einen Anmeldecode aus deinem E-Mail-Postfach.
         Ändere bitte sofort das Passwort deines E-Mail-Postfachs, prüfe dort Weiterleitungen und melde dich bei uns
-        ({{ config('legal.operator.email', 'Plattform-Betreiber') }}).
+        ({{ config('platform.support_email') ?: config('legal.contact_email') }}).
     </p>
 </x-mail.layout>

@@ -7,6 +7,6 @@ Begründung:
 {!! $reason !!}
 @endif
 
-Deine Angaben zur Anfrage haben wir gelöscht. Bei Fragen erreichst du uns unter {!! config('legal.operator.email') !!}.
+Deine Angaben zur Anfrage haben wir gelöscht. Bei Fragen erreichst du uns unter {!! config('legal.contact_email') !!}.
 
 {!! config('app.name') !!}

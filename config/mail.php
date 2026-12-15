@@ -116,6 +116,15 @@ return [
     ],
 
     /*
+    | Default Reply-To of all mails: the support mailbox, because nobody reads the sender noreply@.
+    | Without SUPPORT_EMAIL there is no Reply-To. Mails with their own Reply-To must replace it, see SupportRequestMail.
+    */
+    'reply_to' => [
+        'address' => env('SUPPORT_EMAIL'),
+        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')).' Support',
+    ],
+
+    /*
     | Recipient allowlist (staging): comma-separated domains, e.g. "cuadrum.de,gmx.de".
     | Mails with any other recipient are not sent (App\Listeners\RestrictMailRecipients).
     | Empty = no restriction (local with MAIL_MAILER=log, production).
