@@ -2,10 +2,23 @@
     <div class="card mx-auto max-w-md">
         <x-fanclub-logo-hero />
         <h2 class="text-3xl">Code eingeben</h2>
-        <p class="mt-2 text-sm text-zinc-600">
-            Falls ein Zugang möglich ist, haben wir einen Code an <b class="text-zinc-900">{{ $email }}</b> geschickt.
-            Er ist {{ \App\Services\LoginCodeService::TTL_MINUTES }} Minuten gültig. Schau auch im Spam-Ordner nach.
-        </p>
+        @if (session('code_not_sent'))
+            <div class="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+                <p>
+                    <b>Der Code konnte gerade nicht verschickt werden.</b> Das liegt nicht an dir, der Mailversand ist gestört.
+                    Bitte fordere in ein paar Minuten einen neuen Code an.
+                </p>
+                <p class="mt-2">
+                    Kommt der Code an <b>{{ $email }}</b> doch noch an, kannst du ihn hier eingeben.
+                    Er ist {{ \App\Services\LoginCodeService::TTL_MINUTES }} Minuten gültig.
+                </p>
+            </div>
+        @else
+            <p class="mt-2 text-sm text-zinc-600">
+                Falls ein Zugang möglich ist, haben wir einen Code an <b class="text-zinc-900">{{ $email }}</b> geschickt.
+                Er ist {{ \App\Services\LoginCodeService::TTL_MINUTES }} Minuten gültig. Schau auch im Spam-Ordner nach.
+            </p>
+        @endif
 
         <form method="POST" action="{{ route($routePrefix.'login.verify') }}" class="mt-5 grid gap-4">
             @csrf

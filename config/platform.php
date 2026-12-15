@@ -30,6 +30,9 @@ return [
         'new_addresses_hour_per_ip' => (int) env('LOGIN_CODES_NEW_PER_IP_HOUR', 5),
         'new_addresses_hour_per_fanclub' => (int) env('LOGIN_CODES_NEW_PER_FANCLUB_HOUR', 30),
         'new_addresses_hour_total' => (int) env('LOGIN_CODES_NEW_TOTAL_HOUR', 100),
+        // Seconds per SMTP reply. Codes are sent within the request; if the mail provider stalls, the page must not wait
+        // for PHP's default (60 s). Worst case is twice this value, because the mailer still waits for the reply to QUIT.
+        'mail_timeout' => (int) env('LOGIN_CODES_MAIL_TIMEOUT', 5),
     ],
 
     /*

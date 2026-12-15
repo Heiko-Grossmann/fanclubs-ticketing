@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Login with email + one-time code. Used for both contexts:
@@ -87,14 +88,36 @@ class LoginController extends Controller
             $sendCode = false;
         }
 
-        if ($sendCode) {
-            $code = $this->codes->issue($email);
-            Mail::to($email)->send(new LoginCodeMail($code, $this->contextName(), LoginCodeService::TTL_MINUTES));
-        }
+        $delivered = ! $sendCode || $this->deliverCode($email);
 
         $request->session()->put(self::SESSION_KEY, ['email' => $email, 'context' => $this->contextKey()]);
+        $response = redirect()->route($this->routePrefix().'login.code');
 
-        return redirect()->route($this->routePrefix().'login.code');
+        // Platform: no notice, it would reveal that the address belongs to platform staff.
+        return $delivered || $fanclub === null ? $response : $response->with('code_not_sent', true);
+    }
+
+    /**
+     * Sends a new code within the request (the user is waiting for it); false if the mail provider fails or stalls.
+     * The code stays valid then: after a timeout the provider may still deliver the mail.
+     */
+    private function deliverCode(string $email): bool
+    {
+        $code = $this->codes->issue($email);
+
+        // Only for this request; queued mails keep the default timeout.
+        config(['mail.mailers.smtp.timeout' => config('platform.login_codes.mail_timeout')]);
+
+        try {
+            Mail::to($email)->send(new LoginCodeMail($code, $this->contextName(), LoginCodeService::TTL_MINUTES));
+        } catch (TransportExceptionInterface $e) {
+            // Class only: the message and debug output may contain the address or credentials.
+            Log::error('Login code mail could not be sent', ['exception' => $e::class, 'code' => $e->getCode(), 'context' => $this->contextKey()]);
+
+            return false;
+        }
+
+        return true;
     }
 
     public function showCodeForm(Request $request): View|RedirectResponse
