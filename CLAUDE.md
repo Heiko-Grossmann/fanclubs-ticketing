@@ -70,6 +70,7 @@ Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub
 
 ## Server und Umgebungen
 
+- Gemeinsame Mail-Anleitung für alle Projekte (Scaleway, Amazon SES, Microsoft 365, DNS, Hoster-Mails): `~/code/server/MAIL.md`; allgemeine Erkenntnisse dort eintragen, projekteigene Werte hier unter `docs/`. `turnierplattform` übernimmt den Mail-Code aus diesem Repo.
 - Serverweite Regeln, DNS beim Hoster, Mailversand (Scaleway) und die Belegung aller Projekte auf dem vServer: Repo `server` (`~/code/server/SERVER.md`, github.com/Heiko-Grossmann/server). Bei Änderungen am Server (Abonnement, Benutzer, DB, Cronjob, Schlüssel) dort die Belegung mitpflegen.
 - DNS von `fanclub-ticketing.de` und `fanclubs-ticketing.de` liegt beim Hoster (nicht in Plesk); neue Einträge per Support-Anfrage.
 
