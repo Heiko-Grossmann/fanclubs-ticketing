@@ -37,7 +37,25 @@ K.-o.-Kriterien 1 und 2 bleiben verletzt; die Entscheidung für Scaleway gilt we
 | Inhalte gespeichert | bis Zustellung, Backups 7 Tage | **28 Tage** (änderbar nur Pro) | 1–5 Tage Logs | offen | 7–90 Tage Logs | 45 Tage | keine Logs ohne Zusatzdienst | offen |
 | Bewertung | **Empfehlung** | Ersatzkandidat | möglich, US-Bezug | Fragen offen | Subdomain-Zwang | Daten in USA | US, Aufwand | ausgeschlossen |
 
-**Ausweichweg (entschieden 22.12.2026):** Bei einer Störung von Scaleway verschickt der Postfix des Servers (`MAIL_MAILER=fallback`). Amazon SES ist als späterer zweiter Anbieter vorgemerkt, nur als Ausweichweg (US-Bezug betrifft dann nur Störungsfälle); Aufwand: AWS-Konto und Freischaltung, 5 DNS-Einträge beim Hoster, Auswertung von Rückläufern, Rechtstexte.
+**Ausweichweg (entschieden 22.12.2026): Amazon SES (Frankfurt), nur bei Störung von Scaleway** (`MAIL_MAILER=fallback`, `MAIL_FALLBACK_MAILERS=smtp,ses`). Der Postfix des Servers wurde zuerst gewählt und nach dem Zustelltest verworfen: ohne DKIM bei GMX und Microsoft Spam schon bei Einzelmails, Plesk schreibt den Absender auf die alte Domain um, und ein selten genutzter Absender baut nie Reputation auf (Details in `docs/offene-punkte.md`).
+
+Prüfung SES am 22.12.2026, nur offizielle AWS-Seiten:
+
+| Kriterium | Ergebnis | Quelle |
+|---|---|---|
+| Tracking | nur mit Configuration Set und Event Publishing für Öffnungen/Klicks; ohne das kein Pixel, keine Link-Umschreibung | docs.aws.amazon.com/ses/latest/dg/configure-custom-open-click-domains.html |
+| List-Unsubscribe | nur bei `ListManagementOptions` (Kontaktlisten); für Transaktionsmails ausdrücklich weglassen | …/sending-email-subscription-management.html |
+| Datenort | Kundenvertrag § 1.4: Inhalte bleiben in der gewählten Region, außer gesetzlich erzwungen; SES-spezifische Aussage **offen** | aws.amazon.com/agreement, aws.amazon.com/compliance/data-privacy-faq |
+| AVV | AWS Data Processing Addendum automatisch Teil der Service Terms (§ 1.14), SCC 2021/914 bei Übermittlung; Vertragspartner Amazon Web Services EMEA SARL (Luxemburg) bei Rechnungsadresse in Europa | aws.amazon.com/service-terms, aws.amazon.com/agreement § 12 |
+| Unterauftragsverarbeiter | für SES bei EU-Konten keine gelistet; Support nur, wenn wir Daten in einer Anfrage teilen | aws.amazon.com/compliance/sub-processors |
+| Gespeichert | Ereignisdaten nur bei eingerichtetem Ziel; Unterdrückungsliste (harte Bounces) bis zur Löschung; keine Aussage zur Speicherung von Inhalten (**offen**) | …/deleting-personal-data.html |
+| DNS | Easy DKIM: 3 CNAMEs `{token}._domainkey` → `{token}.dkim.amazonses.com`; eigene MAIL-FROM-Domain optional (MX + SPF), für DMARC nicht nötig (DKIM ausgerichtet) | …/send-email-authentication-dkim-easy.html, …/mail-from.html |
+| Freischaltung | Sandbox: nur an bestätigte Adressen, 200/Tag; Antrag „Production access“ (Transaktional), Prüfung bis 96 h, Ablehnung möglich | …/request-production-access.html |
+| SMTP | `email-smtp.eu-central-1.amazonses.com:587` STARTTLS; SMTP-Zugang über IAM-Benutzer nur mit `ses:SendRawEmail` | …/smtp-credentials.html |
+| Rückläufer | Unterdrückungsliste für Konten seit 2019 standardmäßig an; Rückmeldungen Pflicht, per Mail-Benachrichtigung genügt (kein SNS-Endpunkt nötig); Ziele: Bounces < 2 %, Beschwerden < 0,1 % | …/sending-email-suppression-list.html, …/monitor-sending-activity.html |
+| Kosten | à la carte 0,10 $ je 1.000 Mails ohne Grundgebühr; neue Konten starten seit 21.07.2026 im Plan „Essentials“ (0,16 $ je 1.000, ohne Grundgebühr) | aws.amazon.com/ses/pricing |
+
+Bewertung: K.-o.-Kriterien erfüllt (kein erzwungenes Tracking, kein List-Unsubscribe, EU-Region, AVV). Restrisiken: US-Mutterkonzern (wie bei Microsoft 365, EU-U.S. DPF und SCC), Freischaltung liegt bei AWS.
 
 **Entscheidung 05.12.2026: Scaleway Transactional Email.** Umstellung zusammen mit dem Domainwechsel (siehe unten und `docs/offene-punkte.md`).
 
