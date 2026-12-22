@@ -122,6 +122,26 @@ Zone `2026121503`, alle drei Nameserver sowie Cloudflare und Google gleich: MX `
 - Empfang an beiden Adressen von GMX getestet am 15.12.2026 (beide Mails im Posteingang). Offen: Spam-Einstufung bei GMX klären; `SUPPORT_EMAIL` kann unabhängig davon umgestellt werden (braucht nur Empfang).
 - Der TXT `MS=ms52511613` darf bleiben.
 
+## Mail 5 (Entwurf 22.12.2026, noch nicht verschickt): DKIM für Amazon SES
+
+Domain-Identität `fanclub-ticketing.de` am 22.12.2026, 20:40 in Amazon SES (Konto der CUADRUM, Region Frankfurt, Easy DKIM, RSA 2048) angelegt, Status „Verifizierung ausstehend“. AWS sucht die Einträge bis zu 72 Stunden; danach ggf. in der SES-Konsole neu anstoßen.
+
+Betreff: fanclub-ticketing.de: drei neue CNAME-Einträge
+
+Hallo zusammen,
+
+bitte legt für **fanclub-ticketing.de** (Kundennummer: _bitte eintragen_) noch drei neue DNS-Einträge an, alle vom Typ **CNAME** (nicht TXT):
+
+1. `wqoyvuaqrrpufugzwdrsxhhl5xczpplv._domainkey.fanclub-ticketing.de` → `wqoyvuaqrrpufugzwdrsxhhl5xczpplv.dkim.amazonses.com`
+2. `e6ja6r3hrlpkzrsrkyaiyw2tersff3ja._domainkey.fanclub-ticketing.de` → `e6ja6r3hrlpkzrsrkyaiyw2tersff3ja.dkim.amazonses.com`
+3. `p3xi4fw7ncjli36nnmykp7zhgoqvr6uq._domainkey.fanclub-ticketing.de` → `p3xi4fw7ncjli36nnmykp7zhgoqvr6uq.dkim.amazonses.com`
+
+Alle bestehenden Einträge (MX, SPF, DMARC, die vorhandenen DKIM-Einträge, Autodiscover) bitte unverändert lassen.
+
+Gebt mir bitte kurz Bescheid, sobald die Einträge gesetzt sind.
+
+Vielen Dank und viele Grüße
+
 ## Bewusst nicht enthalten
 
 - **MX `10 blackhole.tem.scaleway.com.`**, den Scaleway vorschlägt: Er würde alle eingehenden Mails an `@fanclub-ticketing.de` verwerfen. Empfang läuft stattdessen über Microsoft 365 (Postfächer `info@`, `support@`). Nach dem Setzen prüfen, ob Scaleway die Domain ohne diesen MX als bestätigt führt.
