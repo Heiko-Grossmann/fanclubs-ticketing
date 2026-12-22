@@ -67,7 +67,7 @@
             <li><b>Admins deines Fanclubs</b> (Vorstand) für Prüfung, Vergabe, Zahlung und Busliste.</li>
             <li><b>Der Fußballverein</b>, bei dem der Fanclub die Tickets bestellt: Vorname, Nachname, E-Mail-Adresse und Kategorie je Ticket, damit der Verein die Tickets personalisiert zuweisen kann.</li>
             <li><b>Hosting:</b> {{ config('legal.hoster') }}, als Auftragsverarbeiter.</li>
-            <li><b>E-Mail-Versand:</b> {{ config('legal.mail_provider') ?: 'über einen Mailserver bzw. Versanddienst in der EU (wird vor dem Produktivstart benannt)' }}.</li>
+            <li><b>E-Mail-Versand:</b> {{ config('legal.mail_provider') ?: 'über einen Mailserver bzw. Versanddienst in der EU (wird vor dem Produktivstart benannt)' }}; bei einer Störung ersatzweise direkt von unserem Server beim Hosting-Anbieter.</li>
             <li><b>Postfächer für Support und Kontakt:</b> {{ config('legal.mailbox_provider') }}, als Auftragsverarbeiter.</li>
         </ul>
         <p>

@@ -70,6 +70,26 @@ return [
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
         ],
 
+        /*
+        | The server's own Postfix via the Plesk sendmail wrapper (-t: recipients from the headers,
+        | Symfony adds -f with the sender). Fallback when the mail provider fails; no DKIM, SPF covers the
+        | server IP through the "a" mechanism of fanclub-ticketing.de.
+        */
+        'server' => [
+            'transport' => 'sendmail',
+            'path' => env('MAIL_SERVER_SENDMAIL_PATH', '/usr/sbin/sendmail -t -i'),
+        ],
+
+        /*
+        | MAIL_MAILER=fallback: tries the mailers in order (App\Mail\Transport\FallbackTransport); one that
+        | fails is skipped for retry_after seconds by all processes. Later e.g. "smtp,ses,server".
+        */
+        'fallback' => [
+            'transport' => 'fallback',
+            'mailers' => array_values(array_filter(array_map('trim', explode(',', (string) env('MAIL_FALLBACK_MAILERS', 'smtp,server'))))),
+            'retry_after' => (int) env('MAIL_FALLBACK_RETRY_AFTER', 120),
+        ],
+
         'log' => [
             'transport' => 'log',
             'channel' => env('MAIL_LOG_CHANNEL'),

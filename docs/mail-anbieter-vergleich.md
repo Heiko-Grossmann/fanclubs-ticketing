@@ -37,6 +37,8 @@ K.-o.-Kriterien 1 und 2 bleiben verletzt; die Entscheidung für Scaleway gilt we
 | Inhalte gespeichert | bis Zustellung, Backups 7 Tage | **28 Tage** (änderbar nur Pro) | 1–5 Tage Logs | offen | 7–90 Tage Logs | 45 Tage | keine Logs ohne Zusatzdienst | offen |
 | Bewertung | **Empfehlung** | Ersatzkandidat | möglich, US-Bezug | Fragen offen | Subdomain-Zwang | Daten in USA | US, Aufwand | ausgeschlossen |
 
+**Ausweichweg (entschieden 22.12.2026):** Bei einer Störung von Scaleway verschickt der Postfix des Servers (`MAIL_MAILER=fallback`). Amazon SES ist als späterer zweiter Anbieter vorgemerkt, nur als Ausweichweg (US-Bezug betrifft dann nur Störungsfälle); Aufwand: AWS-Konto und Freischaltung, 5 DNS-Einträge beim Hoster, Auswertung von Rückläufern, Rechtstexte.
+
 **Entscheidung 05.12.2026: Scaleway Transactional Email.** Umstellung zusammen mit dem Domainwechsel (siehe unten und `docs/offene-punkte.md`).
 
 ## Empfehlung: Scaleway Transactional Email

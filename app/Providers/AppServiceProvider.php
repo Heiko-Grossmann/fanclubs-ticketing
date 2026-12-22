@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Mail\Transport\FallbackTransport;
 use App\Support\SupportAccess;
 use App\Tenancy\CurrentFanclub;
 use Illuminate\Auth\AuthManager;
@@ -10,6 +11,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -33,6 +35,14 @@ class AppServiceProvider extends ServiceProvider
                 $guard->setRememberDuration(self::REMEMBER_MINUTES);
             }
         });
+
+        // Mail provider first, the server's own Postfix if it fails (config mail.mailers.fallback).
+        Mail::extend('fallback', fn (array $config) => new FallbackTransport(
+            $this->app->make('mail.manager'),
+            $this->app->make('cache')->store(),
+            array_values($config['mailers'] ?? []),
+            (int) ($config['retry_after'] ?? 120),
+        ));
 
         // German weekday/month names in Carbon's isoFormat()/translatedFormat().
         Date::setLocale(config('app.locale'));

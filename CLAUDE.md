@@ -27,7 +27,7 @@ Mandantenfähige Web-Plattform, über die Fußball-Fanclubs (zuerst ein FC-Bayer
 | Repository | Privates GitHub-Repository, Deployment per Git |
 | Tests | Pest (oder PHPUnit), Feature-Tests für alle Buchungsregeln und die Mandantentrennung |
 | Queue/Scheduler | Datenbank-Queue, Scheduler per Plesk-Cronjob (`schedule:run` minütlich) |
-| Mail | Scaleway Transactional Email (Paris) per SMTP, Absender `noreply@fanclub-ticketing.de` (Staging und Produktion seit 11.12.2026; vorher Brevo, Konto am 11.12.2026 gelöscht); lokal `MAIL_MAILER=log` |
+| Mail | Scaleway Transactional Email (Paris) per SMTP, Absender `noreply@fanclub-ticketing.de` (Staging und Produktion seit 11.12.2026; vorher Brevo, Konto am 11.12.2026 gelöscht); lokal `MAIL_MAILER=log`. Ausweichweg (seit 22.12.2026 im Code): `MAIL_MAILER=fallback` versucht `MAIL_FALLBACK_MAILERS` der Reihe nach (Standard `smtp,server`, `server` = Postfix des Servers über `/usr/sbin/sendmail -t -i`, ohne DKIM, SPF über `a`); ein ausgefallener Mailer wird von allen Prozessen 120 s übersprungen (`App\Mail\Transport\FallbackTransport`, Cache), Log-Warnung einmal je Ausfall. Amazon SES später als zweiter Anbieter vorgesehen (`smtp,ses,server`). |
 
 Branding von Anfang an über Design-Variablen (Farben, Logo, Begriffe je Fanclub), damit später Themes je Fanclub/Sportart ohne Umbau möglich sind. Keine Vereinslogos/-namen als Marke im Produkt verwenden.
 
