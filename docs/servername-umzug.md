@@ -31,6 +31,6 @@ Die Websites sollten durchgehend erreichbar bleiben; kurze Neustarts von Dienste
 
 ## Offen, gehört nicht zu diesem Umzug
 
-- **Neustart:** Der Server lief seit dem Setzen des heutigen Hostnamens durch (seit 27.11.2026). Ob der Container den Namen bei einem Neustart behält, ist nicht erprobt; nach dem nächsten Neustart prüfen.
+- **Neustart:** Der Server lief seit dem Setzen des heutigen Hostnamens durch (seit 27.11.2026). Ob der Container den Namen bei einem Neustart behält, ist nicht erprobt; nach dem nächsten Neustart prüfen. Erledigt 22.12.2026: Nach dem Herunter- und Hochfahren für einen Snapshot heißt der Server weiter `server.fanclub-ticketing.de` (hostname, /etc/hostname), Plesk-Zertifikat passt.
 - **Reverse-DNS:** Die IP löst auf `vm56458.example.com` auf. Das stört nur Mails, die der Server direkt verschickt (Plesk, Cron). In die Sammelmail an den Hoster aufnehmen: PTR auf `server.fanclub-ticketing.de`.
 - **Cron-Absender:** `cron@fanclubs-ticketing.de` in der Crontab von `fct`. Vor der Abschaltung der alten Domain ändern, sonst kommen Fehlermeldungen womöglich nicht mehr an.
