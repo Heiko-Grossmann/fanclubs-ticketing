@@ -106,7 +106,8 @@ class LoginController extends Controller
         $code = $this->codes->issue($email);
 
         // Only for this request; queued mails keep the default timeout.
-        config(['mail.mailers.smtp.timeout' => config('platform.login_codes.mail_timeout')]);
+        $timeout = config('platform.login_codes.mail_timeout');
+        config(['mail.mailers.smtp.timeout' => $timeout, 'mail.mailers.ses.timeout' => $timeout]);
 
         try {
             Mail::to($email)->send(new LoginCodeMail($code, $this->contextName(), LoginCodeService::TTL_MINUTES));

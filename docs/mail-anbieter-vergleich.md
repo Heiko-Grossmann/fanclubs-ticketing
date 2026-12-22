@@ -51,8 +51,9 @@ Prüfung SES am 22.12.2026, nur offizielle AWS-Seiten:
 | Gespeichert | Ereignisdaten nur bei eingerichtetem Ziel; Unterdrückungsliste (harte Bounces) bis zur Löschung; keine Aussage zur Speicherung von Inhalten (**offen**) | …/deleting-personal-data.html |
 | DNS | Easy DKIM: 3 CNAMEs `{token}._domainkey` → `{token}.dkim.amazonses.com`; eigene MAIL-FROM-Domain optional (MX + SPF), für DMARC nicht nötig (DKIM ausgerichtet) | …/send-email-authentication-dkim-easy.html, …/mail-from.html |
 | Freischaltung | Sandbox: nur an bestätigte Adressen, 200/Tag; Antrag „Production access“ (Transaktional), Prüfung bis 96 h, Ablehnung möglich | …/request-production-access.html |
-| SMTP | `email-smtp.eu-central-1.amazonses.com:587` STARTTLS; SMTP-Zugang über IAM-Benutzer nur mit `ses:SendRawEmail` | …/smtp-credentials.html |
+| SMTP | `email-smtp.eu-central-1.amazonaws.com:587` STARTTLS; SMTP-Zugang über IAM-Benutzer nur mit `ses:SendRawEmail` | …/smtp-credentials.html, docs.aws.amazon.com/general/latest/gr/ses.html |
 | Rückläufer | Unterdrückungsliste für Konten seit 2019 standardmäßig an; Rückmeldungen Pflicht, per Mail-Benachrichtigung genügt (kein SNS-Endpunkt nötig); Ziele: Bounces < 2 %, Beschwerden < 0,1 % | …/sending-email-suppression-list.html, …/monitor-sending-activity.html |
+| USA-Übermittlung | Amazon Web Services, Inc. ist unter dem EU-U.S. Data Privacy Framework zertifiziert (laut AWS, Liste auf dataprivacyframework.gov nicht selbst geprüft) | aws.amazon.com/compliance/eu-us-data-privacy-framework, aws.amazon.com/privacy |
 | Kosten | à la carte 0,10 $ je 1.000 Mails ohne Grundgebühr; neue Konten starten seit 21.07.2026 im Plan „Essentials“ (0,16 $ je 1.000, ohne Grundgebühr) | aws.amazon.com/ses/pricing |
 
 Bewertung: K.-o.-Kriterien erfüllt (kein erzwungenes Tracking, kein List-Unsubscribe, EU-Region, AVV). Restrisiken: US-Mutterkonzern (wie bei Microsoft 365, EU-U.S. DPF und SCC), Freischaltung liegt bei AWS.

@@ -35,6 +35,12 @@ return [
     'mail_provider' => env('LEGAL_MAIL_PROVIDER'),
 
     /*
+    | Second mail provider (Amazon SES), used only while the first one fails (MAIL_MAILER=fallback). The privacy
+    | policy names it and its US parent company only when set.
+    */
+    'mail_fallback_provider' => env('LEGAL_MAIL_FALLBACK_PROVIDER'),
+
+    /*
     | Mailboxes of the platform team (support@, info@): receive support requests and replies to platform mails.
     | Transfers outside the EU are possible in exceptional cases, see the privacy policy and docs/recht/avv-vorlage.md.
     */
@@ -50,5 +56,5 @@ return [
     */
     'privacy_draft' => (bool) env('LEGAL_PRIVACY_DRAFT', true),
 
-    'privacy_updated' => '15.12.2026',
+    'privacy_updated' => '22.12.2026',
 ];

@@ -13,8 +13,8 @@ use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\RawMessage;
 
 /**
- * Tries the configured mailers in order (mail.mailers.fallback.mailers, e.g. Scaleway, then the server's own
- * Postfix). A mailer that fails is skipped by every process for `retry_after` seconds (shared cache), so a
+ * Tries the configured mailers in order (mail.mailers.fallback.mailers, e.g. Scaleway, then Amazon
+ * SES). A mailer that fails is skipped by every process for `retry_after` seconds (shared cache), so a
  * provider outage costs one timeout, not one per login at booking start. The last mailer is always tried.
  *
  * Unlike Laravel's "failover" transport, the down state survives the request (PHP-FPM forgets it otherwise).

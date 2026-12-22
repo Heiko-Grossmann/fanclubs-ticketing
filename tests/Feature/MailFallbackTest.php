@@ -7,11 +7,12 @@ use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\RawMessage;
 
 /*
-| MAIL_MAILER=fallback: the mail provider first, the server's Postfix if it fails. A failed provider is
+| MAIL_MAILER=fallback: the mail provider first, Amazon SES if it fails. A failed provider is
 | skipped for retry_after seconds, so an outage at booking start costs one timeout, not one per login.
 */
 
@@ -51,11 +52,13 @@ function backupMessages(): array
     return Mail::mailer('backup')->getSymfonyTransport()->messages()->all();
 }
 
-it('is configured for the servers as provider first, then the server Postfix', function () {
+it('is configured for the servers as Scaleway first, then Amazon SES with mandatory TLS', function () {
     $config = require config_path('mail.php');
 
-    expect($config['mailers']['fallback']['mailers'])->toBe(['smtp', 'server'])
-        ->and($config['mailers']['server']['path'])->toBe('/usr/sbin/sendmail -t -i')
+    expect($config['mailers']['fallback']['mailers'])->toBe(['smtp', 'ses'])
+        ->and($config['mailers']['ses']['host'])->toBe('email-smtp.eu-central-1.amazonaws.com')
+        ->and(Mail::mailer('ses')->getSymfonyTransport())->toBeInstanceOf(EsmtpTransport::class)
+        ->and(Mail::mailer('ses')->getSymfonyTransport()->isTlsRequired())->toBeTrue()
         ->and(Mail::mailer('fallback')->getSymfonyTransport())->toBeInstanceOf(FallbackTransport::class);
 });
 
@@ -136,7 +139,16 @@ it('waits for a stalled provider only once, with the short login timeout', funct
         ->and(backupMessages())->toHaveCount(2);
 });
 
-it('delivers the login code through the server when the provider is down', function () {
+it('shortens the timeout of both providers for login codes', function () {
+    config(['platform.login_codes.mail_timeout' => 3]);
+    $fanclub = Fanclub::factory()->create();
+
+    $this->post("/{$fanclub->slug}/anmelden", ['email' => member($fanclub)->email]);
+
+    expect(config('mail.mailers.smtp.timeout'))->toBe(3)->and(config('mail.mailers.ses.timeout'))->toBe(3);
+});
+
+it('delivers the login code through the backup when the provider is down', function () {
     $fanclub = Fanclub::factory()->create();
     $user = member($fanclub);
 

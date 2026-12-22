@@ -49,8 +49,19 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        /*
+        | Amazon SES (Frankfurt) by SMTP, fallback for the mail provider. No configuration set, so SES neither
+        | rewrites links nor adds a tracking pixel; DKIM by Easy DKIM (docs/mail-anbieter-vergleich.md).
+        */
         'ses' => [
-            'transport' => 'ses',
+            'transport' => 'smtp',
+            'host' => env('MAIL_SES_HOST', 'email-smtp.eu-central-1.amazonaws.com'),
+            'port' => env('MAIL_SES_PORT', 587),
+            'username' => env('MAIL_SES_USERNAME'),
+            'password' => env('MAIL_SES_PASSWORD'),
+            'require_tls' => true,
+            'timeout' => null,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
         'postmark' => [
@@ -71,22 +82,13 @@ return [
         ],
 
         /*
-        | The server's own Postfix via the Plesk sendmail wrapper (-t: recipients from the headers,
-        | Symfony adds -f with the sender). Fallback when the mail provider fails; no DKIM, SPF covers the
-        | server IP through the "a" mechanism of fanclub-ticketing.de.
-        */
-        'server' => [
-            'transport' => 'sendmail',
-            'path' => env('MAIL_SERVER_SENDMAIL_PATH', '/usr/sbin/sendmail -t -i'),
-        ],
-
-        /*
         | MAIL_MAILER=fallback: tries the mailers in order (App\Mail\Transport\FallbackTransport); one that
-        | fails is skipped for retry_after seconds by all processes. Later e.g. "smtp,ses,server".
+        | fails is skipped for retry_after seconds by all processes. Never use the server's own Postfix here:
+        | no DKIM, Plesk rewrites the sender, GMX and Microsoft treat it as spam (tested 22.12.2026).
         */
         'fallback' => [
             'transport' => 'fallback',
-            'mailers' => array_values(array_filter(array_map('trim', explode(',', (string) env('MAIL_FALLBACK_MAILERS', 'smtp,server'))))),
+            'mailers' => array_values(array_filter(array_map('trim', explode(',', (string) env('MAIL_FALLBACK_MAILERS', 'smtp,ses'))))),
             'retry_after' => (int) env('MAIL_FALLBACK_RETRY_AFTER', 120),
         ],
 

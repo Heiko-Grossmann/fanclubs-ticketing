@@ -121,6 +121,16 @@ it('names the mailbox provider and possible transfers outside the EU', function 
         ->assertDontSee('außerhalb der EU findet nicht statt');
 });
 
+it('names the fallback mail provider only when it is configured', function () {
+    config(['legal.mail_provider' => 'Scaleway', 'legal.mail_fallback_provider' => null]);
+    $this->get('/datenschutz')->assertOk()->assertSee('Scaleway, als Auftragsverarbeiter')->assertDontSee('Ersatzweg')->assertDontSee('ersatzweise');
+
+    config(['legal.mail_fallback_provider' => 'Amazon SES (Frankfurt)']);
+    $this->get('/datenschutz')->assertOk()
+        ->assertSee('Scaleway; bei einer Störung ersatzweise Amazon SES (Frankfurt), als Auftragsverarbeiter')
+        ->assertSee('US-Konzern Amazon')->assertSee('Sperrliste');
+});
+
 it('shows the fanclub as controller on its privacy page', function () {
     $this->get("/{$this->fanclub->slug}/datenschutz")->assertOk()->assertSee('noch nicht hinterlegt');
 

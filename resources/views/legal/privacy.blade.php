@@ -67,16 +67,24 @@
             <li><b>Admins deines Fanclubs</b> (Vorstand) für Prüfung, Vergabe, Zahlung und Busliste.</li>
             <li><b>Der Fußballverein</b>, bei dem der Fanclub die Tickets bestellt: Vorname, Nachname, E-Mail-Adresse und Kategorie je Ticket, damit der Verein die Tickets personalisiert zuweisen kann.</li>
             <li><b>Hosting:</b> {{ config('legal.hoster') }}, als Auftragsverarbeiter.</li>
-            <li><b>E-Mail-Versand:</b> {{ config('legal.mail_provider') ?: 'über einen Mailserver bzw. Versanddienst in der EU (wird vor dem Produktivstart benannt)' }}; bei einer Störung ersatzweise direkt von unserem Server beim Hosting-Anbieter.</li>
+            <li><b>E-Mail-Versand:</b> {{ config('legal.mail_provider') ?: 'über einen Mailserver bzw. Versanddienst in der EU (wird vor dem Produktivstart benannt)' }}@if (config('legal.mail_fallback_provider')); bei einer Störung ersatzweise {{ config('legal.mail_fallback_provider') }}@endif, als Auftragsverarbeiter.</li>
             <li><b>Postfächer für Support und Kontakt:</b> {{ config('legal.mailbox_provider') }}, als Auftragsverarbeiter.</li>
         </ul>
         <p>
-            Die Plattform und ihr E-Mail-Versand laufen ausschließlich in der EU. Für unsere Postfächer gilt: Microsoft speichert und verarbeitet die Daten
+            Die Plattform und ihr E-Mail-Versand laufen in Rechenzentren in der EU. Für unsere Postfächer gilt: Microsoft speichert und verarbeitet die Daten
             nach eigenen Angaben grundsätzlich in der EU und den EFTA-Staaten. In Ausnahmefällen, zum Beispiel bei Fernzugriffen zur Störungsbehebung oder
             zur Abwehr von Angriffen, können Daten in Länder außerhalb der EU gelangen, insbesondere in die USA. Grundlage dafür sind der
             Angemessenheitsbeschluss zum EU-U.S. Data Privacy Framework (Art. 45 DSGVO), unter dem Microsoft zertifiziert ist, und die
             Standardvertragsklauseln der EU-Kommission (Art. 46 DSGVO).
         </p>
+        @if (config('legal.mail_fallback_provider'))
+            <p>
+                Der Ersatzweg für den E-Mail-Versand gehört zum US-Konzern Amazon. Er wird nur genutzt, wenn der reguläre Versand gestört ist, und verarbeitet
+                die E-Mails nach den Vertragsbedingungen des Anbieters in der EU, außer ein Gesetz verpflichtet ihn zu etwas anderem. Falls dabei Daten in die USA
+                gelangen, sind auch hier das EU-U.S. Data Privacy Framework, unter dem Amazon Web Services zertifiziert ist, und die Standardvertragsklauseln
+                die Grundlage.
+            </p>
+        @endif
         <p>Werbung, Tracking oder Analyse-Dienste setzen wir nicht ein.</p>
 
         <h2>5. Cookies und Schriften</h2>
@@ -93,6 +101,9 @@
             <li>Anfragen neuer Fanclubs, die nicht bearbeitet werden, werden nach 90 Tagen gelöscht (abgelehnte sofort).</li>
             <li>Personenbezogene Details im Änderungsprotokoll werden nach 90 Tagen entfernt, die Einträge selbst nach einem Jahr gelöscht.</li>
             <li>Technische Protokolldateien werden nach 14 Tagen gelöscht.</li>
+            @if (config('legal.mail_fallback_provider'))
+                <li>E-Mail-Adressen, an die der Ersatzweg für den E-Mail-Versand dauerhaft nicht zustellen kann, stehen dort auf einer Sperrliste, bis wir sie löschen.</li>
+            @endif
             <li>Supportanfragen und E-Mails an uns löschen wir, sobald sie für die Bearbeitung nicht mehr nötig sind und keine gesetzliche Aufbewahrungspflicht besteht.</li>
             <li>Dein Konto und dein Zugang bestehen, bis du oder der Fanclub sie beendet. Einträge der Mitgliederliste pflegt und löscht der Fanclub.</li>
         </ul>
