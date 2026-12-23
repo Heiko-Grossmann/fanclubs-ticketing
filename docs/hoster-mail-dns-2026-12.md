@@ -124,7 +124,7 @@ Zone `2026121503`, alle drei Nameserver sowie Cloudflare und Google gleich: MX `
 
 ## Mail 5: DKIM für Amazon SES (nicht einzeln verschicken)
 
-**Ging als Teil B in der gemeinsamen Hoster-Mail mit easyturnier.de raus** (laut Turnier-Sitzung vom Nutzer am 22.12.2026 abgeschickt; Wortlaut in `turnierplattform/docs/mail.md`, die drei Einträge dort stimmen mit unten überein). Antwort des Hosters steht aus, danach Einträge an ns1 bis ns3 prüfen (Typ CNAME).
+**Ging als Teil B in der gemeinsamen Hoster-Mail mit easyturnier.de raus** (laut Turnier-Sitzung vom Nutzer am 22.12.2026 abgeschickt; Wortlaut in `turnierplattform/docs/mail.md`, die drei Einträge dort stimmen mit unten überein). **Umgesetzt und geprüft am 23.12.2026:** alle drei CNAMEs an ns1 bis ns3 richtig (Zone `2026122303`), MX, SPF, DMARC, Autodiscover und die DKIM-Einträge von Scaleway und Microsoft unverändert in Ordnung. Status in der SES-Konsole noch nicht geprüft.
 
 Domain-Identität `fanclub-ticketing.de` am 22.12.2026, 20:40 in Amazon SES (Konto der CUADRUM, Region Frankfurt, Easy DKIM, RSA 2048) angelegt, Status „Verifizierung ausstehend“. AWS sucht die Einträge bis zu 72 Stunden; danach ggf. in der SES-Konsole neu anstoßen.
 
