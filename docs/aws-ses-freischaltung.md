@@ -5,7 +5,7 @@ Stand: 23.12.2026, **Entwurf, noch nicht abgeschickt**. Gilt für das AWS-Konto 
 ## Voraussetzungen
 
 - [x] Domains bestätigt: `fanclub-ticketing.de` und `easyturnier.de` (Mails von AWS, 23.12.2026, „DKIM setup SUCCESS“)
-- [ ] Rückmeldungen kommen an: Beim Versand per SMTP gehen Bounces und Beschwerden an die Adresse aus `MAIL FROM` ([AWS](https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications-email.html)), bei uns `noreply@`. Dafür gibt es noch kein Postfach. Geplant: `noreply@` als Alias an `support@`, je Domain.
+- [ ] Postfach für Rückmeldungen: Beim Versand per SMTP gehen Bounces und Beschwerden an die Adresse aus `MAIL FROM` ([AWS](https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications-email.html)), bei uns `noreply@`. `noreply@fanclub-ticketing.de` ist seit 23.12.2026 zusätzliche Adresse am freigegebenen Postfach `support@` (Microsoft 365; der Mailserver nimmt sie an, geprüft ohne Versand). Dort landen auch Antworten an `noreply@`. **Offen:** dasselbe für `easyturnier.de`, dort fehlt noch das Postfach `support@`.
 - [ ] Rückmeldung getestet mit `bounce@simulator.amazonses.com` (geht auch vor der Freischaltung, braucht den SMTP-Zugang)
 - [x] Begrüßungsmail vom Ausweichweg ausgenommen (23.12.2026), siehe unten
 
