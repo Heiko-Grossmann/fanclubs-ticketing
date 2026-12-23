@@ -1,7 +1,11 @@
 <?php
 
+use App\Actions\SendMemberWelcomeMails;
 use App\Mail\Transport\FallbackTransport;
 use App\Models\Fanclub;
+use App\Models\MemberListEntry;
+use App\Tenancy\CurrentFanclub;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Envelope;
@@ -56,6 +60,7 @@ it('is configured for the servers as Scaleway first, then Amazon SES with mandat
     $config = require config_path('mail.php');
 
     expect($config['mailers']['fallback']['mailers'])->toBe(['smtp', 'ses'])
+        ->and($config['mailers']['fallback']['unrequested'])->toBe('smtp')
         ->and($config['mailers']['ses']['host'])->toBe('email-smtp.eu-central-1.amazonaws.com')
         ->and(Mail::mailer('ses')->getSymfonyTransport())->toBeInstanceOf(EsmtpTransport::class)
         ->and(Mail::mailer('ses')->getSymfonyTransport()->isTlsRequired())->toBeTrue()
@@ -159,4 +164,31 @@ it('delivers the login code through the backup when the provider is down', funct
     $messages = backupMessages();
     expect($messages)->toHaveCount(1)
         ->and($messages[0]->getEnvelope()->getRecipients()[0]->getAddress())->toBe($user->email);
+});
+
+it('keeps the unrequested welcome mail away from the backup and sends it once the provider works again', function () {
+    config(['mail.mailers.fallback.unrequested' => 'provider', 'queue.default' => 'database']);
+    $fanclub = Fanclub::factory()->create();
+    app(CurrentFanclub::class)->runAs($fanclub, function () {
+        MemberListEntry::create(['first_name' => 'Ben', 'last_name' => 'Kurz', 'email' => 'ben@example.test']);
+        app(SendMemberWelcomeMails::class)->handle();
+    });
+
+    // More often than the worker's --tries=3: the mail must survive a long outage.
+    foreach (range(1, 5) as $attempt) {
+        $this->artisan('queue:work', ['--once' => true, '--tries' => 3]);
+        $this->travel(7)->hours();
+    }
+    expect(FailingTestTransport::$calls)->toBe(5)
+        ->and(backupMessages())->toBeEmpty()
+        ->and(DB::table('jobs')->count())->toBe(1)
+        ->and(DB::table('failed_jobs')->count())->toBe(0);
+
+    config(['mail.mailers.provider' => ['transport' => 'array']]);
+    Mail::purge('provider');
+    $this->artisan('queue:work', ['--once' => true, '--tries' => 3]);
+
+    expect(Mail::mailer('provider')->getSymfonyTransport()->messages())->toHaveCount(1)
+        ->and(DB::table('jobs')->count())->toBe(0)
+        ->and(backupMessages())->toBeEmpty();
 });

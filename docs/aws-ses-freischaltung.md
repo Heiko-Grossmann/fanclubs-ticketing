@@ -7,7 +7,7 @@ Stand: 23.12.2026, **Entwurf, noch nicht abgeschickt**. Gilt für das AWS-Konto 
 - [x] Domains bestätigt: `fanclub-ticketing.de` und `easyturnier.de` (Mails von AWS, 23.12.2026, „DKIM setup SUCCESS“)
 - [ ] Rückmeldungen kommen an: Beim Versand per SMTP gehen Bounces und Beschwerden an die Adresse aus `MAIL FROM` ([AWS](https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications-email.html)), bei uns `noreply@`. Dafür gibt es noch kein Postfach. Geplant: `noreply@` als Alias an `support@`, je Domain.
 - [ ] Rückmeldung getestet mit `bounce@simulator.amazonses.com` (geht auch vor der Freischaltung, braucht den SMTP-Zugang)
-- [ ] Begrüßungsmail geklärt, siehe unten
+- [x] Begrüßungsmail vom Ausweichweg ausgenommen (23.12.2026), siehe unten
 
 ## Formular
 
@@ -39,6 +39,6 @@ Vor dem Absenden prüfen: Mengen in eckigen Klammern sind Annahmen, der Absatz z
 >
 > Both domains are verified with Easy DKIM and have SPF and DMARC records.
 
-## Offen: Begrüßungsmail
+## Begrüßungsmail (erledigt 23.12.2026)
 
-Die Begrüßungsmail (`SendMemberWelcomeMails`) geht einmalig an Adressen, die der Fanclub in seine Mitgliederliste einträgt, also an Personen, die sich noch nicht selbst angemeldet haben. Das passt nicht zur Bestätigung im Formular und nicht zum Text oben. Vorschlag: Diese Mail nie über Amazon versenden, sondern nur über Scaleway; bei einer Störung wartet sie. Kleine Änderung im Code, vor der Aktivierung des Ausweichwegs.
+Die Begrüßungsmail (`SendMemberWelcomeMails`) geht einmalig an Adressen, die der Fanclub in seine Mitgliederliste einträgt, also an Personen, die sich noch nicht selbst angemeldet haben. Das passt nicht zur Bestätigung im Formular. Sie geht deshalb nie über Amazon, sondern nur über Scaleway (`mail.mailers.fallback.unrequested`). Bei einer Störung wartet sie in der Queue: 30 Versuche, zuletzt alle 6 Stunden, zusammen rund eine Woche. Danach steht sie unter den fehlgeschlagenen Jobs.
