@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\NotRequestedByRecipient;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -10,7 +11,7 @@ use Illuminate\Mail\Mailables\Envelope;
 
 class FanclubActivatedMail extends Mailable implements ShouldQueue
 {
-    use Queueable;
+    use NotRequestedByRecipient, Queueable;
 
     public function __construct(
         public readonly string $fanclubName,

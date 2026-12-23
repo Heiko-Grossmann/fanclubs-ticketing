@@ -86,7 +86,7 @@ return [
         | fails is skipped for retry_after seconds by all processes. Never use the server's own Postfix here:
         | no DKIM, Plesk rewrites the sender, GMX and Microsoft treat it as spam (tested 22.12.2026).
         |
-        | unrequested: the only mailer for mails the recipient did not ask for (member welcome mail). Never SES:
+        | unrequested: the only mailer for mails the recipient did not ask for (App\Mail\Concerns\NotRequestedByRecipient). Never SES:
         | AWS requires that recipients requested the mail. They wait in the queue during an outage.
         */
         'fallback' => [

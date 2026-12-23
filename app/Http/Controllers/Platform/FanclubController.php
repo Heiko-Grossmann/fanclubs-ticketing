@@ -80,7 +80,7 @@ class FanclubController extends Controller
             return $fanclub;
         });
 
-        $this->sendActivatedMail($fanclub, $data['admin_email']);
+        $this->sendActivatedMail($fanclub, $data['admin_email'], requested: false);
 
         return redirect()->route('platform.index')->with('status', "Fanclub „{$fanclub->name}“ angelegt.");
     }
@@ -196,7 +196,7 @@ class FanclubController extends Controller
             Audit::log('fanclub.approved', $fanclub, [], $fanclub);
         });
 
-        $this->sendActivatedMail($fanclub, $fanclub->contact_email);
+        $this->sendActivatedMail($fanclub, $fanclub->contact_email, requested: true);
 
         return back()->with('status', "Fanclub „{$fanclub->name}“ freigeschaltet.");
     }
@@ -299,9 +299,12 @@ class FanclubController extends Controller
         ]);
     }
 
-    private function sendActivatedMail(Fanclub $fanclub, string $email): void
+    /**
+     * @param  bool  $requested  true: answer to the contact person's own request; false: created by the platform admin
+     */
+    private function sendActivatedMail(Fanclub $fanclub, string $email, bool $requested): void
     {
-        Mail::to($email)->queue(new FanclubActivatedMail(
+        Mail::mailer($requested ? null : FanclubActivatedMail::unrequestedMailer())->to($email)->queue(new FanclubActivatedMail(
             fanclubName: $fanclub->name,
             fanclubUrl: route('fanclub.home', ['fanclub' => $fanclub->slug]),
             adminUrl: route('fanclub.admin.dashboard', ['fanclub' => $fanclub->slug]),

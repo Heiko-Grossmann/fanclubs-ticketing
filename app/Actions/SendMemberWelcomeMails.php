@@ -33,7 +33,7 @@ class SendMemberWelcomeMails
         $privacyUrl = route('fanclub.privacy', ['fanclub' => $fanclub->slug]);
 
         foreach ($entries as $entry) {
-            Mail::mailer($this->mailer())->to($entry->email)->queue(new MemberWelcomeMail(
+            Mail::mailer(MemberWelcomeMail::unrequestedMailer())->to($entry->email)->queue(new MemberWelcomeMail(
                 fanclubName: $fanclub->name,
                 firstName: $entry->first_name,
                 fanclubUrl: $fanclubUrl,
@@ -48,14 +48,6 @@ class SendMemberWelcomeMails
         }
 
         return $sent;
-    }
-
-    /**
-     * The recipients did not ask for this mail, so it must not go through the fallback provider (Amazon SES).
-     */
-    private function mailer(): ?string
-    {
-        return config('mail.default') === 'fallback' ? config('mail.mailers.fallback.unrequested') : null;
     }
 
     /**

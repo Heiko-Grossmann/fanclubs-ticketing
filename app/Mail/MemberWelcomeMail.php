@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\NotRequestedByRecipient;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -10,16 +11,10 @@ use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * One-time information to an address on the member list: the platform exists, log in with this address.
- * Not requested by the recipient, so it has no fallback provider and waits about a week for the main one.
  */
 class MemberWelcomeMail extends Mailable implements ShouldQueue
 {
-    use Queueable;
-
-    public int $tries = 30;
-
-    /** @var list<int> Seconds between attempts, the last value repeats. */
-    public array $backoff = [300, 1800, 21600];
+    use NotRequestedByRecipient, Queueable;
 
     public function __construct(
         public readonly string $fanclubName,

@@ -1,9 +1,12 @@
 <?php
 
 use App\Actions\SendMemberWelcomeMails;
+use App\Mail\FanclubActivatedMail;
+use App\Mail\FanclubAdminAddedMail;
 use App\Mail\Transport\FallbackTransport;
 use App\Models\Fanclub;
 use App\Models\MemberListEntry;
+use App\Models\User;
 use App\Tenancy\CurrentFanclub;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -191,4 +194,24 @@ it('keeps the unrequested welcome mail away from the backup and sends it once th
     expect(Mail::mailer('provider')->getSymfonyTransport()->messages())->toHaveCount(1)
         ->and(DB::table('jobs')->count())->toBe(0)
         ->and(backupMessages())->toBeEmpty();
+});
+
+it('sends mails to admins entered by the platform admin only through the main provider', function () {
+    Mail::fake();
+    config(['mail.mailers.fallback.unrequested' => 'provider']);
+    $requested = Fanclub::factory()->requested()->create();
+    actingWithTwoFactor(User::factory()->platformAdmin()->withTwoFactor()->create());
+
+    $this->post('/plattform/fanclubs', [
+        'name' => 'Südkurve', 'slug' => 'suedkurve',
+        'admin_first_name' => 'Ina', 'admin_last_name' => 'Kurz', 'admin_email' => 'ina@example.test',
+    ])->assertSessionHasNoErrors();
+    $this->post('/plattform/fanclubs/suedkurve/admins', ['email' => 'neu@example.test', 'first_name' => 'Nina', 'last_name' => 'Neu'])
+        ->assertSessionHasNoErrors();
+    $this->post("/plattform/fanclubs/{$requested->slug}/freischalten")->assertSessionHasNoErrors();
+
+    Mail::assertQueued(FanclubActivatedMail::class, fn ($m) => $m->hasTo('ina@example.test') && $m->mailer === 'provider' && $m->tries === 30);
+    Mail::assertQueued(FanclubAdminAddedMail::class, fn ($m) => $m->hasTo('neu@example.test') && $m->mailer === 'provider' && $m->tries === 30);
+    // The contact person asked for access, so the answer may use the fallback.
+    Mail::assertQueued(FanclubActivatedMail::class, fn ($m) => $m->hasTo($requested->contact_email) && $m->mailer !== 'provider');
 });

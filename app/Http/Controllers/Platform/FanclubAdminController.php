@@ -65,7 +65,7 @@ class FanclubAdminController extends Controller
             return $user;
         });
 
-        Mail::to($user->email)->queue(new FanclubAdminAddedMail(
+        Mail::mailer(FanclubAdminAddedMail::unrequestedMailer())->to($user->email)->queue(new FanclubAdminAddedMail(
             fanclubName: $fanclub->name,
             adminUrl: route('fanclub.admin.dashboard', ['fanclub' => $fanclub->slug]),
         ));

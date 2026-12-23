@@ -40,7 +40,7 @@ Nur für eine Rückfrage von AWS. Mengen in eckigen Klammern sind Annahmen, vor 
 
 ## Offen vor dem Einschalten des Ausweichwegs
 
-- [ ] `FanclubAdminAddedMail` („Du bist jetzt Admin“) ebenfalls vom Ausweichweg ausnehmen: Sie geht an Personen, die ein Plattform-Admin einträgt, also ohne eigene Anforderung.
+- [x] `FanclubAdminAddedMail` („Du bist jetzt Admin“) vom Ausweichweg ausgenommen (23.12.2026), ebenso `FanclubActivatedMail`, wenn der Plattform-Admin den Fanclub selbst anlegt: Beide gehen an Personen ohne eigene Anforderung. Nach einer Zugangsanfrage ist die Freischaltungsmail angefordert und darf den Ausweichweg nutzen.
 - [ ] SMTP-Zugang je Umgebung, Rückmeldung mit `bounce@simulator.amazonses.com` testen
 
 ## Begrüßungsmail (erledigt 23.12.2026)
