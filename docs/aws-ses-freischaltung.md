@@ -1,17 +1,16 @@
 # Amazon SES: Antrag auf Freischaltung („Production access“)
 
-Stand: 23.12.2026, **Entwurf, noch nicht abgeschickt**. Gilt für das AWS-Konto der CUADRUM, Region Frankfurt, und damit für beide Plattformen. Allgemeines: `~/code/server/MAIL.md`.
+Stand: 23.12.2026, **abgeschickt am 23.12.2026 (Zustimmung des Nutzers), Status „Wird geprüft“**, Antwort bis etwa 27.12.2026. Gilt für das AWS-Konto der CUADRUM, Region Frankfurt, und damit für beide Plattformen. Allgemeines: `~/code/server/MAIL.md`.
 
 ## Voraussetzungen
 
 - [x] Domains bestätigt: `fanclub-ticketing.de` und `easyturnier.de` (Mails von AWS, 23.12.2026, „DKIM setup SUCCESS“)
 - [x] Postfach für Rückmeldungen (23.12.2026): Beim Versand per SMTP gehen Bounces und Beschwerden an die Adresse aus `MAIL FROM` ([AWS](https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications-email.html)), bei uns `noreply@`. `noreply@fanclub-ticketing.de` ist seit 23.12.2026 zusätzliche Adresse am freigegebenen Postfach `support@` (Microsoft 365; der Mailserver nimmt sie an, geprüft ohne Versand). Dort landen auch Antworten an `noreply@`. Für `easyturnier.de` ebenso: freigegebenes Postfach „EasyTurnier Support“ (`support@`) mit `noreply@` als zusätzlicher Adresse, am selben Tag angelegt und geprüft. Vollzugriff und „Senden als“ auf beide Postfächer hat das Konto des Nutzers.
-- [ ] Rückmeldung getestet mit `bounce@simulator.amazonses.com` (geht auch vor der Freischaltung, braucht den SMTP-Zugang)
 - [x] Begrüßungsmail vom Ausweichweg ausgenommen (23.12.2026), siehe unten
 
 ## Formular
 
-Laut [AWS-Doku](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html); ein Freitextfeld ist dort nicht genannt. Die Konsole kann abweichen.
+Laut [AWS-Doku](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html); so abgeschickt. Die Konsole hat dieselben Felder, kein Freitextfeld.
 
 | Feld | Eintrag |
 | --- | --- |
@@ -25,7 +24,7 @@ Erste Antwort innerhalb von 96 Stunden, bei Rückfragen länger. Während der Pr
 
 ## Text für ein Freitextfeld oder die Rückfrage von AWS
 
-Vor dem Absenden prüfen: Mengen in eckigen Klammern sind Annahmen, der Absatz zu Bounces stimmt erst mit eingerichtetem Alias.
+Nur für eine Rückfrage von AWS. Mengen in eckigen Klammern sind Annahmen, vor der Verwendung vom Nutzer prüfen lassen.
 
 > CUADRUM GmbH (Germany) operates two web platforms: fanclub-ticketing.de, where football fan clubs organise away trips for their members, and easyturnier.de, where sports clubs organise tournaments. Both are in the final phase before launch and still password protected; we can provide access or screenshots on request.
 >
@@ -38,6 +37,11 @@ Vor dem Absenden prüfen: Mengen in eckigen Klammern sind Annahmen, der Absatz z
 > Bounce and complaint notifications are forwarded to a mailbox that our team monitors. The account-level suppression list is enabled. We correct or remove addresses that bounce and stop sending to recipients who complain.
 >
 > Both domains are verified with Easy DKIM and have SPF and DMARC records.
+
+## Offen vor dem Einschalten des Ausweichwegs
+
+- [ ] `FanclubAdminAddedMail` („Du bist jetzt Admin“) ebenfalls vom Ausweichweg ausnehmen: Sie geht an Personen, die ein Plattform-Admin einträgt, also ohne eigene Anforderung.
+- [ ] SMTP-Zugang je Umgebung, Rückmeldung mit `bounce@simulator.amazonses.com` testen
 
 ## Begrüßungsmail (erledigt 23.12.2026)
 
