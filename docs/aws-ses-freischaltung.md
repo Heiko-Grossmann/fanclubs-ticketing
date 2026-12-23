@@ -1,0 +1,44 @@
+# Amazon SES: Antrag auf Freischaltung („Production access“)
+
+Stand: 23.12.2026, **Entwurf, noch nicht abgeschickt**. Gilt für das AWS-Konto der CUADRUM, Region Frankfurt, und damit für beide Plattformen. Allgemeines: `~/code/server/MAIL.md`.
+
+## Voraussetzungen
+
+- [x] Domains bestätigt: `fanclub-ticketing.de` und `easyturnier.de` (Mails von AWS, 23.12.2026, „DKIM setup SUCCESS“)
+- [ ] Rückmeldungen kommen an: Beim Versand per SMTP gehen Bounces und Beschwerden an die Adresse aus `MAIL FROM` ([AWS](https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications-email.html)), bei uns `noreply@`. Dafür gibt es noch kein Postfach. Geplant: `noreply@` als Alias an `support@`, je Domain.
+- [ ] Rückmeldung getestet mit `bounce@simulator.amazonses.com` (geht auch vor der Freischaltung, braucht den SMTP-Zugang)
+- [ ] Begrüßungsmail geklärt, siehe unten
+
+## Formular
+
+Laut [AWS-Doku](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html); ein Freitextfeld ist dort nicht genannt. Die Konsole kann abweichen.
+
+| Feld | Eintrag |
+| --- | --- |
+| Mail type | Transactional |
+| Website URL | `https://www.cuadrum.de` (Betreiber). Beide Plattformen sind noch nicht öffentlich, AWS sähe dort nur eine Passwortabfrage. |
+| Additional contacts | leer |
+| Preferred contact language | English |
+| Acknowledgement | bestätigt der Nutzer: Mails nur an Personen, die sie ausdrücklich angefordert haben, und ein Verfahren für Bounces und Beschwerden |
+
+Erste Antwort innerhalb von 96 Stunden, bei Rückfragen länger. Während der Prüfung lassen sich die Angaben nicht ändern.
+
+## Text für ein Freitextfeld oder die Rückfrage von AWS
+
+Vor dem Absenden prüfen: Mengen in eckigen Klammern sind Annahmen, der Absatz zu Bounces stimmt erst mit eingerichtetem Alias.
+
+> CUADRUM GmbH (Germany) operates two web platforms: fanclub-ticketing.de, where football fan clubs organise away trips for their members, and easyturnier.de, where sports clubs organise tournaments. Both are in the final phase before launch and still password protected; we can provide access or screenshots on request.
+>
+> We will use Amazon SES as a backup for our primary email provider, only while that provider is unavailable. We send transactional email only: one-time login codes, booking and registration confirmations, payment requests, payment receipts and status changes. No newsletters, no advertising, no purchased or rented lists.
+>
+> Recipients are users who registered on one of the platforms or placed a booking or registration there. Every message is triggered by an action of the user or by the processing of their booking.
+>
+> Expected volume through SES: [below 10,000 messages per month in total, usually close to zero because it is a backup; short peaks of a few hundred login codes within minutes].
+>
+> Bounce and complaint notifications are forwarded to a mailbox that our team monitors. The account-level suppression list is enabled. We correct or remove addresses that bounce and stop sending to recipients who complain.
+>
+> Both domains are verified with Easy DKIM and have SPF and DMARC records.
+
+## Offen: Begrüßungsmail
+
+Die Begrüßungsmail (`SendMemberWelcomeMails`) geht einmalig an Adressen, die der Fanclub in seine Mitgliederliste einträgt, also an Personen, die sich noch nicht selbst angemeldet haben. Das passt nicht zur Bestätigung im Formular und nicht zum Text oben. Vorschlag: Diese Mail nie über Amazon versenden, sondern nur über Scaleway; bei einer Störung wartet sie. Kleine Änderung im Code, vor der Aktivierung des Ausweichwegs.
